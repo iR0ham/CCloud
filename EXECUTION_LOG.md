@@ -1952,3 +1952,36 @@ this Mac; the two repairs were derived from the committed sources, the pinned
 answers at `:196-200`, `_setValue` passes the prefixed key at `:204-211`, `reload` propagates a platform failure at
 `:248-252`) and the runner logs, and the structural balance of the Dart suite was checked by counting openers
 against closers (8 `group(` / 8 indent-two `});`, 21 `test(` / 21 indent-four `});`).
+
+## 2026-11-28 (full-stack engineer) — batch 2 (`e8a7fa5`) came back green on every gate, so the lines above are measurements
+
+**The four expected lines, as the runner printed them at `e8a7fa569805242d424cd6830d59f1b34c2ea488`.** CI run
+`46164719362` succeeded with every job green and `Live API verification` skipped as it is on this branch: webOS
+job `141039596007` printed `# tests 172 / # pass 172 / # fail 0 / # cancelled 0 / # skipped 0`; Flutter job
+`141039596331` printed `No issues found! (ran in 15.0s)` at step 7 and then reached step 8 for the first time in
+this range and printed `🎉 235 tests passed, 1 skipped.`; macOS job `141039596311` printed `typecheck OK (53
+files)` at line 293 and `==> live foundation assertions: 705 (floor 705)` at line 326 (`assertions: 705` at 325).
+Quality run `46164719261` succeeded. Build run `46164719286` succeeded end to end: `windows / Dart analyze` is
+green after two red heads, and `android / Android/TV universal APK + AAB` is green for the first time in the
+B4 range — its `Analyze` and `Test` steps both passed, so the Dart suites are green on a second independent
+runner as well. The Windows installer job stayed `install + smoke test` green, which is the standing proof that
+the built `setup.exe` installs and launches, and the macos/webOS IPK/Skia-compatibility jobs were unaffected.
+
+**Which prediction each line retires.** 172 discovered webOS tests confirms the reserved-word repair did not
+merely stop the syntax error but restored all eighteen executions, and 172/172 passing confirms the two
+contract-shaped repairs above were correct rather than papered over. `No issues found!` retires the eleven-error
+cascade and the three-error residue together, and `235 tests passed` matches the count derived from source
+geometry (216 at `0baf9bf` + 16 composer + 3 store). `705 (floor 705)` shows the ratchet is tight against the
+current harness rather than merely passing, which is the point of raising it from a runner line instead of a
+local probe. `typecheck OK (53 files)` confirms the Swift file count claim from the S1 entry.
+
+**What is still not proven, and stays out of this ledger as proven.** None of this is device or runtime
+acceptance: a hosted Android APK built and a hosted Windows installer launched on a runner say nothing about the
+owner's Mac app, a real TV, or a phone, and no signing, notarization, store or distribution gate was exercised.
+The composers still have zero production call sites — the same `git grep` proof recorded above, re-run after this
+batch — so S1 changes no user-visible Live TV behaviour by construction, and it will not until S2 wires them.
+The B4 built-in name-fold gap remains open and is still only counted, not fixed: a row whose raw provider name
+folds differently from its noise-stripped display name still cannot produce a merge candidate for a clean-named
+parsed sibling, and the composer reports `builtinFoldGap` rather than resolving it. Next in the accepted sequence
+is S2 read-through wiring, which is gated on the owner's default-off/default-on enable decision, plus
+`file_picker` / `flutter_secure_storage` / `streamSecretRef` handling and the attribution surface.
