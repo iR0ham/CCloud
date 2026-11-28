@@ -1067,3 +1067,74 @@ the playlist-manager UI, the two Flutter package licence gates, `streamSecretRef
 failover, subtitle slices D/E/F, and the `2.1.0`+23 version decision. No device, emulator, TV console, Windows
 shell or Mac GUI has executed any Phase B code; every green in this section is build-time CI evidence read from
 GitHub-hosted logs. **Verdict unchanged: DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
+
+## 24. Dated hardening and decisions — 2026-11-29 (B4-3 S1-H: the ceiling gap closes as a ratchet, §23.4's three open owner questions become four recorded decisions, and two evidence references are corrected)
+
+**24.1 What closed here.** §23.3's F2 got its second half and §23.3's F7 got a stronger form than the one it
+proposed. F2's clear-side: `LiveCatalogStore.clear` (`flutter_app/lib/core/live_catalog_store.dart:196`) returns an
+outcome, not a boolean, so "wiped" and "wiped as far as this platform would say" are separable in a support log — a
+document a re-sync can still see is `refused`, and a removal the platform accepted on a build that cannot list is
+`absent` carrying `unverifiedClearMessage`. The five-status vocabulary is unchanged, the degraded path is
+Dart-only, and there is still no production caller, so this is a contract addition rather than a behaviour change.
+F7's form: instead of widening one hard-coded file's list, `Tests/webos/language_ceiling.test.js` walks **every**
+`.js` under `webos_app/app/js` against the union of the five suites' ceiling lists (23 category probes, 13
+host-API tokens) and ratchets three ways — the walked set equals a pinned 25-path list, a module needs no
+allowlist entry only if the union sees it, and an allowlist entry needs a construct the walk can still find, so the
+debt list can only shrink. The suite also pins that no per-module list in the repo is broader than the union, and
+that every probe can fire, with a negative control for `'#p-seek'` and `'#EXTM3U'`.
+
+**24.2 Two corrections to evidence already on file.** First, `EXECUTION_LOG.md:1772`'s pairing of an
+"`extraStreams ≤ 5` cap" with "the parser's `maxURLsPerEntry = 100`" names two things that do not exist in the
+code: `maxURLsPerEntry` appears nowhere but that ledger line, the parser ceilings are
+`maxUrlsPerMember = 100` (`Sources/Core/LivePlaylistParser.swift:42`, enforced `:336`, reported `:341`) and
+`MAX_URLS_PER_MEMBER = 100` (`webos_app/app/js/playlist_parser.js:44`, enforced `:861`, exported `:1055`), and the
+merge path is uncapped — `LiveTVChannelMerge.extraStreams` (`Sources/Core/LiveTVCatalog.swift:11-16`, sole caller
+`:132`) returns every case-insensitive non-duplicate and `:134` appends all of them. Second, the ceiling parity
+gap is **18 of 25** `app/js` modules outside any scan (five suites, seven distinct modules), not the "8 of 11"
+counted earlier; and within `0baf9bf..1a572c7` the only pre-existing production files touched are
+`webos_app/app/index.html:34` and `webos_app/app/js/api.js:372`. Both corrections live here and in the ledger
+addendum; the historical entries are not rewritten.
+
+**24.3 Four decisions now on file for S2 and S3, superseding §23.4's gating questions.** **D1** the live-merge
+enable flag ships **default off** as a per-port persisted boolean (`ccloud.liveMultiSource`), which resolves
+§23.4's first question against the Researcher's Option A: default-off is what the Code Reviewer's S2 acceptance
+note requires, the standing product constraint is to preserve existing behaviour, and the merge path has no runtime
+evidence; changing the default later needs S3 plus real-device acceptance. **D2** composed state is **read-only** —
+no slice may hand composer output to `save()`, and the ephemeral `builtin:live` record plus adapter-registered
+built-in members must never enter the user's document. That is a data-loss boundary, tracked separately from the
+flag. **D3** composition runs **after/outside** the network list cache on all three ports (`api.js` after the cache
+read, `LiveTVCatalog.load()` after the cache assignment, `LiveCatalog.channels()` after `_iranCache`) so the cache
+keeps holding the pure network list that the existing TTL tests pin and a catalog save shows on the next screen
+without waiting for TTL; the wiring is **fail-open** — a throwing store read or composition renders today's built-in
+list and surfaces the store status, never an empty screen, which matters because `Sources/UI/Live/LiveTVView.swift:82`
+sets `channels = []` before its await. **D4** scope is **IR-only** (one built-in record), **no** new in-app
+attribution or notices surface (closing §23.4's second question), and **neither** `file_picker` **nor**
+`flutter_secure_storage` is added (closing the third), so `streamSecretRef` still resolves nowhere and
+credential-bearing URLs keep being refused on all three ports.
+
+**24.4 Two facts that constrain any later secret-store slice.** The macOS port has no Keychain and no `0600`
+secret file: searching `Sources` for `Keychain`, `kSecClass` and `0o600` returns zero hits, so "the credential is
+already protected at rest on the Mac" is false, and §23.4's `streamSecretRef` blocker is a missing primitive on
+every port rather than a wiring gap. Conversely, an app-private **file** store on Flutter needs no new dependency:
+`path_provider` is already `direct main` (`flutter_app/pubspec.lock:432-439`, `version: "2.1.6"`); only an
+encrypted or Keystore-backed store would require a plugin, and that is the D4 boundary.
+
+**24.5 Ratchet method, and what this push deliberately does not do.** `MIN_ASSERTIONS` stays at 705
+(`Tests/live-foundation/run.sh:52`). The 705 that §23 and the ledger recorded as "one run rather than two" is now
+supported by four concordant macOS jobs — run `46161252310` (job `141028842569`, line 326, floor then 471), run
+`46163657892` (job `141036313017`, line 326), run `46164719362` (job `141039596311`, line 326) and run
+`46165889324` at `1a572c7` (job `141043202744`, line 293 `typecheck OK (53 files)`, line 326
+`==> live foundation assertions: 705 (floor 705)`). `run.sh:47-51`'s comment is left as written, because it is a
+dated record; this section is the supersede note. Predictions for the run at the new head, labelled as predictions:
+733 Swift assertions (16 key-set + 4 per-issue + 8 case-count checks over the 8 fixture cases) and 178 discovered
+webOS tests (172 + 6). Neither number can redden the run — the floor is lower — and the open risk is the new
+ceiling suite's own allowlist.
+
+**24.6 Still open after this section.** Everything §23.5 listed, plus: S2 read-through wiring on three ports under
+the D1 flag and the D3 fail-open rule, the S3 mutation-and-persistence slice that D2 gates, a decision on a real
+URL budget for merged rows (§24.2's uncapped `extraStreams`), the §18.5 built-in-row fold gap, the playlist-manager
+UI, the two Flutter package licence gates, Phase C failover, subtitle slices D/E/F, and the `2.1.0`+23 version
+decision. The new ceiling ratchet has never executed anywhere: its first run is the push that follows this section,
+and a red there names the offending module rather than licensing a weaker gate. Nothing here has device or runtime
+evidence; **verdict unchanged: DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
+
