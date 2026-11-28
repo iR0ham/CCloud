@@ -28,8 +28,13 @@ import 'package:shared_preferences_platform_interface/shared_preferences_platfor
 //    of showing a catalog that vanishes on relaunch.
 //
 // These are the same three rules `Tests/webos/live_catalog_store.test.js` and the Swift block in
-// `Tests/live-foundation/main.swift` pin, with the same five status words and the same two refusal messages, so
-// one bug report describes any platform. Verdicts are checked against the *real* codec and identity functions
+// `Tests/live-foundation/main.swift` pin, with the same five status words and the same write-refusal sentence
+// (`live catalog write did not reach storage`, which `Sources/Core/LiveCatalogStore.swift:126` and
+// `webos_app/app/js/live_catalog_store.js:139` also emit), so one bug report describes any platform. The
+// clear-side text and the two `without a storage read-back` disclosures are Dart-only: both other ports ask
+// storage synchronously (`live_catalog_store.js:150-153`, `LiveCatalogStore.swift:146-153`) and so always have an
+// answer to report, whereas this port's listing is a round trip that can itself fail. Verdicts are checked
+// against the *real* codec and identity functions
 // rather than a stub — a seam that agreed with a fake codec would prove nothing about the schema preflight it
 // is supposed to inherit.
 //
@@ -164,11 +169,12 @@ class _RefusingStore extends SharedPreferencesStorePlatform {
 
 /// A storage double that answers every call *optimistically* while its backing map does whatever the flags say.
 ///
-/// The plugin's own in-memory double always succeeds and always agrees with itself, so the three shapes this
-/// seam has to survive cannot be produced with it: a write that is accepted and then dropped, a listing that
-/// throws so the read-back cannot run at all, and a document that exists in storage but not in the cache this
-/// instance was built with. `_RefusingStore` above covers the blunt case (every mutation says no); this covers
-/// the ones where a mutation *says yes*, which is where a seam that trusts the boolean would go wrong.
+/// The plugin's own in-memory double always succeeds and always agrees with itself, so the four shapes this
+/// seam has to survive cannot be produced with it: a write that is accepted and then dropped, a removal that is
+/// accepted and then discarded, a listing that throws so the read-back cannot run at all, and a document that
+/// exists in storage but not in the cache this instance was built with. `_RefusingStore` above covers the blunt
+/// case (every mutation says no); this covers the ones where a mutation *says yes*, which is where a seam that
+/// trusts the boolean would go wrong.
 ///
 /// Each test below sets exactly one flag and asserts the counters, so a verdict can only come from the shape
 /// that test claims to exercise.
@@ -194,6 +200,11 @@ class _OptimisticStore extends SharedPreferencesStorePlatform {
   /// Report an empty world on the listing `getInstance()` makes, then answer truthfully. That is the shape a
   /// document has when another process wrote it after this instance cached its keys.
   bool hidesFirstListing = false;
+
+  /// Answer a removal with success while leaving the bytes in place. That is the shape a storage layer has when
+  /// it accepts the call and discards it, which is the case `clear` must not turn into a reported wipe — and,
+  /// combined with [refusesToList], the only way to reach a verdict this seam cannot prove.
+  bool keepsBytesOnRemove = false;
 
   int writeAttempts = 0;
   int removalAttempts = 0;
@@ -229,7 +240,9 @@ class _OptimisticStore extends SharedPreferencesStorePlatform {
   @override
   Future<bool> remove(String key) async {
     removalAttempts += 1;
-    stored.remove(key);
+    if (!keepsBytesOnRemove) {
+      stored.remove(key);
+    }
     return true;
   }
 
@@ -629,10 +642,17 @@ void main() {
       expect(store.hasStoredDocument, isFalse, reason: 'setup: the cache really is blind to the document');
       expect(platform.holdsKey(LiveCatalogStore.storageKey), isTrue, reason: 'setup: storage holds it');
 
+      final LiveCatalogStoreOutcome cleared = await store.clear();
       expect(
-        await store.clear(),
-        isTrue,
+        cleared.status,
+        LiveCatalogStoreStatus.absent,
         reason: 'storage ends up holding nothing, which is the only thing the caller asked about',
+      );
+      expect(cleared.state, isNull, reason: 'a wipe hands back no catalog to render');
+      expect(
+        cleared.message,
+        isNull,
+        reason: 'the listing answered after the removal, so this absence is proven and has nothing to disclose',
       );
       expect(platform.removalAttempts, 1, reason: 'the platform was asked even though this instance saw no key');
       expect(
@@ -650,14 +670,22 @@ void main() {
       final LiveCatalogStore store = LiveCatalogStore(prefs);
       await store.save(_catalog());
       expect(store.hasStoredDocument, isTrue);
-      expect(await store.clear(), isTrue);
+      final LiveCatalogStoreOutcome cleared = await store.clear();
+      expect(cleared.status, LiveCatalogStoreStatus.absent);
+      expect(cleared.message, isNull, reason: 'the in-memory store lists, so there is no missing proof to name');
       expect(store.hasStoredDocument, isFalse);
       expect(store.load().status, LiveCatalogStoreStatus.absent);
     });
 
     test('clearing a device that never stored anything is success', () async {
       final LiveCatalogStore store = LiveCatalogStore(await open());
-      expect(await store.clear(), isTrue, reason: 'the caller goal, no stored catalog, already holds');
+      final LiveCatalogStoreOutcome cleared = await store.clear();
+      expect(
+        cleared.status,
+        LiveCatalogStoreStatus.absent,
+        reason: 'the caller goal, no stored catalog, already holds',
+      );
+      expect(cleared.message, isNull, reason: 'storage answered the listing, so this is a proven absence');
       expect(store.hasStoredDocument, isFalse);
     });
 
@@ -665,7 +693,7 @@ void main() {
       final SharedPreferences prefs = await open(<String, Object>{LiveCatalogStore.storageKey: '{oops'});
       final LiveCatalogStore store = LiveCatalogStore(prefs);
       expect(store.load().status, LiveCatalogStoreStatus.corrupt);
-      expect(await store.clear(), isTrue);
+      expect((await store.clear()).status, LiveCatalogStoreStatus.absent);
       expect(store.load().status, LiveCatalogStoreStatus.absent);
     });
 
@@ -677,16 +705,19 @@ void main() {
       final _RefusingStore platform = SharedPreferencesStorePlatform.instance as _RefusingStore;
       final LiveCatalogStore store = LiveCatalogStore(stuck);
       expect(store.load().status, LiveCatalogStoreStatus.ok);
+      final LiveCatalogStoreOutcome cleared = await store.clear();
       expect(
-        await store.clear(),
-        isFalse,
+        cleared.status,
+        LiveCatalogStoreStatus.refused,
         reason: 'the plugin empties its cache before the platform answers, so the boolean is the only truth here',
       );
+      expect(cleared.state, isNull, reason: 'a refused wipe hands back nothing a caller could render');
+      expect(cleared.message, 'live catalog clear did not reach storage');
       expect(platform.removalAttempts, 1, reason: 'the seam asked once and was told no');
       expect(
         platform.holdsKey(LiveCatalogStore.storageKey),
         isTrue,
-        reason: 'the document is still on the platform, which is the whole reason clear reports a bool',
+        reason: 'the document is still on the platform, which is the whole reason clear answers with a verdict',
       );
       expect(
         store.hasStoredDocument,
@@ -697,6 +728,80 @@ void main() {
         store.load().status,
         LiveCatalogStoreStatus.ok,
         reason: 'the catalog the user asked to forget is still readable',
+      );
+    });
+
+    test('a removal the platform lied about is refused while the listing still answers', () async {
+      // The `refused` verdict on the shape `_RefusingStore` cannot reach: `remove` says yes while the bytes stay.
+      // The old boolean implementation reaches the same answer here by accident, because a listing that works
+      // re-reads the surviving key — which is what makes the next test, where the listing is the part that
+      // fails, the one that closes the finding. This case is what stops that disclosure from being widened into
+      // every key this instance cannot see.
+      final String text = LiveCatalogMigration.encode(_catalog());
+      final _OptimisticStore platform = _OptimisticStore(<String, Object>{LiveCatalogStore.storageKey: text});
+      final SharedPreferences prefs = await openOptimistic(platform);
+      final LiveCatalogStore store = LiveCatalogStore(prefs);
+      expect(store.hasStoredDocument, isTrue, reason: 'setup: this instance can see the document before the wipe');
+      platform.keepsBytesOnRemove = true;
+
+      final LiveCatalogStoreOutcome cleared = await store.clear();
+      expect(
+        cleared.status,
+        LiveCatalogStoreStatus.refused,
+        reason: 'storage was re-read and still lists the key, so the plugin answer was a lie about a real document',
+      );
+      expect(cleared.state, isNull);
+      expect(cleared.message, 'live catalog clear did not reach storage');
+      expect(cleared.isUsable, isFalse);
+      expect(platform.removalAttempts, 1, reason: 'the seam asked once, and the refusal is the read-back, not the answer');
+      expect(
+        platform.holdsKey(LiveCatalogStore.storageKey),
+        isTrue,
+        reason: 'the playlists survived the removal the platform accepted',
+      );
+      expect(
+        store.hasStoredDocument,
+        isTrue,
+        reason: 'the re-read puts the surviving document back in the cache, which is what a refusal can point at',
+      );
+    });
+
+    test('a clear whose read-back cannot run is absent, and says it was unverified', () async {
+      // G1's exact shape: the platform answers the removal with `true` while keeping the bytes, *and* refuses the
+      // listing, so the only signal left is that the cache this seam consults was emptied by its own lie. Before
+      // this change the resync boolean was discarded and the call reported a plain success; dropping the
+      // `resynced` capture from `clear` turns the message assertion below red, and collapsing the unproven case
+      // into `refused` turns the status assertion red while changing what the five verdicts mean for a caller.
+      final String text = LiveCatalogMigration.encode(_catalog());
+      final _OptimisticStore platform = _OptimisticStore(<String, Object>{LiveCatalogStore.storageKey: text});
+      final SharedPreferences prefs = await openOptimistic(platform);
+      final LiveCatalogStore store = LiveCatalogStore(prefs);
+      platform.keepsBytesOnRemove = true;
+      platform.refusesToList = true;
+
+      final LiveCatalogStoreOutcome cleared = await store.clear();
+      expect(
+        cleared.status,
+        LiveCatalogStoreStatus.absent,
+        reason: 'a listing that never answered cannot testify that the document survived either, so this is not a refusal',
+      );
+      expect(
+        cleared.message,
+        LiveCatalogStore.unverifiedClearMessage,
+        reason: 'the verdict rests on the plugin boolean alone, and a support log has to be able to see that',
+      );
+      expect(cleared.state, isNull);
+      expect(cleared.isUsable, isFalse);
+      expect(platform.removalAttempts, 1, reason: 'the removal was attempted rather than short-circuited by the cache');
+      expect(
+        platform.holdsKey(LiveCatalogStore.storageKey),
+        isTrue,
+        reason: 'storage still holds the catalog, which is the risk the disclosure exists to record',
+      );
+      expect(
+        store.hasStoredDocument,
+        isFalse,
+        reason: 'and this instance cannot see it, because the accepted removal emptied the cache it reads',
       );
     });
   });

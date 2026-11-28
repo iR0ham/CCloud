@@ -72,6 +72,15 @@ class LiveCatalogStore {
   /// are untouched; only the message gains the truth a support log needs.
   static const String unverifiedSaveMessage = 'live catalog saved without a storage read-back';
 
+  /// The extra note a `clear` verdict carries when the platform accepted the removal but the round trip that
+  /// would have confirmed it failed. Dart-only for the same reason as [unverifiedSaveMessage]: the webOS seam
+  /// asks `CC.store.has` (`webos_app/app/js/live_catalog_store.js:48`, reached from `clear()` at `:152`) and Swift asks the filesystem
+  /// (`Sources/Core/LiveCatalogStore.swift:146-153`), and both answers are storage rather than a cache this
+  /// process emptied, so neither port has an unverified path to name. The status stays `absent`, which is what
+  /// keeps the five verdicts and every caller's branching untouched; only the message records that the proof is
+  /// missing, so a support log can tell "wiped" apart from "wiped as far as this platform would say".
+  static const String unverifiedClearMessage = 'live catalog cleared without a storage read-back';
+
   final SharedPreferences _prefs;
 
   /// True when *something* is stored under the key, without decoding it. Lets a screen tell "this device has
@@ -162,38 +171,60 @@ class LiveCatalogStore {
     );
   }
 
-  /// Removes the document, which is what an explicit "forget this catalog" action means. Returns whether
-  /// storage really holds nothing, so a caller cannot report a wipe the platform refused. An already-absent
-  /// document counts as success, because the caller's goal holds either way.
+  /// Removes the document, which is what an explicit "forget this catalog" action means. Returns what storage
+  /// can be shown to hold, so a caller cannot report a wipe the platform refused. An already-absent document
+  /// counts as success, because the caller's goal holds either way.
   ///
-  /// `remove` empties the cache before the platform answers (`shared_preferences_legacy.dart:196-200`), so both
-  /// signals are required: the boolean catches a refusal, and the re-sync makes the answer about storage rather
-  /// than about this process's intentions.
+  /// The verdict is an outcome rather than a boolean because the two ways this call can fail to prove anything
+  /// are not the same failure. `remove` reports a boolean *and* empties the cache before the platform answers
+  /// (`shared_preferences_legacy.dart:196-200`), so `hasStoredDocument` afterwards is only evidence about real
+  /// storage when the re-sync below succeeded: on a platform that answers the removal and refuses the listing, a
+  /// bare `true` would claim a proof this call does not have. That case is reported as `absent` carrying
+  /// [unverifiedClearMessage] — the same degradation `save()` makes, for the same reason — while a document the
+  /// re-sync can still see is `refused` with no state, exactly as a refused write is.
   ///
   /// Nothing here may consult the cache first. `containsKey` only knows what *this* instance was handed at
   /// `getInstance()`, so a document another process wrote, or one the platform restored, would answer "nothing
   /// to remove" and report success while leaving the bytes in storage — a wipe that silently does nothing. Swift
-  /// asks the filesystem (`LiveCatalogStore.swift:81`) and webOS asks `CC.store.has` (`live_catalog_store.js:152`),
+  /// asks the filesystem (`LiveCatalogStore.swift:81`) and webOS asks `CC.store.has` (`live_catalog_store.js:48`),
   /// both of which are storage, so the removal attempt is unconditional here and storage decides the result. The
   /// "already absent is success" rule survives because no supported platform reports a missing key as a failed
   /// removal — per the pinned plugin sources, not a device run: `SharedPreferencesAndroid.remove` forwards
   /// `edit().remove(key).commit()`, which answers whether the write landed; foundation's `remove` is a void
   /// pigeon call; and the Linux and Windows stores return the result of rewriting their JSON file. The existing
   /// `clearing a device that never stored anything is success` test is what pins that here.
-  Future<bool> clear() async {
+  Future<LiveCatalogStoreOutcome> clear() async {
     bool removed = false;
     try {
       removed = await _prefs.remove(storageKey);
     } catch (_) {
       removed = false;
     }
-    await _resync();
-    return removed && !hasStoredDocument;
+    final bool resynced = await _resync();
+    if (!removed) return _clearRefused();
+    if (resynced) {
+      // Storage was re-read, so its answer is the verdict: still present means the platform lied about the
+      // removal, and the user's decision did not land.
+      if (hasStoredDocument) return _clearRefused();
+      return const LiveCatalogStoreOutcome(LiveCatalogStoreStatus.absent);
+    }
+    // The listing is the part that failed. Reporting `refused` here would tell the user their catalog survived a
+    // wipe the platform accepted, and reporting a bare `absent` would claim evidence this call does not have, so
+    // the verdict is the plugin's answer with the missing proof stated in the message.
+    return const LiveCatalogStoreOutcome(
+      LiveCatalogStoreStatus.absent,
+      message: unverifiedClearMessage,
+    );
   }
 
   static LiveCatalogStoreOutcome _writeRefused() => const LiveCatalogStoreOutcome(
     LiveCatalogStoreStatus.refused,
     message: 'live catalog write did not reach storage',
+  );
+
+  static LiveCatalogStoreOutcome _clearRefused() => const LiveCatalogStoreOutcome(
+    LiveCatalogStoreStatus.refused,
+    message: 'live catalog clear did not reach storage',
   );
 
   /// Asks the platform for the current contents so the in-memory cache reflects storage. Returns whether that
