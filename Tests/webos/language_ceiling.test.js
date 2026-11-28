@@ -32,6 +32,13 @@
  * The counts quoted above come from static reading of the sources, not from this run; the tightness test is what
  * turns them into a measured fact. If the runner disagrees, the ledger line and the dated `EXECUTION_LOG.md`
  * addendum are corrected in their own commit, the way any other finding is handled.
+ *
+ * That correction was not needed, and the sentence above stands as it was written at `b174257`. The run at
+ * `ac3abc6` executed this file for the first time and measured the two figures it leans on: hosted job
+ * `141141810172` (run `46197465362`) shows this suite's six tests as `ok 68` through `ok 73` at log lines
+ * 505-546 and the walk's own totals at lines 1076-1081 — `# tests 178`, `# pass 178`, `# fail 0`, `# skipped 0`.
+ * So the twenty-five-module bundle count is a runner measurement now (`ok 68` is exactly that equality), the
+ * `LEDGER` was neither short nor stale (`ok 70` and `ok 71`), and the probe set is not vacuous (`ok 72`).
  */
 'use strict';
 

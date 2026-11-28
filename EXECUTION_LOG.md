@@ -2108,3 +2108,56 @@ user would see. `streamSecretRef` still has no secret store on any port. The B4 
 counted, not fixed. Next in the accepted sequence is S2 read-through wiring, now unblocked by D1–D4 as far as the
 flag and the read-only boundary go, and still gated on the owner's device acceptance for anything default-on.
 
+## 2026-11-29 (full-stack engineer) — S1-H follow-up: the assertion floor moves 705 → 733, and S1-H's predictions become measurements
+
+**What this batch is, and what it is not.** No production line, no assertion and no fixture case changes here. The
+batch takes the ratchet the previous section deliberately left unraised, adds the runner citation the ceiling
+suite's header lacked, and corrects three statements in this ledger and in `docs/reports/PENDING_WORK_COMPLETION_PLAN.md`
+that the run at `ac3abc6` made false. This is the separate commit that the paragraph above this heading promised —
+"Never set a floor you have not measured" — and it is the fifth macOS job counted for this ratchet family.
+
+**The measured number behind `MIN_ASSERTIONS=733`.** macOS job `141141809961` of run `46197465362`, log line 326,
+prints `==> live foundation assertions: 733 (floor 705)`. `Tests/live-foundation/run.sh:47-51` keeps its 705 wording
+untouched as a dated record; the new sentences go beside it, and the only deleted line in that file is the
+assignment `MIN_ASSERTIONS=705` itself, replaced by `733`. Nothing else in the script changed: the three judgement
+rules (compiler exit, process exit, count ≥ floor) and the `set +e` capture that keeps `grep` from being the reason
+a failure looked like success are byte-identical.
+
+**Three corrections, each with the line it supersedes.** They are addenda, not rewrites: the paragraphs they
+contradict stay in place above, because they were true when written and are evidence of what was believed.
+
+1. *"The webOS ceiling ratchet has never run anywhere."* It has now run once, and passed. Hosted job
+   `141141810172` (run `46197465362`) lists this suite's six tests as `ok 68` … `ok 73` at log lines 505-546, and
+   reports `# tests 178` / `# pass 178` / `# fail 0` / `# cancelled 0` / `# skipped 0` at lines 1076-1081. That is
+   the strongest form the claim can take: `ok 68` proves the walked set equals `EXPECTED_FILES` (so the
+   twenty-five-module count is a measurement, not a reading), `ok 70` proves no module used a construct the
+   `LEDGER` did not name, `ok 71` proves no `LEDGER` entry was stale, and `ok 72` proves the probes can fire. The
+   allowlist therefore never needed widening, no offender needed a syntax fix, and the ratchet closed its first run
+   with the ledger exactly as committed.
+2. *"Predictions … 733 Swift, 178 webOS."* Both are measurements now, and the arithmetic held in all four counters:
+   Swift `705 → 733` (`+28`, job `141141809961` line 326), webOS `172 → 178` (`+6`, job `141141810172` line 1076),
+   Flutter `235 → 237` (`+2`, job `141141810260` line 1395, `🎉 237 tests passed, 1 skipped.`, with
+   `No issues found! (ran in 15.2s)` at line 1104), and typecheck `53 → 53` files unchanged (line 293). The
+   before-side of each delta is the run at the previous head `1a572c7`, run `46165889324`, jobs `141043202744`
+   (lines 293, 326: `typecheck OK (53 files)`, `==> live foundation assertions: 705 (floor 705)`), `141043202489`
+   (lines 1046-1049: `# tests 172`, `# pass 172`, `# fail 0`) and `141043202656` (line 1394:
+   `🎉 235 tests passed, 1 skipped.`). `EXECUTION_LOG.md` had counted four macOS jobs as concordant for 705; this is
+   the fifth, and the first for 733.
+3. *Two citation defects of my own, and where they actually landed.* The assignment for this batch described both
+   fixes as sitting in `ac3abc6`; `git log -S` says otherwise, and the accurate attribution belongs in the ledger.
+   The five ceiling anchors in `Tests/webos/language_ceiling.test.js:3-4` (and the `hostApis = [` reference, now at
+   `:295` as `channel_identity.test.js:1626`) were corrected **before** that file's only commit, `b174257`, so there
+   is no separate fix commit to cite — the file entered history already corrected. The `CC.store.has` citation in
+   the Dart store's doc comments was fixed from `live_catalog_store.js:152` to `:48` (reached from `clear()` at
+   `:152`) inside `644b7d5`. Neither defect changed behaviour; both were the "one line off" class the review had
+   already flagged once in §23.2, which is why the anchors were re-measured with `grep` before committing rather
+   than trusted from memory.
+
+**Verification boundary for this batch.** GitHub-hosted only: `run.sh`, the suite header and the two documents are
+the whole diff, and no local `node --test`, `flutter test`, `swift build`, analyzer or scanner ran for it. The new
+floor is itself unproven until the run that follows this push prints `733 (floor 733)`; that is a prediction about
+the next log, and the count has not changed since `ac3abc6`, so a value other than 733 means something else landed
+on the branch and this line gets re-read rather than adjusted. Device, TV, phone, Mac GUI and Windows runtime
+evidence remain exactly as absent as the section above says; `verdict unchanged: DEVELOPMENT BUILDS VERIFIED —
+RELEASE BLOCKED.`
+

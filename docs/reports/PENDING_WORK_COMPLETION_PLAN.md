@@ -1138,3 +1138,49 @@ decision. The new ceiling ratchet has never executed anywhere: its first run is 
 and a red there names the offending module rather than licensing a weaker gate. Nothing here has device or runtime
 evidence; **verdict unchanged: DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
 
+## 25. Dated follow-up — 2026-11-29 (B4-3 S1-H close-out: the floor moves to the measured 733, §24.5's predictions are superseded by measurements, and §24.6's "never executed" stops being true)
+
+This section adds nothing to S1-H's code and removes nothing from §24's record. §24.5 and §24.6 stay as written,
+because they are the dated statement of what was known before the run; the three claims below are superseded by
+evidence, in the same append-only way §23.2 and §24.2 handled their own corrections.
+
+**25.1 The ratchet moved, on a measured count.** `Tests/live-foundation/run.sh:52` now reads `MIN_ASSERTIONS=733`
+(was `705`). The number is read off the runner, not computed from the diff: macOS job `141141809961` of run
+`46197465362`, log line 326, `==> live foundation assertions: 733 (floor 705)`. The script's three judgement rules
+and the historical comment blocks at `:33-51` are untouched, so the ratchet's only change is the threshold and the
+five dated evidence families now sit side by side. `141141809961` is the fifth concordant macOS job for this family
+and the first for `733`.
+
+**25.2 §24.5's two predictions and §24.6's one risk are now measurements.** The run at `ac3abc6` moved all four
+counters exactly as the predicted arithmetic said, against the baseline run `46165889324` at `1a572c7`:
+
+| Counter | before (job, line) | after (job, line) |
+| --- | --- | --- |
+| Swift harness | `705 (floor 705)` — `141043202744`, 326 | `733 (floor 705)` — `141141809961`, 326 |
+| webOS tests | `# tests 172` / `# pass 172` / `# fail 0` — `141043202489`, 1046-1049 | `# tests 178` / `# pass 178` / `# fail 0` / `# skipped 0` — `141141810172`, 1076-1081 |
+| Flutter tests | `🎉 235 tests passed, 1 skipped.` — `141043202656`, 1394 | `🎉 237 tests passed, 1 skipped.` — `141141810260`, 1395 |
+| macOS typecheck | `typecheck OK (53 files)` — `141043202744`, 293 | `typecheck OK (53 files)` — `141141809961`, 293 |
+
+§24.6's open risk — that the new ceiling ratchet had never executed and its `LEDGER` might be wrong — is closed in
+its strongest form: the six tests ran as `ok 68` … `ok 73` (job `141141810172`, lines 505-546), so the walked set
+equals `EXPECTED_FILES`, every module is either inside the union or named in the ledger, the ledger is neither
+short nor stale, the probes can fire, and the union is at least as strict as the five per-module suites. No
+offender needed a syntax fix and no allowlist entry was added after the fact. Flutter analyze printed
+`No issues found! (ran in 15.2s)` (job `141141810260`, line 1104), Quality run `46197465331` and Build run
+`46197465329` were green across their six and eight jobs, and `Live API verification` stayed `skipped` on both
+heads rather than regressing.
+
+**25.3 One attribution in the assignment is corrected, not the evidence.** The two citation defects in my own
+documents were described as fixed by `ac3abc6`. `git log -S` against the pushed range says: the five ceiling
+anchors and the `channel_identity.test.js:1626` reference were corrected **before** `b174257`, the only commit that
+ever touched `Tests/webos/language_ceiling.test.js`, so no separate fix commit exists; the `CC.store.has` citation
+(`live_catalog_store.js:152` → `:48`, reached from `clear()` at `:152`) landed inside `644b7d5`. The corrections are
+real and are in the pushed head; only their commit attribution was imprecise, and per the append-only rule the
+precise one is recorded here instead of editing the earlier text.
+
+**25.4 What §24.6 still has open after this section.** Unchanged, except that the ceiling-ratchet risk is removed:
+S2 read-through wiring (now begun on the Flutter port only, behind the `ccloud.liveMultiSource` flag of D1, default
+off, D3 fail-open, D2 read-only), the S3 mutation-and-persistence slice, the URL-budget decision for merged rows,
+the §18.5 fold gap, the playlist-manager UI, the two Flutter licence gates, Phase C failover, subtitle slices
+D/E/F, and the `2.1.0`+23 version decision. **verdict unchanged: DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
+
