@@ -77,6 +77,8 @@
     "rowGeoBlocked": "per row name, the `isGeoBlocked` the returned row must carry",
     "mintedNanoid": "per row name, the exact `nanoid` a composer-minted row must carry",
     "issueCounts": "per issue code, how many issues carry it; an absent code means zero",
+    "issueMessages": "per issue code, the exact message text a composer must emit. Its keys are `issueCounts`' keys, and each value is copied byte-for-byte from the three ports (`Sources/Core/LiveSourceComposer.swift:101,343`, `flutter_app/lib/core/live_source_composer.dart:122,401`, `webos_app/app/js/live_source_composer.js:81,84`), which hold identical literals. Without this pin a rewording keeps all three suites green while the support text a user reads changes on one port only.",
+    "issueLines": "per issue code, the playlist line an issue must blame, or null when it has none to blame. Every composer issue is null here, because a composed row is a join over state rather than a line of a document, so a port that started inventing a line number would be reporting evidence it does not have.",
     "neutral": "true when the composed rows must be element-for-element the input rows, not merely equivalent; a case without this key asserts the opposite, that its rows must differ from its input, so a document that silently stopped meaning anything fails its own suite instead of passing it"
   },
 
@@ -102,6 +104,8 @@
         "rowLanguages": { "IRIB 1": ["fas"], "Jam TV": ["fas"], "Manoto": ["fas"] },
         "rowGeoBlocked": { "IRIB 1": false, "Jam TV": false, "Manoto": true },
         "issueCounts": {},
+        "issueMessages": {},
+        "issueLines": {},
         "neutral": true
       }
     },
@@ -137,6 +141,8 @@
         "rowLanguages": { "IRIB 1": ["fas"], "Jam TV": ["fas"], "Manoto": ["fas"] },
         "rowGeoBlocked": { "IRIB 1": false, "Jam TV": false, "Manoto": true },
         "issueCounts": {},
+        "issueMessages": {},
+        "issueLines": {},
         "neutral": true
       }
     },
@@ -162,6 +168,8 @@
         "rowLanguages": { "IRIB 1": ["fas"], "Jam TV": ["fas"], "Manoto": ["fas"] },
         "rowGeoBlocked": { "IRIB 1": false, "Jam TV": false, "Manoto": true },
         "issueCounts": {},
+        "issueMessages": {},
+        "issueLines": {},
         "neutral": true
       }
     },
@@ -309,7 +317,9 @@
         "rowCountry": { "IRIB 1": "IR", "Jam TV": "IR", "Manoto": "IR" },
         "rowLanguages": { "IRIB 1": ["fas"], "Jam TV": ["fas"], "Manoto": ["fas"] },
         "rowGeoBlocked": { "IRIB 1": false, "Jam TV": false, "Manoto": true },
-        "issueCounts": {}
+        "issueCounts": {},
+        "issueMessages": {},
+        "issueLines": {}
       }
     },
     {
@@ -449,6 +459,10 @@
         "rowLanguages": { "IRIB 1": ["fas"], "Jam TV": ["fas"], "Manoto": ["fas"] },
         "rowGeoBlocked": { "IRIB 1": false, "Jam TV": false, "Manoto": true },
         "issueCounts": { "secretStorageUnavailable": 1 },
+        "issueMessages": {
+          "secretStorageUnavailable": "Credential-bearing address withheld from the composed row list"
+        },
+        "issueLines": { "secretStorageUnavailable": null },
         "neutral": true
       }
     },
@@ -547,7 +561,9 @@
           "Manoto": ["fas"]
         },
         "rowGeoBlocked": { "BBC Persian": false, "IRIB 1": false, "Jam TV": false, "Manoto": true },
-        "issueCounts": {}
+        "issueCounts": {},
+        "issueMessages": {},
+        "issueLines": {}
       }
     },
     {
@@ -641,7 +657,9 @@
           "Manoto": ["fas"]
         },
         "rowGeoBlocked": { "IRIB 1": false, "Jam TV": false, "Kayan TV": false, "Manoto": true },
-        "issueCounts": {}
+        "issueCounts": {},
+        "issueMessages": {},
+        "issueLines": {}
       }
     },
     {
@@ -688,6 +706,10 @@
           "Press TV (720p)": false
         },
         "issueCounts": { "builtinFoldGap": 1 },
+        "issueMessages": {
+          "builtinFoldGap": "Built-in name keeps a quality token, so its match key differs from the playlist-path display name"
+        },
+        "issueLines": { "builtinFoldGap": null },
         "neutral": true
       }
     }

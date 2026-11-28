@@ -35,12 +35,17 @@ import 'package:shared_preferences/shared_preferences.dart';
 //    state — `isGeoBlocked: true` for a catalog row, or `country: null` rendered as absent;
 //  * `mintedNanoid` goes red if a new row is keyed on a member id or a random value instead of the logical
 //    channel id, which is the key favourites and the player's `stringId` use;
-//  * the secret scan goes red if a credential-bearing catalog address is copied into a row, and it runs on
-//    every case rather than only the refusal case;
+//  * the secret scan goes red if a credential-bearing catalog address is copied into a row *or into the
+//    sentence that refuses it*, and it runs on every case rather than only the refusal case;
 //  * the built-in id loop goes red if a "merge" replaces an existing row, because the survivor would arrive
 //    under the catalog's logical id instead of `irib1`;
 //  * `issueCounts` goes red if the fold-gap diagnostic is dropped, if it is emitted per member instead of per
 //    row, if a refused credential stops being reported, or if any new code appears;
+//  * `issueMessages` goes red on a Dart-only rewording of either sentence, and `issueLines` on a port that
+//    starts blaming a line number a composed row does not have; both are pinned per code, and the three
+//    fixture maps are asserted to carry the same key set so a pin under a misspelled code cannot sit unread;
+//  * the input-order block goes red if the composer sorts, truncates, or swaps the caller's own list, which a
+//    shape comparison alone would survive;
 //  * the symmetric neutrality check goes red in both directions: a `neutral` case whose rows change, and a
 //    non-`neutral` case whose rows do not — the second is what catches a fixture whose document quietly stopped
 //    meaning anything;
@@ -119,6 +124,15 @@ Map<String, int> _codeCounts(List<CatalogIssue> issues) {
   return out;
 }
 
+/// The code keys of a per-issue expectation map, sorted.
+///
+/// Comparing sorted key sets is what stops a pin written under a misspelled code from sitting in the fixture
+/// unread: an entry nobody looks up cannot fail a suite, so the shape of the three maps is asserted directly.
+List<String> _pinCodes(Object? value) {
+  if (value is! Map<Object?, Object?>) return <String>[];
+  return <String>[for (final MapEntry<Object?, Object?> entry in value.entries) entry.key! as String]..sort();
+}
+
 final Map<String, Object?> _fixture =
     jsonDecode(File(_fixturePath).readAsStringSync(encoding: utf8))
         as Map<String, Object?>;
@@ -153,9 +167,19 @@ List<LiveTvChannel> _rows(List<Object?> groupNames) {
 /// finding it anywhere in an output list is a leak rather than a formatting difference.
 const String _secretMarker = 'SECRETVALUE';
 
-bool _carriesSecret(List<LiveTvChannel> rows) => rows.any(
-  (LiveTvChannel row) => row.streams.any((String url) => url.contains(_secretMarker)),
-);
+/// True when the fixture's synthetic credential probe reaches *any* output of the composer.
+///
+/// Both halves have to be scanned: an address can survive the join inside a row, and it can survive inside the
+/// sentence that explains why it was dropped. The refusal message is written without address text on purpose
+/// (`lib/core/live_source_composer.dart:398-402`), and this is the assertion that keeps it that way. Scanning
+/// the rendered shape rather than `streams` alone also catches a leak that moved into `name` or `nanoid`.
+bool _carriesSecret(List<LiveTvChannel> rows, List<CatalogIssue> issues) {
+  final List<String> haystack = <String>[
+    ..._shapes(rows).map((Map<String, Object?> shape) => jsonEncode(shape)),
+    ...issues.map((CatalogIssue issue) => '${issue.code} ${issue.message}'),
+  ];
+  return haystack.any((String text) => text.contains(_secretMarker));
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -237,6 +261,10 @@ void main() {
           expect(expectJson['neutral'], isTrue, reason: '$id: refused bytes are pinned as a neutrality case');
         }
 
+        // Copied before the call, because `built` is the caller's own list and the composer's no-document path
+        // hands that very list back. Without this record there is no way to tell an untouched input from one the
+        // composer reordered and then re-derived.
+        final List<LiveTvChannel> inputInstances = List<LiveTvChannel>.of(built);
         final ComposedLiveRows composed = composeLiveRowsWithIssues(built, state);
         final List<String> expectedNames = _strings(expectJson['names']);
 
@@ -266,8 +294,8 @@ void main() {
         }
 
         // The one security property this file owns outright, on every case rather than only the refusal case.
-        expect(_carriesSecret(composed.rows), isFalse,
-            reason: '$id: no credential-bearing text reaches a composed row');
+        expect(_carriesSecret(composed.rows, composed.issues), isFalse,
+            reason: '$id: no credential-bearing text reaches a composed row or an issue message');
 
         // A built-in row keeps its own identity through the join, because `stringId` and the favourites document
         // key on it. This is what catches a composer that "merges" by replacing the row.
@@ -290,6 +318,29 @@ void main() {
         expect(composed.issues.length, expectedTotal,
             reason: '$id: the composer reports no issue codes the fixture did not name');
 
+        // The sentence and the line are contract, not prose. `issueMessages` holds a byte-for-byte copy of the
+        // literal this port ships, so a rewording that leaves the counts alone goes red here rather than
+        // reaching a support log with three different wordings for one condition.
+        final Map<String, String> expectedMessages = _stringByName(expectJson['issueMessages']);
+        final Map<Object?, Object?> expectedLines = expectJson['issueLines'] is Map<Object?, Object?>
+            ? expectJson['issueLines']! as Map<Object?, Object?>
+            : <Object?, Object?>{};
+        final List<String> pinnedCodes = _pinCodes(expectJson['issueCounts']);
+        expect(_pinCodes(expectJson['issueMessages']), pinnedCodes,
+            reason: '$id: issueMessages pins exactly the codes issueCounts names');
+        expect(_pinCodes(expectJson['issueLines']), pinnedCodes,
+            reason: '$id: issueLines pins exactly the codes issueCounts names');
+        for (final CatalogIssue issue in composed.issues) {
+          expect(expectedMessages.containsKey(issue.code), isTrue,
+              reason: '$id: no message pin for ${issue.code}');
+          expect(issue.message, expectedMessages[issue.code],
+              reason: '$id: ${issue.code} states the shared sentence rather than a Dart-only rewording');
+          expect(expectedLines.containsKey(issue.code), isTrue,
+              reason: '$id: no line pin for ${issue.code}');
+          expect(issue.line, expectedLines[issue.code],
+              reason: '$id: ${issue.code} carries the line the fixture says it has');
+        }
+
         // Neutrality pinned both ways: a flagged case must be unchanged, an unflagged case must have changed.
         final bool wantsNeutral = expectJson['neutral'] == true;
         final bool isNeutralOutput = _sameRows(composed.rows, built);
@@ -303,6 +354,15 @@ void main() {
 
         expect(_shapes(built), _shapes(_rows(_list(caseJson['rows']))),
             reason: "$id: composing never mutates the caller's list");
+        // The same rule in its explicit form. The check above compares shapes, so it survives a composer that
+        // replaced a row with an indistinguishable one; `identical` does not, and length-plus-order survives
+        // nothing at all. Minimal mutation that turns this red: sorting `rows` in place on the composer's
+        // nil-state path instead of returning it untouched.
+        expect(built.length, inputInstances.length, reason: "$id: the caller's list keeps its length");
+        for (int index = 0; index < inputInstances.length; index += 1) {
+          expect(identical(built[index], inputInstances[index]), isTrue,
+              reason: '$id: index $index still holds the row the caller handed in');
+        }
         expect(_shapes(composeLiveRows(built, state)), _shapes(composed.rows),
             reason: '$id: the same inputs compose to the same rows, so a refresh cannot shuffle the list');
 

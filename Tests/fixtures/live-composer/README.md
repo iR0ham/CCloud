@@ -41,3 +41,16 @@ output is duplicated in this directory, so no hash can drift here.
 document, which the composer's rows-only signature cannot show: the merge collapses two members into one row,
 so "the catalog holds two members" has to be asserted against `buildUnifiedChannels` directly. All three
 suites read both keys from these positions; moving one without moving the other two is a red suite.
+
+## Issue text and line pins
+
+`issueCounts` alone proves a port reports the right *number* of a diagnostic, not the sentence a user or a
+support log sees. `issueMessages` pins each emitted issue's `message` against a byte-for-byte copy of the
+literal in the three ports (`Sources/Core/LiveSourceComposer.swift:101,343`,
+`flutter_app/lib/core/live_source_composer.dart:122,401`,
+`webos_app/app/js/live_source_composer.js:81,84`), so a rewording on one port only turns that port red, and a
+rewording that keeps the words but changes a comma on all three still cannot pass without editing this file.
+`issueLines` pins `line`, which every composer issue leaves null: a composed row is a join over catalog state,
+not a line of a document, so a port that began reporting a line number would be claiming evidence it does not
+have. Both maps carry exactly `issueCounts`' keys, including the empty cases, and each suite asserts that the
+three key sets agree, so a pin that is added under a misspelled code fails loudly instead of never being read.

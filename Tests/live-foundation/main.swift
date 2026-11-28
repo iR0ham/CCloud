@@ -2226,10 +2226,11 @@ try? storeFM.removeItem(at: storeRoot)
 // Falsifiability, per group: dropping the nil guard in `composeLiveRows` reddens every `neutral` case; sorting the
 // whole result instead of inserting reddens `user-only-row` and `user-only-row-mid-list` in opposite directions;
 // omitting the `builtin:live` record injection reddens `empty-document`; letting a credential-bearing address
-// through reddens `sensitive-merged-url`'s stream list and its issue count; folding a built-in name in the
-// composer reddens `fold-gap-diagnostic`; and minting a row for a streamless channel reddens `rowCount` on the
-// cases whose documents hold an addressless member — there is none today, which is exactly why the seam block
-// below, not a fixture case, carries the refused-document proof.
+// through reddens `sensitive-merged-url`'s stream list, its issue count and its refusal message; folding a
+// built-in name in the composer reddens `fold-gap-diagnostic`; rewording either diagnostic sentence on this port
+// alone reddens `issueMessages`, and inventing a line number reddens `issueLines`; and minting a row for a
+// streamless channel reddens `rowCount` on the cases whose documents hold an addressless member — there is none
+// today, which is exactly why the seam block below, not a fixture case, carries the refused-document proof.
 
 let composerFixturePath = "\(repoRoot)/Tests/fixtures/live-composer/composer_cases.json"
 
@@ -2311,13 +2312,29 @@ func composerNamed(_ rows: [LiveTVChannel], _ name: String, _ label: String, lin
     return found
 }
 
-/// True when any composed row carries the fixture's synthetic credential probe.
+/// True when the fixture's synthetic credential probe reaches *any* output of the composer.
 ///
 /// `SECRETVALUE` appears in no built-in row, so this is a leak detector rather than a name filter: it catches the
 /// whole family of ways a refused address could come back — an unfiltered copy, a canonicalization that kept the
-/// query, or a row minted from the member that holds it.
-func composerRowsCarrySecret(_ rows: [LiveTVChannel]) -> Bool {
-    rows.contains { row in row.streams.contains { $0.contains("SECRETVALUE") } }
+/// query, or a row minted from the member that holds it. Both halves of the output are scanned, because an
+/// address can survive the join inside a row *or inside the sentence that refuses it*: the refusal at
+/// `LiveSourceComposer.swift:343` is written without address text on purpose, and this is the check that keeps it
+/// that way. The fields are listed rather than rendered because `LiveTVChannel` has no test-visible description.
+func composerOutputCarriesSecret(_ rows: [LiveTVChannel], _ issues: [CatalogIssue]) -> Bool {
+    var texts: [String] = issues.map { "\($0.code) \($0.message)" }
+    for row in rows {
+        texts.append(contentsOf: [row.nanoid, row.name, row.country] + row.streams + row.languages)
+    }
+    return texts.contains { $0.contains("SECRETVALUE") }
+}
+
+/// The code keys a per-issue expectation map pins, sorted, so two maps can be compared as sets.
+///
+/// Comparing key sets is what stops a pin written under a misspelled issue code from sitting in the fixture
+/// unread: an entry no port looks up cannot fail a suite, so the shape of the three expectation maps is asserted
+/// instead of assumed.
+func composerKeys(_ value: Any?) -> [String] {
+    ((value as? [String: Any])?.keys.sorted()) ?? []
 }
 
 // The built-in identity is part of the cross-language contract: three ports that name the built-in playlist
@@ -2399,9 +2416,9 @@ for caseJSON in composerCases {
 
     // The one security property this file owns outright, checked on every case rather than only where the
     // fixture names it: the synthetic token in `sensitive-merged-url` is chosen so that no legitimate row text
-    // can contain it, so a leak anywhere in the join shows up here too.
-    check(!composerRowsCarrySecret(composed.rows),
-          "\(id): no credential-bearing text reaches a composed row")
+    // can contain it, so a leak anywhere in the join shows up here too — including in a diagnostic message.
+    check(!composerOutputCarriesSecret(composed.rows, composed.issues),
+          "\(id): no credential-bearing text reaches a composed row or an issue message")
 
     // A built-in row keeps its own identity through the join, because the player's `stringId` and the favorites
     // document key on it. This is the check that catches a composer which "merges" by replacing the row.
@@ -2420,6 +2437,34 @@ for caseJSON in composerCases {
     check(codes.count == expectedIssueTotal,
           "\(id): the composer reports no issue codes the fixture did not name")
 
+    // The sentence and the line are contract, not prose. `issueMessages` carries a byte-for-byte copy of the
+    // literal this port ships (`LiveSourceComposer.swift:101,343`), so a rewording that leaves the counts alone
+    // goes red here instead of reaching a support log with three wordings for one condition. `issueLines` pins
+    // `line`, which every composer issue leaves nil: a composed row is a join over catalog state, not a line of
+    // a document, so a port that began reporting a line number would be claiming evidence it does not have.
+    let expectedMessages = composerStringsByName(expect["issueMessages"])
+    let expectedLines = expect["issueLines"] as? [String: Any] ?? [:]
+    let pinnedIssueCodes = composerKeys(expect["issueCounts"])
+    check(composerKeys(expect["issueMessages"]) == pinnedIssueCodes,
+          "\(id): issueMessages pins exactly the codes issueCounts names")
+    check(composerKeys(expect["issueLines"]) == pinnedIssueCodes,
+          "\(id): issueLines pins exactly the codes issueCounts names")
+    for issue in composed.issues {
+        let wantedMessage: String = composerRequired(expectedMessages[issue.code], "\(id): issueMessages for \(issue.code)")
+        check(issue.message == wantedMessage,
+              "\(id): \(issue.code) states the shared sentence rather than a Swift-only rewording")
+        guard let pinnedLine = expectedLines[issue.code] else {
+            fail("\(id): issueLines has no pin for \(issue.code)")
+        }
+        if pinnedLine is NSNull {
+            check(issue.line == nil, "\(id): \(issue.code) carries no source line, as the fixture states")
+        } else if let number = pinnedLine as? NSNumber {
+            check(issue.line == number.intValue, "\(id): \(issue.code) carries the line the fixture says it has")
+        } else {
+            fail("\(id): issueLines for \(issue.code) is neither null nor a number")
+        }
+    }
+
     // Neutrality is pinned both ways. A case flagged `neutral` must return the caller's own array element for
     // element; a case not flagged must *change* something, so a fixture whose document quietly stopped meaning
     // anything (a renamed key, a dropped association) fails here instead of passing its own merge assertions
@@ -2431,6 +2476,14 @@ for caseJSON in composerCases {
     } else {
         check(!isNeutralOutput, "\(id): this case is not flagged neutral, so its rows must differ from its input")
     }
+    // Stated explicitly rather than left to the line below it: the list the caller handed over is the same list,
+    // same length, same rows, in the same order, after composing. This is the port where the rule is hardest to
+    // break by accident — `LiveTVChannel` is a struct, its fields are `let`, and the parameter is not `inout`,
+    // so a callee cannot reach the caller's storage at all. That is the point of pinning it: if the row type
+    // ever becomes a class, or the signature takes `inout`, or a sort is applied to the parameter, this pair of
+    // checks is what fails instead of the claim quietly becoming false. Minimal mutation that turns it red:
+    // declare `composeLiveRows(_ rows: inout [LiveTVChannel], …)` and sort `rows` in place.
+    check(built.count == builtSnapshot.count, "\(id): the caller's list keeps its length")
     check(built == builtSnapshot, "\(id): composing never mutates the caller's list")
     check(composeLiveRows(built, state).rows == composed.rows,
           "\(id): the same inputs compose to the same rows, so a refresh cannot shuffle the list")

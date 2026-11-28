@@ -401,11 +401,26 @@ for (const caseJson of cases) {
     }
     assert.equal(composed.issues.length, expectedTotal,
       caseJson.id + ': the composer reports no issue codes the fixture did not name');
+    // The sentence is part of the contract, not incidental prose: `issueMessages` holds a byte-for-byte copy of
+    // the literal this port ships, so a rewording that leaves the counts alone still fails here. Requiring the
+    // two key sets to match is what stops a misspelled code from carrying a pin nothing ever reads.
+    const expectedMessages = stringByName(expect.issueMessages);
+    const expectedLines = expect.issueLines || {};
+    assert.deepEqual(Object.keys(expectedMessages).sort(), Object.keys(expectedIssues).sort(),
+      caseJson.id + ': issueMessages pins exactly the codes issueCounts names');
+    assert.deepEqual(Object.keys(expectedLines).sort(), Object.keys(expectedIssues).sort(),
+      caseJson.id + ': issueLines pins exactly the codes issueCounts names');
     for (const issue of composed.issues) {
       assert.equal(typeof issue.code, 'string', caseJson.id + ': an issue has no code');
       assert.ok(issue.code.length > 0, caseJson.id + ': an issue has an empty code');
       assert.equal(typeof issue.message, 'string', caseJson.id + ': an issue has no message');
       assert.equal(issue.line, null, caseJson.id + ': a composed row has no source line to blame');
+      assert.ok(hasOwn(expectedMessages, issue.code), caseJson.id + ': no message pin for ' + issue.code);
+      assert.equal(issue.message, expectedMessages[issue.code],
+        caseJson.id + ': ' + issue.code + ' states the shared sentence rather than a webOS-only rewording');
+      assert.ok(hasOwn(expectedLines, issue.code), caseJson.id + ': no line pin for ' + issue.code);
+      assert.strictEqual(issue.line, expectedLines[issue.code],
+        caseJson.id + ': ' + issue.code + ' carries the line the fixture says it has');
     }
 
     // Neutrality is pinned both ways. A case flagged `neutral` must return the caller's own rows, element for
@@ -430,6 +445,16 @@ for (const caseJson of cases) {
 
     // Composing never touches the caller's data, and never shuffles on a refresh.
     assert.deepEqual(shapes(built), builtSnapshot, caseJson.id + ': composing never mutates the caller\'s rows');
+    // The same rule in its explicit form, because the comparison above cannot see every kind of damage: it
+    // re-reads the caller's own array, so a composer that sorted that array in place would still match a
+    // snapshot whose *contents* moved. `builtInstances` was copied before the call, so index-for-index it is the
+    // only surviving record of what the caller handed over. Minimal mutation that turns this red: a
+    // `rows.sort(...)` applied to the argument on the composer's no-document path.
+    assert.equal(built.length, builtInstances.length, caseJson.id + ': the caller\'s array keeps its length');
+    for (let index = 0; index < builtInstances.length; index += 1) {
+      assert.strictEqual(built[index], builtInstances[index],
+        caseJson.id + ': index ' + index + ' still holds the row the caller handed in');
+    }
     const again = device.composer.compose({ channels: built, state: state });
     assert.deepEqual(shapes(again.rows), shapes(composed.rows),
       caseJson.id + ': the same inputs compose to the same rows, so a refresh cannot shuffle the list');
