@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 
 import '../core/app_events.dart';
 import '../core/live_catalog.dart';
+import '../core/live_catalog_store.dart';
+import '../core/live_multi_source.dart';
 import '../core/models.dart';
 import '../core/playback.dart';
 import '../core/stores.dart';
@@ -249,20 +251,32 @@ class _ChannelsPane extends StatefulWidget {
 
 class _ChannelsPaneState extends State<_ChannelsPane> {
   final TextEditingController _search = TextEditingController();
+
+  /// Today's list, exactly as `LiveCatalog` merged it from the network sources. The
+  /// multi-source read-through always starts from this field, never from `_channels`, so
+  /// a second join cannot compound the first (plan §24.3 D3).
+  List<LiveTvChannel> _built = const [];
   List<LiveTvChannel> _channels = const [];
   bool _loading = true;
   String? _error;
+
+  /// Set only when the stored catalog could not be used, as the plain text of what the
+  /// user is seeing instead. It never gates the list: `_channels` is rendered whether or
+  /// not this is set, which is what D3's "no empty screen" rule means at this call site.
+  String? _liveSourceNote;
 
   @override
   void initState() {
     super.initState();
     AppEvents.refreshTick.addListener(_onRefreshTick);
+    AppServices.instance.settings.addListener(_onSettingsChanged);
     _load();
   }
 
   @override
   void dispose() {
     AppEvents.refreshTick.removeListener(_onRefreshTick);
+    AppServices.instance.settings.removeListener(_onSettingsChanged);
     _search.dispose();
     super.dispose();
   }
@@ -271,6 +285,14 @@ class _ChannelsPaneState extends State<_ChannelsPane> {
   /// merged Iran cache first (`LiveTVView.swift` refresh behaviour).
   void _onRefreshTick() {
     if (mounted) _load(force: true);
+  }
+
+  /// `ccloud.liveMultiSource` is a setting, so toggling it in the settings screen has to
+  /// re-join the list that is already on screen rather than wait for a refresh. No network,
+  /// no cache clear, and no work before the first load produced something to join; a load
+  /// already in flight owns `_loading`, so this stays out of its way.
+  void _onSettingsChanged() {
+    if (mounted && !_loading && _built.isNotEmpty) _applyMultiSource();
   }
 
   Future<void> _load({bool force = false}) async {
@@ -287,17 +309,38 @@ class _ChannelsPaneState extends State<_ChannelsPane> {
         force: force,
       );
       if (!mounted) return;
-      setState(() {
-        _channels = channels;
-        _loading = false;
-      });
+      // D3 places the join here — after `_iranCache` is filled, outside it — so the cache
+      // keeps holding the pure network list and a composed list can never be re-merged on
+      // the next fetch.
+      setState(() => _built = channels);
+      _applyMultiSource();
     } catch (error) {
       if (!mounted) return;
       setState(() {
         _loading = false;
         _error = error.toString();
+        _liveSourceNote = null;
       });
     }
+  }
+
+  /// Renders whatever the read-through returns. `readLiveMultiSource` is fail-open by
+  /// contract: the view's `rows` are always a list to show — today's list when the stored
+  /// catalog is absent, unreadable or throwing — so no branch here may swap the pane for an
+  /// error view, and the only extra thing a degradation costs is one line of text.
+  void _applyMultiSource() {
+    final AppServices services = AppServices.instance;
+    final LiveMultiSourceView view = readLiveMultiSource(
+      countryCode: widget.country.code,
+      enabled: services.settings.liveMultiSource,
+      built: _built,
+      store: LiveCatalogStore(services.prefs),
+    );
+    setState(() {
+      _channels = view.rows;
+      _liveSourceNote = view.message;
+      _loading = false;
+    });
   }
 
   List<LiveTvChannel> get _filtered {
@@ -366,6 +409,29 @@ class _ChannelsPaneState extends State<_ChannelsPane> {
             ],
           ),
         ),
+        if (_liveSourceNote != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  Icons.info_outline_rounded,
+                  size: 15,
+                  color: context.palette.textSecondary,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    _liveSourceNote!,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: context.palette.textSecondary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         Expanded(
           child: _loading
               ? const LoadingView(message: 'در حال دریافت شبکه‌ها…')

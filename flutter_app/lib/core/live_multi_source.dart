@@ -1,0 +1,139 @@
+import 'live_catalog_store.dart';
+import 'live_contracts.dart' show LiveCatalogState;
+import 'live_source_composer.dart';
+import 'models.dart' show LiveTvChannel;
+
+// Task B4-3 slice S2, Flutter port only: the first production call site for the row composer.
+//
+// The design decisions are recorded in `docs/reports/PENDING_WORK_COMPLETION_PLAN.md` §24.3 (D1-D4) and are not
+// re-argued here:
+//
+//  * D1 — the feature is behind the per-port boolean `ccloud.liveMultiSource` (`stores.dart`), default **off**, so
+//    the shipped Android/TV build behaves exactly as it did before this file existed unless the user turns it on.
+//  * D2 — everything this file returns is a *view*. The composed rows are row objects for the screen only; no
+//    path here builds a `LiveCatalogState` from them and no path here calls `save()` or `clear()`, so the
+//    composer's ephemeral `builtin:live` playlist record can never reach the user's document.
+//  * D3 — this runs **after** `LiveCatalog`'s `_iranCache` is filled (`live_catalog.dart:322-337`), on the list the
+//    cache handed back, and never writes to that cache. The cache therefore keeps holding the pure network list,
+//    the TTL tests in `test/live_catalog_test.dart` stay about the network, and a refresh cannot compound a join.
+//    Every failure mode is fail-open: an unusable document, a throwing read, a throwing join, or a join that
+//    produced nothing from a non-empty list yields **today's list plus a disclosure**, never an empty screen.
+//  * D4 — Iranian rows only. No attribution surface is added, no new dependency, and a credential-bearing address
+//    is still refused by the composer itself (`live_source_composer.dart:396-404`), so this file adds no rule.
+//
+// The other two ports are deliberately untouched: `Sources/Core/LiveSourceComposer.swift` and
+// `webos_app/app/js/live_source_composer.js` still have zero call sites, which keeps S2 a single-port slice.
+
+/// The country the multi-source view applies to (D4). `LiveScreen` hands every country here, so the gate lives in
+/// one tested place rather than in the widget that reads the flag.
+const String liveMultiSourceCountryCode = 'IR';
+
+/// Shown when the user turned the feature on and the stored catalog could not take part. Persian, like every other
+/// user-visible string on this port, and free of document content for the same reason `LiveCatalogStore`'s own
+/// messages are: a catalog holds the user's playlist addresses, and a diagnostic that echoed a fragment would put
+/// them in a screenshot or a log.
+const String liveMultiSourceUnavailableMessage =
+    'فهرست ذخیره‌شدهٔ شبکه‌ها خوانده نشد؛ فهرست پیش‌فرض نمایش داده می‌شود';
+
+/// Why the returned list is what it is.
+///
+/// Three stages, because the caller has three genuinely different things to report: the feature was not asked for,
+/// the join ran, or the join could not run and the list fell back. `joined` covers a document that contributed
+/// nothing as well as one that added rows — the S1 suites pin that an absent, empty or unreadable document composes
+/// to today's list, so "it ran and changed nothing" is the designed outcome rather than a degradation, and calling
+/// it degraded would tell the user something is broken when nothing is.
+enum LiveMultiSourceStage { off, joined, degraded }
+
+/// What one read-through produced: the rows to render, the stage that explains them, and the persistence seam's
+/// own verdict when a read was attempted.
+///
+/// [status] is the seam's verdict (`ok` / `absent` / `corrupt`) passed through untouched rather than re-derived, so
+/// a support log names the same five words on every port. It is null whenever no read happened, which is how a
+/// caller tells "off" from "read and found nothing".
+class LiveMultiSourceView {
+  const LiveMultiSourceView({
+    required this.rows,
+    required this.stage,
+    this.status,
+    this.message,
+  });
+
+  final List<LiveTvChannel> rows;
+  final LiveMultiSourceStage stage;
+  final LiveCatalogStoreStatus? status;
+
+  /// Non-null exactly when the screen owes the user an explanation, i.e. `stage == degraded`.
+  final String? message;
+
+  bool get disclosed => message != null;
+}
+
+/// Today's built-in Iran rows, joined with the user's stored catalog when the flag says so.
+///
+/// [built] is the list the caller already has — it is never mutated (G7), and when nothing applies it is returned
+/// as-is. A throwing read is caught here rather than at the screen because the screen's error path replaces the
+/// whole list with an error view, which is precisely the empty screen D3 forbids.
+LiveMultiSourceView readLiveMultiSource({
+  required String countryCode,
+  required bool enabled,
+  required List<LiveTvChannel> built,
+  required LiveCatalogStore store,
+}) {
+  if (!enabled || countryCode.toUpperCase() != liveMultiSourceCountryCode) {
+    return LiveMultiSourceView(rows: built, stage: LiveMultiSourceStage.off);
+  }
+
+  final LiveCatalogStoreOutcome outcome;
+  try {
+    outcome = store.load();
+  } catch (_) {
+    // The seam reached no verdict at all, so none is invented: `status` stays null, the caller's own list is what
+    // the screen renders, and the missing proof is stated instead.
+    return LiveMultiSourceView(
+      rows: built,
+      stage: LiveMultiSourceStage.degraded,
+      message: liveMultiSourceUnavailableMessage,
+    );
+  }
+
+  // `corrupt` and `refused` carry no state by design (`live_catalog_store.dart:6-13`), and the composer's null
+  // branch is the identity case, so an unreadable document falls back here without this file restating why.
+  final LiveCatalogState? state = outcome.isUsable ? outcome.state : null;
+  if (state == null) {
+    return LiveMultiSourceView(
+      rows: built,
+      stage: LiveMultiSourceStage.degraded,
+      status: outcome.status,
+      message: liveMultiSourceUnavailableMessage,
+    );
+  }
+
+  final ComposedLiveRows composed;
+  try {
+    composed = composeLiveRowsWithIssues(built, state);
+  } catch (_) {
+    return LiveMultiSourceView(
+      rows: built,
+      stage: LiveMultiSourceStage.degraded,
+      status: outcome.status,
+      message: liveMultiSourceUnavailableMessage,
+    );
+  }
+
+  // The last fail-open guard is about a result, not an exception: a join that hands back nothing while the caller
+  // had a list would be the empty screen no diagnostic can excuse.
+  if (composed.rows.isEmpty && built.isNotEmpty) {
+    return LiveMultiSourceView(
+      rows: built,
+      stage: LiveMultiSourceStage.degraded,
+      status: outcome.status,
+      message: liveMultiSourceUnavailableMessage,
+    );
+  }
+
+  return LiveMultiSourceView(
+    rows: composed.rows,
+    stage: LiveMultiSourceStage.joined,
+    status: outcome.status,
+  );
+}

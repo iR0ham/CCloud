@@ -1,0 +1,534 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:ccloud/core/live_catalog_store.dart';
+import 'package:ccloud/core/live_contracts.dart';
+import 'package:ccloud/core/live_multi_source.dart';
+import 'package:ccloud/core/live_source_composer.dart' show LiveSourceComposer;
+import 'package:ccloud/core/models.dart' show LiveTvChannel;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+// Task B4-3 slice S2, Flutter port: the read-through that puts the pinned composer behind
+// `ccloud.liveMultiSource`, and the only production call site the composer has on any port.
+//
+// `test/live_source_composer_test.dart` already proves what the join *does* for a given document — that suite and
+// this one read the same fixture for the same reason, so a case pinned here cannot mean something different from
+// the same case pinned there. What that suite cannot see, and what this one is for, is the wrapper: what the
+// screen gets when the flag is off, when the device has nothing stored, when the bytes are unreadable, and when
+// the storage layer throws. Those four shapes are the difference between a tested pure function and a shipped
+// list, and three of them are only reachable through the real persistence seam, so they are exercised through it.
+//
+// The rules being pinned are the decisions in `docs/reports/PENDING_WORK_COMPLETION_PLAN.md` §24.3:
+//
+//  * D1 — off is the default and off is inert: the seam is not even opened, so a disabled feature cannot add a
+//    storage read, a write, or a row to what the user has always seen;
+//  * D2 — the composed rows are a view. No path in the wrapper reaches `save()` or `clear()`, and the document
+//    survives the join byte-identically, which is what keeps the composer's ephemeral built-in registration out
+//    of the user's catalog;
+//  * D3 — every failure is fail-open. Whatever the seam answers, the returned rows are renderable rows, and a
+//    degradation costs one line of disclosure rather than the list;
+//  * D4 — only Iran. The gate is on the country the caller asked for, not on the rows, so a non-IR pane reads no
+//    catalog at all.
+//
+// Falsifiability, per assertion group (a green suite that cannot fail proves nothing):
+//
+//  * the off group goes red if the flag stops gating the read, if an off verdict ever starts a storage read, or
+//    if the wrapper begins reporting a degradation for a feature nobody asked for. It is paired with a test that
+//    turns the same document on and requires the list to *change*, so the off assertions cannot be passing
+//    because the document is inert;
+//  * the absent / stored-empty / corrupt groups go red if a wrapper branch starts inventing rows, if `absent`
+//    or a stored empty document begins to look like a failure to the user, or if the corrupt case loses its
+//    verdict, its disclosure, or its bytes;
+//  * the throwing-read group goes red if the wrapper lets the exception reach the screen — which is the empty
+//    screen D3 forbids — or if it claims a `status` the seam never returned;
+//  * the D2 group goes red if a save or clear is ever attempted during a read-through, if the stored text
+//    changes, or if the state the seam handed back is mutated, since the next real save would then write the
+//    composer's ephemeral `builtin:live` record into a catalog that never had one;
+//  * the D4 group goes red if the gate becomes case-sensitive in a way the host's own country codes do not
+//    match, or if a non-IR pane starts spending a storage read;
+//  * the sweep goes red if any documented case drops, reorders-with-loss, or empties the caller's own rows, and
+//    it runs over every storable case in the fixture rather than the two that happen to be convenient.
+//
+// The one branch of `readLiveMultiSource` no test reaches is the "join produced nothing from a non-empty list"
+// guard. It is unreachable by construction: the composer starts its output from the caller's rows, and the sweep
+// below asserts that property for every case in the fixture, so the guard is defence against a future composer
+// that filters instead of merges. It is left stated rather than dressed up as coverage.
+//
+// Everything here runs in the Dart VM against the plugin's in-memory store. No emulator, simulator or device is
+// involved, so what a real device's storage does under process death or a full partition stays unverified and is
+// recorded as such in `EXECUTION_LOG.md`.
+const String _fixturePath = '../Tests/fixtures/live-composer/composer_cases.json';
+
+Map<String, Object?> _object(Object? value) => value! as Map<String, Object?>;
+
+List<Object?> _list(Object? value) => value! as List<Object?>;
+
+List<String> _strings(Object? value) =>
+    <String>[for (final Object? item in value! as List<Object?>) item! as String];
+
+/// One row as the six fields the host type carries, in a fixed key order.
+///
+/// Same reason as in `test/live_source_composer_test.dart:58`: `LiveTvChannel` has identity equality only
+/// (`models.dart:356`), so an `==` on lists would pass on a wrapper that returned the caller's objects without
+/// looking at them and fail on a wrapper that rebuilt an identical row.
+Map<String, Object?> _shape(LiveTvChannel row) => <String, Object?>{
+  'nanoid': row.nanoid,
+  'name': row.name,
+  'streams': <String>[...row.streams],
+  'languages': <String>[...row.languages],
+  'country': row.country,
+  'isGeoBlocked': row.isGeoBlocked,
+};
+
+List<Map<String, Object?>> _shapes(List<LiveTvChannel> rows) =>
+    <Map<String, Object?>>[for (final LiveTvChannel row in rows) _shape(row)];
+
+bool _sameRows(List<LiveTvChannel> left, List<LiveTvChannel> right) =>
+    jsonEncode(_shapes(left)) == jsonEncode(_shapes(right));
+
+final Map<String, Object?> _fixture =
+    jsonDecode(File(_fixturePath).readAsStringSync(encoding: utf8))
+        as Map<String, Object?>;
+
+/// Today's built-in rows, from the fixture's `rows.builtIn` group — the same three rows the composer suite joins.
+List<LiveTvChannel> _builtRows() {
+  final List<LiveTvChannel> out = <LiveTvChannel>[];
+  for (final Object? rowJson in _list(_object(_fixture['rows'])['builtIn'])) {
+    final Map<String, Object?> json = _object(rowJson);
+    out.add(
+      LiveTvChannel(
+        nanoid: json['nanoid']! as String,
+        name: json['name']! as String,
+        streams: _strings(json['streams']),
+        languages: _strings(json['languages']),
+        country: json['country']! as String,
+        isGeoBlocked: json['isGeoBlocked']! as bool,
+      ),
+    );
+  }
+  return out;
+}
+
+Map<String, Object?> _case(String id) => _object(
+  _list(_fixture['cases']).firstWhere(
+    (Object? value) => _object(value)['id'] == id,
+  ),
+);
+
+/// A document that genuinely changes the list: one extra member and source, no association, no built-in
+/// playlist record of its own (`composer_cases.json:470`), so any `builtin:live` reaching storage after the join
+/// came from the wrapper rather than from the input.
+LiveCatalogState _meaningfulStoredState() => LiveCatalogMigration.migrate(
+  jsonEncode(_case('user-only-row')['document']),
+);
+
+Future<SharedPreferences> _open([Map<String, Object> initial = const <String, Object>{}]) async {
+  // `setMockInitialValues` also clears the plugin's cached singleton, so each test gets its own storage world.
+  SharedPreferences.setMockInitialValues(initial);
+  return SharedPreferences.getInstance();
+}
+
+/// The real seam, with the three things a wrapper must never do counted instead of asserted away.
+///
+/// Subclassing rather than replacing the seam is deliberate: `load()` still runs the real codec over the real
+/// preferences cache, so a verdict asserted here is the verdict a device produces. Only the counters and the
+/// one forced-throw flag are test-owned.
+class _RecordingStore extends LiveCatalogStore {
+  _RecordingStore(SharedPreferences prefs) : super(prefs);
+
+  int loads = 0;
+  int saves = 0;
+  int clears = 0;
+
+  /// Set after construction: the seam's read is replaced by the exception a broken storage layer raises, which
+  /// no in-memory double throws on its own.
+  bool throwOnLoad = false;
+
+  @override
+  LiveCatalogStoreOutcome load() {
+    loads += 1;
+    if (throwOnLoad) throw StateError('storage is unreachable');
+    return super.load();
+  }
+
+  @override
+  Future<LiveCatalogStoreOutcome> save(LiveCatalogState state) async {
+    saves += 1;
+    return super.save(state);
+  }
+
+  @override
+  Future<LiveCatalogStoreOutcome> clear() {
+    clears += 1;
+    return super.clear();
+  }
+}
+
+void main() {
+  group('D1: an off flag is an inert flag', () {
+    test('off returns today\'s list and never opens the stored catalog', () async {
+      final SharedPreferences prefs = await _open();
+      final _RecordingStore store = _RecordingStore(prefs);
+      expect((await store.save(_meaningfulStoredState())).status,
+          LiveCatalogStoreStatus.saved,
+          reason: 'setup: the document has to be in storage for the off path to avoid it');
+      final String storedBefore = prefs.getString(LiveCatalogStore.storageKey)!;
+      store.loads = 0;
+      store.saves = 0;
+      store.clears = 0;
+
+      final List<LiveTvChannel> built = _builtRows();
+      final LiveMultiSourceView view = readLiveMultiSource(
+        countryCode: 'IR',
+        enabled: false,
+        built: built,
+        store: store,
+      );
+
+      expect(view.stage, LiveMultiSourceStage.off);
+      expect(_sameRows(view.rows, built), isTrue,
+          reason: 'a disabled feature may not touch what the user sees');
+      expect(view.message, isNull,
+          reason: 'nothing was asked for, so nothing is wrong and nothing may be disclosed');
+      expect(view.status, isNull, reason: 'off is not a read verdict');
+      expect(view.disclosed, isFalse);
+      expect(store.loads, 0, reason: 'off must not even read storage');
+      expect(store.saves, 0);
+      expect(store.clears, 0);
+      expect(prefs.getString(LiveCatalogStore.storageKey), storedBefore,
+          reason: 'the document is byte-identical after an off read-through');
+      expect(prefs.getKeys(), <String>{LiveCatalogStore.storageKey},
+          reason: 'an off read-through creates and removes no key');
+    });
+
+    test('the same document does change the list once the flag is on', () async {
+      // The non-vacuity half of the test above: identical inputs, one flipped boolean. If this list did not
+      // change, "off returns today's list" would be true of any wrapper and prove nothing.
+      final SharedPreferences prefs = await _open();
+      final _RecordingStore store = _RecordingStore(prefs);
+      await store.save(_meaningfulStoredState());
+      final List<LiveTvChannel> built = _builtRows();
+
+      final LiveMultiSourceView view = readLiveMultiSource(
+        countryCode: 'IR',
+        enabled: true,
+        built: built,
+        store: store,
+      );
+
+      expect(view.stage, LiveMultiSourceStage.joined);
+      expect(view.status, LiveCatalogStoreStatus.ok);
+      expect(store.loads, 1, reason: 'one read per requested join');
+      expect(_sameRows(view.rows, built), isFalse,
+          reason: 'the fixture mints a fourth row for this document');
+      expect(view.rows.map((LiveTvChannel row) => row.name),
+          containsAll(<String>['BBC Persian', 'IRIB 1', 'Jam TV', 'Manoto']));
+      expect(view.message, isNull, reason: 'a join that worked owes the user no apology');
+    });
+  });
+
+  group('D3: an unusable catalog is a fallback, never a different list', () {
+    test('a device that never stored anything keeps today\'s list and gains no key', () async {
+      final SharedPreferences prefs = await _open();
+      final _RecordingStore store = _RecordingStore(prefs);
+      final List<LiveTvChannel> built = _builtRows();
+
+      final LiveMultiSourceView view = readLiveMultiSource(
+        countryCode: 'IR',
+        enabled: true,
+        built: built,
+        store: store,
+      );
+
+      expect(view.status, LiveCatalogStoreStatus.absent,
+          reason: 'the seam\'s own word for this device, passed through rather than re-derived');
+      expect(view.stage, LiveMultiSourceStage.joined,
+          reason: 'nothing was stored is not "something broke": the join ran and had nothing to add');
+      expect(view.message, isNull, reason: 'a first-run device must not show a warning');
+      expect(_sameRows(view.rows, built), isTrue);
+      expect(prefs.getKeys(), isEmpty, reason: 'D3 rule 1: reading a live catalog never writes one');
+      expect(store.saves, 0);
+      expect(store.clears, 0);
+    });
+
+    test('a stored empty document keeps today\'s list', () async {
+      final SharedPreferences prefs = await _open();
+      final _RecordingStore store = _RecordingStore(prefs);
+      await store.save(const LiveCatalogState());
+      final String storedBefore = prefs.getString(LiveCatalogStore.storageKey)!;
+      final List<LiveTvChannel> built = _builtRows();
+
+      final LiveMultiSourceView view = readLiveMultiSource(
+        countryCode: 'IR',
+        enabled: true,
+        built: built,
+        store: store,
+      );
+
+      expect(view.status, LiveCatalogStoreStatus.ok, reason: 'an empty document is a readable one');
+      expect(view.stage, LiveMultiSourceStage.joined);
+      expect(view.message, isNull);
+      expect(_sameRows(view.rows, built), isTrue,
+          reason: 'a user who cleared every playlist should see exactly the old list');
+      expect(prefs.getString(LiveCatalogStore.storageKey), storedBefore);
+    });
+
+    test('unreadable bytes fall back, disclose, and stay where they are', () async {
+      const String raw = '{oops';
+      final SharedPreferences prefs = await _open(<String, Object>{
+        LiveCatalogStore.storageKey: raw,
+      });
+      final _RecordingStore store = _RecordingStore(prefs);
+      final List<LiveTvChannel> built = _builtRows();
+
+      final LiveMultiSourceView view = readLiveMultiSource(
+        countryCode: 'IR',
+        enabled: true,
+        built: built,
+        store: store,
+      );
+
+      expect(view.status, LiveCatalogStoreStatus.corrupt);
+      expect(view.stage, LiveMultiSourceStage.degraded,
+          reason: 'this is the one shape where the user asked for more and got the old list');
+      expect(view.message, liveMultiSourceUnavailableMessage,
+          reason: 'and it is the shape the screen has to say something about');
+      expect(view.disclosed, isTrue);
+      expect(_sameRows(view.rows, built), isTrue);
+      expect(prefs.getString(LiveCatalogStore.storageKey), raw,
+          reason: 'rule 2: a document this build cannot read is reported, not cleared');
+      expect(store.saves, 0);
+      expect(store.clears, 0);
+    });
+
+    test('a read that throws yields today\'s list and no invented verdict', () async {
+      // No branch above covers this one: a throwing `load()` reaches no status at all, and the screen's ordinary
+      // error path would replace the whole pane — which is the empty screen D3 forbids.
+      final SharedPreferences prefs = await _open();
+      final _RecordingStore store = _RecordingStore(prefs)..throwOnLoad = true;
+      final List<LiveTvChannel> built = _builtRows();
+
+      LiveMultiSourceView? read;
+      expect(() => read = readLiveMultiSource(
+        countryCode: 'IR',
+        enabled: true,
+        built: built,
+        store: store,
+      ), returnsNormally, reason: 'the exception must stop here, not reach the widget');
+      final LiveMultiSourceView view = read!;
+      expect(view.stage, LiveMultiSourceStage.degraded);
+      expect(view.status, isNull, reason: 'the seam answered nothing, so the wrapper invents nothing');
+      expect(view.message, liveMultiSourceUnavailableMessage);
+      expect(_sameRows(view.rows, built), isTrue);
+      expect(store.loads, 1);
+      expect(prefs.getKeys(), isEmpty, reason: 'a failed read leaves no trace in storage either');
+    });
+
+    test('the disclosure text carries no stored content', () async {
+      // A catalog holds the user's playlist addresses, and the seam's own refusal sentences can quote what they
+      // were parsing — `live_catalog_codec.dart:477` puts the rejected timestamp text into its message. The
+      // wrapper substitutes a fixed Persian sentence instead of forwarding that, which is what keeps the same
+      // text out of a screenshot and a support log, so this case plants a marker in the field the codec echoes.
+      final SharedPreferences prefs = await _open(<String, Object>{
+        LiveCatalogStore.storageKey:
+            '{"schemaVersion":1,"playlists":[{"playlistId":"p1","name":"ن","sourceType":"remoteUrl",'
+            '"locationRef":"https://cdn.example/token=SECRETVALUE.m3u8","createdAt":"2026-01-01SECRETVALUE",'
+            '"enabled":true}]}',
+      });
+      final _RecordingStore store = _RecordingStore(prefs);
+
+      final LiveMultiSourceView view = readLiveMultiSource(
+        countryCode: 'IR',
+        enabled: true,
+        built: _builtRows(),
+        store: store,
+      );
+
+      expect(view.status, LiveCatalogStoreStatus.corrupt,
+          reason: 'setup: this document is one the codec refuses');
+      expect(store.load().message, contains('SECRETVALUE'),
+          reason: 'setup: the seam does quote the text it failed on, so the substitution below has to happen');
+      expect(view.stage, LiveMultiSourceStage.degraded);
+      expect(view.message, isNotNull);
+      expect(view.message, isNot(contains('SECRETVALUE')));
+      expect(view.message, isNot(contains('cdn.example')));
+    });
+  });
+
+  group('D2: the composed view never reaches the user document', () {
+    test('a join that changes the list leaves the seam untouched and unmutated', () async {
+      final SharedPreferences prefs = await _open();
+      final _RecordingStore store = _RecordingStore(prefs);
+      await store.save(_meaningfulStoredState());
+      final String storedBefore = prefs.getString(LiveCatalogStore.storageKey)!;
+      final LiveCatalogStoreOutcome before = store.load();
+      expect(before.isUsable, isTrue, reason: 'setup: a readable document');
+      final String encodedBefore = LiveCatalogMigration.encode(before.state!);
+      store.saves = 0;
+      store.clears = 0;
+      final List<LiveTvChannel> built = _builtRows();
+      expect(built, isNotEmpty, reason: 'setup: a non-empty list makes "never emptied" assertable');
+
+      final LiveMultiSourceView view = readLiveMultiSource(
+        countryCode: 'IR',
+        enabled: true,
+        built: built,
+        store: store,
+      );
+      expect(_sameRows(view.rows, built), isFalse,
+          reason: 'setup: the join really did produce something new, so the checks below have a subject');
+
+      expect(store.saves, 0, reason: 'a view is read-only: the wrapper may not persist what it rendered');
+      expect(store.clears, 0, reason: 'and it may not erase what it read');
+      expect(prefs.getString(LiveCatalogStore.storageKey), storedBefore,
+          reason: 'the stored document is byte-identical after a join');
+
+      final LiveCatalogStoreOutcome after = store.load();
+      expect(LiveCatalogMigration.encode(after.state!), encodedBefore,
+          reason: 'the state object handed to the composer is not mutated, so the next real save '
+              'writes what was already there');
+      expect(encodedBefore, isNot(contains(LiveSourceComposer.builtInPlaylistId)),
+          reason: 'setup: this fixture document has no built-in playlist record of its own, so any hit below is a leak');
+
+      // The user's next ordinary save goes through the same seam with the same state. Proving the ephemeral
+      // built-in record stays out of it is the actual D2 requirement — a wrapper that persisted the composed
+      // view would show up here as a `builtin:live` playlist in the document.
+      final LiveCatalogStoreOutcome write = await store.save(after.state!);
+      expect(write.status, LiveCatalogStoreStatus.saved);
+      expect(prefs.getString(LiveCatalogStore.storageKey),
+          isNot(contains(LiveSourceComposer.builtInPlaylistId)));
+    });
+
+    test('the wrapper never mutates the caller\'s own list', () async {
+      // G7: the screen keeps `_built` for the next join, so a wrapper that sorted or appended in place would
+      // corrupt the list it is supposed to fall back to, and the second refresh would compound the first.
+      final SharedPreferences prefs = await _open();
+      final _RecordingStore store = _RecordingStore(prefs);
+      await store.save(_meaningfulStoredState());
+      final List<LiveTvChannel> built = _builtRows();
+      final List<LiveTvChannel> instances = List<LiveTvChannel>.of(built);
+      final List<Map<String, Object?>> shapesBefore = _shapes(built);
+
+      final LiveMultiSourceView view = readLiveMultiSource(
+        countryCode: 'IR',
+        enabled: true,
+        built: built,
+        store: store,
+      );
+
+      expect(_shapes(built), shapesBefore, reason: 'the caller\'s list still holds its own rows in order');
+      expect(built.length, instances.length);
+      for (int index = 0; index < instances.length; index += 1) {
+        expect(identical(built[index], instances[index]), isTrue,
+            reason: 'index $index still holds the row the caller handed in');
+      }
+      expect(identical(view.rows, built), isFalse,
+          reason: 'the joined list is a new list, not the caller\'s own under another name');
+    });
+
+    test('joining twice from the same base list gives the same rows', () async {
+      // The property that makes `_onSettingsChanged` safe: re-applying the join re-derives it from the untouched
+      // network list, so a toggle cannot grow the list or duplicate a minted row.
+      final SharedPreferences prefs = await _open();
+      final _RecordingStore store = _RecordingStore(prefs);
+      await store.save(_meaningfulStoredState());
+      final List<LiveTvChannel> built = _builtRows();
+
+      final LiveMultiSourceView first = readLiveMultiSource(
+        countryCode: 'IR',
+        enabled: true,
+        built: built,
+        store: store,
+      );
+      final LiveMultiSourceView second = readLiveMultiSource(
+        countryCode: 'IR',
+        enabled: true,
+        built: built,
+        store: store,
+      );
+
+      expect(_shapes(second.rows), _shapes(first.rows));
+      expect(second.rows.length, first.rows.length);
+    });
+  });
+
+  group('D4: only the Iranian pane reads a catalog', () {
+    test('a non-IR country with the flag on reads nothing and changes nothing', () async {
+      final SharedPreferences prefs = await _open();
+      final _RecordingStore store = _RecordingStore(prefs);
+      await store.save(_meaningfulStoredState());
+      final List<LiveTvChannel> built = _builtRows();
+
+      final LiveMultiSourceView view = readLiveMultiSource(
+        countryCode: 'GB',
+        enabled: true,
+        built: built,
+        store: store,
+      );
+
+      expect(view.stage, LiveMultiSourceStage.off);
+      expect(store.loads, 0, reason: 'the pane the user is looking at has no stored catalog to join');
+      expect(_sameRows(view.rows, built), isTrue);
+      expect(view.message, isNull);
+    });
+
+    test('the gate folds case, so a host code spelled either way still joins', () async {
+      final SharedPreferences prefs = await _open();
+      final _RecordingStore store = _RecordingStore(prefs);
+      await store.save(_meaningfulStoredState());
+      final List<LiveTvChannel> built = _builtRows();
+
+      final LiveMultiSourceView view = readLiveMultiSource(
+        countryCode: 'ir',
+        enabled: true,
+        built: built,
+        store: store,
+      );
+
+      expect(store.loads, 1, reason: 'a spelled-differently match is still a match');
+      expect(view.stage, LiveMultiSourceStage.joined);
+      expect(_sameRows(view.rows, built), isFalse);
+    });
+  });
+
+  group('every pinned document leaves the built-in rows intact', () {
+    test('no storable case drops, empties, or hides a row the user already had', () async {
+      // The sweep is D3 stated as an invariant over the whole fixture rather than over the two cases that were
+      // convenient: for every document the seam can read, the joined list still holds each built-in row, by
+      // name. It is also the reachable form of the wrapper's last guard, which no single case can trigger.
+      final List<LiveTvChannel> built = _builtRows();
+      expect(built, isNotEmpty, reason: 'setup: the fixture rows the three other ports join');
+
+      for (final Object? rawCase in _list(_fixture['cases'])) {
+        final Map<String, Object?> caseJson = _object(rawCase);
+        final Object? document = caseJson['document'];
+        if (document == null) continue; // `absent-document` is covered by the absent test above.
+        final String id = caseJson['id']! as String;
+        final SharedPreferences prefs = await _open(<String, Object>{
+          LiveCatalogStore.storageKey: jsonEncode(document),
+        });
+        final _RecordingStore store = _RecordingStore(prefs);
+
+        final LiveMultiSourceView view = readLiveMultiSource(
+          countryCode: 'IR',
+          enabled: true,
+          built: built,
+          store: store,
+        );
+
+        expect(view.status, LiveCatalogStoreStatus.ok, reason: '$id: a fixture document is a readable one');
+        expect(view.stage, LiveMultiSourceStage.joined, reason: '$id: a readable document is never a degradation');
+        expect(view.message, isNull, reason: '$id: nothing went wrong');
+        expect(view.rows, isNotEmpty, reason: '$id: a join may not empty the pane');
+        expect(view.rows.length, greaterThanOrEqualTo(built.length),
+            reason: '$id: rows may be added by a catalog, never removed by it');
+        expect(view.rows.map((LiveTvChannel row) => row.name),
+            containsAll(<String>[for (final LiveTvChannel row in built) row.name]),
+            reason: '$id: every built-in row is still on screen');
+        expect(store.saves, 0, reason: '$id: reading and joining never writes');
+        expect(store.clears, 0, reason: '$id: reading and joining never erases');
+      }
+    });
+  });
+}
