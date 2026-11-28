@@ -1184,3 +1184,58 @@ off, D3 fail-open, D2 read-only), the S3 mutation-and-persistence slice, the URL
 the §18.5 fold gap, the playlist-manager UI, the two Flutter licence gates, Phase C failover, subtitle slices
 D/E/F, and the `2.1.0`+23 version decision. **verdict unchanged: DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
 
+
+## 26. Dated follow-up — 2026-11-29 (B4-3 S2 implemented on the Flutter port only)
+
+**26.1 S2 is now real on one port, and only one.** `lib/core/live_multi_source.dart` + the `_ChannelsPaneState` call
+site in `lib/screens/live_screen.dart` put the row composer behind the `ccloud.liveMultiSource` flag, default off,
+with a settings row in «محتوا». `Sources/Core/LiveSourceComposer.swift` and
+`webos_app/app/js/live_source_composer.js` still have **zero** production call sites, so the slice stays a
+single-port change and the two other ports keep their §24.5 evidence unchanged. Nothing in §24.3 is re-argued:
+D1 (per-port boolean, own key, existing setters region and bulk `reset()` rewritten rather than a second convention),
+D2 (the view is read-only), D3 (join after `_iranCache`, fail-open, no empty screen), D4 (Iran only, no attribution
+surface, no new dependency, credential-bearing addresses still refused by the composer itself) are each implemented
+where they were decided. G7 needed no new code: the composer already sorts minted rows with this port's own
+comparator (`_sortByHostName`, `live_source_composer.dart:173`), and the wrapper never mutates the caller's list —
+which is now a pinned test, not an assumption.
+
+**26.2 The data-flow consequence D3 has at a call site.** Keeping `_built` beside `_channels` is what makes D3's
+"cache stays pure" hold twice over: the join re-derives from `_built` on a settings change instead of re-joining an
+already-joined list, and the fail-open fallback is a list the widget still has rather than a list it has already
+overwritten. The alternative — composing into `_channels` and re-running the join on the next toggle — would grow
+the row list per toggle and would turn the composer's idempotence into a correctness requirement it does not have.
+
+**26.3 Falsifiability, per assertion group** (the suite header carries the same list in the place a reader will hit
+it first; this is the summary the plan asked for):
+
+| Group | Goes red if |
+| --- | --- |
+| D1 off | the flag stops gating, an off path reads storage, or an off verdict gains a disclosure — paired with a test that flips only the boolean and requires the list to change, so the off assertions cannot be vacuous |
+| D1 on | one requested join costs more or less than one `load()` |
+| D3 absent / stored-empty | an inert device starts looking broken, a warning appears on first run, or a read creates a key |
+| D3 corrupt | the fallback loses its `corrupt` verdict, its disclosure, or its bytes |
+| D3 throwing read | the exception reaches the widget, or the wrapper claims a status the seam never returned |
+| D3 disclosure text | the wrapper starts forwarding a seam message — the fixture plants `SECRETVALUE` in the field whose codec error *does* quote text (`live_catalog_codec.dart:477`) |
+| D2 | a `save`/`clear` is attempted during a read-through, the stored bytes move, the loaded state mutates, or a later real save persists a `builtin:live` record the input never had |
+| G7 | the caller's list is sorted/appended in place, or the joined list turns out to be the caller's own object |
+| D4 | a non-IR pane spends a read, or the country fold stops matching the host's own spelling test |
+| sweep | any storable fixture case drops, hides or empties a built-in row |
+
+**26.4 Two things §24.3 left implicit, and how this slice chose.** First, the plan fixes where the join runs but not
+what happens when the user toggles the flag while a pane is open; the screen now re-applies the join from `_built` on
+a settings change, because otherwise a toggle would silently do nothing until the next refresh — an invisible
+behaviour change of exactly the kind §24.3 warns about. Second, `joined` is used for a document that contributed
+nothing (absent, empty) and `degraded` only for a catalog that could not take part, because treating an inert first-run
+device as a failure would show a warning to a user whose setup is fine. Both are call-site choices, not new
+decisions about the feature; if either is wrong for the product, it is a small change in
+`live_multi_source.dart:76-139` and the tests name the branch.
+
+**26.5 Verification and what remains.** GitHub-hosted only, no local run of any kind: the expected CI lines are
+`No issues found!` and `🎉 250 tests passed, 1 skipped.` against the `237` baseline measured at `e3e4a54` (job
+`141146351643`, lines 1097 and 1388). Because the mandate forbids local execution, the red half of red-green never
+happened anywhere for these 13 tests — the hosted job observes green only, and §26.3 is what stands in its place.
+Still open after this slice: the S3 mutation-and-persistence work (registering a playlist from the UI and persisting
+a catalog on this port), the Swift and webOS call sites, the URL-budget decision for merged rows, the §18.5 fold gap,
+the playlist-manager UI, the two Flutter licence gates, Phase C failover, subtitle slices D/E/F, and the `2.1.0`+23
+version decision. Device, TV, phone, Mac GUI and Windows runtime evidence for this feature remains absent by
+mandate. **verdict unchanged: DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**

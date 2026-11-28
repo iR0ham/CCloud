@@ -2161,3 +2161,62 @@ on the branch and this line gets re-read rather than adjusted. Device, TV, phone
 evidence remain exactly as absent as the section above says; `verdict unchanged: DEVELOPMENT BUILDS VERIFIED —
 RELEASE BLOCKED.`
 
+
+## 2026-11-29 (full-stack engineer) — B4-3 S2 lands on one port only: the live multi-source read-through behind `ccloud.liveMultiSource`
+
+**What this batch is.** The Flutter half of task B4-3 slice S2 — the first production call site the row composer has
+on any port. It follows the two commits of the previous section (`6c18b5b`, `e3e4a54`) and is pushed separately from
+them, on purpose: the floor raise is evidence about a measurement, this is code about a feature, and a mixed commit
+would make either one harder to revert. Plan §24.3 D1-D4 were treated as settled decisions to implement, not to
+re-argue, and nothing in the diff disagrees with them; the one place where a decision had an unstated consequence is
+recorded in §26.4 of the plan rather than resolved silently here.
+
+**What changed, by file.**
+
+1. `flutter_app/lib/core/stores.dart` — the per-port boolean `ccloud.liveMultiSource`, read in the constructor next
+   to the other two content switches, declared as a documented `late bool`, given `setLiveMultiSource` in the same
+   shape as its neighbours, and added to both halves of `reset()` (field and `Future.wait` list). Default **off**
+   (D1). It is its own key rather than a re-use of `hideRegionalOrigins` because the two ask different questions, and
+   the doc comment on the field says so.
+2. `flutter_app/lib/screens/settings_screen.dart` — one `SwitchListTile` in «محتوا» after the anime toggle, Persian
+   title `فهرست چندمنبعی شبکه‌های زنده`, and a subtitle that states the scope the code actually enforces (live TV
+   pane only, Iran only) rather than a broader promise. No new section was invented for one switch.
+3. `flutter_app/lib/core/live_multi_source.dart` (new, 139 lines) — `readLiveMultiSource({countryCode, enabled,
+   built, store}) -> LiveMultiSourceView`, with `LiveMultiSourceStage { off, joined, degraded }`, the Persian
+   disclosure constant, and four fail-open guards (throwing read, unusable verdict, throwing join, empty result over
+   a non-empty input). It calls `store.load()` and `composeLiveRowsWithIssues` and nothing else: no `save`, no
+   `clear`, no cache write, so D2's read-only property is structural rather than a rule the caller must remember.
+4. `flutter_app/lib/screens/live_screen.dart` — `_ChannelsPaneState` now keeps `_built` (the untouched network list)
+   beside `_channels` (what is rendered), runs the join in `_applyMultiSource()` **after** `LiveCatalog.channels()`
+   returns (D3: outside `_iranCache`, so a refresh can never re-merge a merged list), re-applies it when the setting
+   changes instead of waiting for a refresh, and renders one disclosure line under the header when
+   `view.message != null`. The existing `LoadingView` / `ErrorView` / `EmptyView` branches are untouched, so a
+   degraded catalog cannot produce an empty screen — the only visible cost of a failure is the extra line.
+5. `flutter_app/test/live_multi_source_test.dart` (new, 534 lines) — 13 tests over 82 static expectation sites,
+   grouped by the decision each one pins: D1 (off is inert, plus the paired "the same document does change the list
+   when the flag is on"), D3 (absent, stored-empty, corrupt, throwing read, no-content-in-the-disclosure), D2 (no
+   save or clear during a join, stored bytes unchanged, the loaded state re-encodes identically, and a subsequent real
+   `save()` still carries no `builtin:live` record), D4 (non-IR reads nothing, case folding matches the host's own
+   `country.code.toUpperCase() != 'IR'` test in `live_catalog.dart:319`), and a sweep that runs every storable case in
+   `Tests/fixtures/live-composer/composer_cases.json` and requires each built-in row to survive the join by name.
+
+**Why the fixture and not hand-built documents.** The suite opens the real `LiveCatalogStore` over the plugin's
+in-memory store and reads the same eight-case file the Swift and webOS suites read, so a case pinned here means the
+same bytes there. Hand-built catalogs would have let this suite pass while the other two disagreed, which is the
+failure mode §18 and §24 exist to prevent. The seam is subclassed only to count calls and to force one throw; the
+verdicts under test come from the real codec.
+
+**One branch no test reaches, stated rather than hidden.** The guard that returns today's list when a join produces
+nothing from a non-empty input is unreachable through the pinned composer contract — the composer starts its output
+from the caller's rows, and the sweep asserts exactly that for all six storable cases. It is kept as defence against
+a future composer that filters instead of merges, and this line is the record that it is not covered.
+
+**Verification boundary for this batch.** GitHub-hosted only, as ever: no local `flutter test`, `flutter analyze`,
+`dart format`, build, emulator or scanner ran, which also means the red-green step a test-first workflow would
+perform here was not available — the falsifying mutation for each assertion group is written into the suite header
+and §26.3 of the plan instead of observed. The push is expected to print `No issues found!` and
+`🎉 250 tests passed, 1 skipped.` (237 at `e3e4a54`, plus these 13) in the CI Flutter job; a different number means
+something in this batch did not compile or did not run, and that is what the next log settles. `MIN_ASSERTIONS`
+stays 733 and untouched, because that counter is the Swift live-foundation harness and no Swift file changed. The
+wiring is verified as far as the analyzer and a Dart-VM unit suite can verify it: the settings row, the toggle's
+effect on a live pane, the disclosure line's layout, and any device behaviour remain **NOT VERIFIED**.
