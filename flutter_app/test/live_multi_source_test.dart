@@ -135,7 +135,7 @@ Future<SharedPreferences> _open([Map<String, Object> initial = const <String, Ob
 /// preferences cache, so a verdict asserted here is the verdict a device produces. Only the counters and the
 /// one forced-throw flag are test-owned.
 class _RecordingStore extends LiveCatalogStore {
-  _RecordingStore(SharedPreferences prefs) : super(prefs);
+  _RecordingStore(super.prefs);
 
   int loads = 0;
   int saves = 0;
