@@ -2220,3 +2220,36 @@ something in this batch did not compile or did not run, and that is what the nex
 stays 733 and untouched, because that counter is the Swift live-foundation harness and no Swift file changed. The
 wiring is verified as far as the analyzer and a Dart-VM unit suite can verify it: the settings row, the toggle's
 effect on a live pane, the disclosure line's layout, and any device behaviour remain **NOT VERIFIED**.
+
+### 2026-11-29 addendum — the S2 push cycle, measured
+
+The previous section stated its hosted expectations as predictions. They are now measurements, and the first push
+did not meet them.
+
+1. **`0c85d41` was red on one analyzer hint.** CI run `46200306876` and Build run `46200306877` failed on exactly
+   one line, `info • Parameter 'prefs' could be a super parameter … test/live_multi_source_test.dart:138:3 •
+   use_super_parameters` — CI job `141150774940` (`Flutter analyze and tests`) at line 1106 with `1 issue found.
+   (ran in 15.5s)` at line 1108, the same statement at Build job `141150775403` (`windows / Dart analyze`) lines
+   295 and 297, and at Build job `141150775422` (`android / Android/TV universal APK + AAB`) lines 1331 and 1333.
+   Nothing else failed — the macOS typecheck job `141150774941` stayed green, so the 733 floor was not disturbed —
+   and no test ran, because the analyze step precedes `flutter test`. The lesson is worth keeping in the ledger:
+   this port's gate is **zero issues**, not zero errors, so an info-level `flutter_lints` suggestion is a build
+   failure, and `analysis_options.yaml` enables the whole `package:flutter_lints/flutter.yaml` set with no
+   per-rule opt-outs.
+2. **`8ce4b1d` is green, and the prediction matched exactly.** CI run `46201360999` success (five jobs, `Live API
+   verification` still `skipped`), Quality run `46201360991` success, Build run `46201361063` success across all
+   eight jobs, including `OK: setup.exe installed CCloud and the installed binary passed the launch smoke test.` at
+   job `141155369149` (`windows / Windows installer install + smoke test`) line 268 — the installer proof §20
+   required survives this change. The Flutter job
+   `141154054408` prints `No issues found! (ran in 15.9s)` at line 1097 and `🎉 250 tests passed, 1 skipped.` at
+   line 1401: the predicted 237 + 13, with all thirteen new tests individually listed as passing (`grep -c` on the
+   log returns 13 `✅` lines for `test/live_multi_source_test.dart`, and no other line for that file). The macOS
+   job `141154054237` line 326 still reads `==> live foundation assertions: 733 (floor 733)` and line 293
+   `typecheck OK (53 files)` — as expected, because no Swift file changed — and the webOS job `141154054491` lines
+   1076-1081 still read `# tests 178`, `# pass 178`, `# fail 0`, `# skipped 0`.
+3. **What the green still does not cover.** The suite runs in the Dart VM against the plugin's in-memory store, so
+   it proves the wrapper's branching, not a device's storage; and no widget test exists on this port, so the
+   settings row, the re-apply on toggle, and the disclosure line's layout are analyzer-verified only. One
+   pre-existing warning in the installer job, `cnativeapi.dll was not loaded by the running process` (line 265), is
+   unchanged from the same job at `e3e4a54` (job `141147566085`) and is not a result of this slice. **verdict
+   unchanged: DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**

@@ -1239,3 +1239,60 @@ a catalog on this port), the Swift and webOS call sites, the URL-budget decision
 the playlist-manager UI, the two Flutter licence gates, Phase C failover, subtitle slices D/E/F, and the `2.1.0`+23
 version decision. Device, TV, phone, Mac GUI and Windows runtime evidence for this feature remains absent by
 mandate. **verdict unchanged: DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
+
+## 27. Dated verification — 2026-11-29 (§26's predictions are now measurements; one push failed the zero-issue gate first)
+
+**27.1 First push red, cause and scope.** `0c85d41` was rejected by the analyzer, not by a test. CI run
+`46200306876` job `141150774940` (`Flutter analyze and tests`) failed; Build run `46200306877` jobs `141150775403`
+(`windows / Dart analyze`) and `141150775422` (`android / Android/TV universal APK + AAB`) failed on the same
+statement. All three logs carry exactly one finding:
+
+```
+info • Parameter 'prefs' could be a super parameter. Trying converting 'prefs' to a super parameter • test/live_multi_source_test.dart:138:3 • use_super_parameters
+1 issue found. (ran in 15.5s)   # CI job 141150774940, lines 1106 and 1108
+1 issue found. (ran in 11.2s)   # Build job 141150775403, lines 295 and 297
+1 issue found. (ran in 11.4s)   # Build job 141150775422, lines 1331 and 1333
+```
+
+Nothing else regressed: CI job `141150774941` (`macOS arm64 typecheck`) and `141150774719` (webOS static
+validation) stayed green, and `141150774876` (`Version and canonical metadata`) confirmed the `2.0.0+22` identity
+was untouched. Because the analyze step runs before `flutter test`, no Flutter test executed on that push — which
+is the operational reason the fix had to be a style change rather than a test change. `analysis_options.yaml`
+enables `package:flutter_lints/flutter.yaml` with no per-rule exclusions, so **an info-level suggestion is a build
+failure on this port**; future Flutter slices should assume that and not schedule a separate "cleanup" push.
+
+**27.2 Fixed head `8ce4b1d` — hosted green.** `style(live): forward the store double through a super parameter`
+replaced the constructor body with `_RecordingStore(super.prefs);`; no assertion and no production line changed.
+Results: CI run `46201360999` **success** (five jobs, `Live API verification` still `skipped`), Quality run
+`46201360991` **success**, Build run `46201361063` **success** across all eight jobs. The specific evidence lines:
+
+| Port / gate | Job | Line | Text |
+| --- | --- | --- | --- |
+| Flutter analyze | `141154054408` | 1097 | `No issues found! (ran in 15.9s)` |
+| Flutter tests | `141154054408` | 1401 | `🎉 250 tests passed, 1 skipped.` |
+| Swift live floor | `141154054237` | 326 | `==> live foundation assertions: 733 (floor 733)` |
+| Swift typecheck | `141154054237` | 293 | `typecheck OK (53 files)` |
+| webOS suite | `141154054491` | 1076-1081 | `# tests 178`, `# pass 178`, `# fail 0`, `# skipped 0` |
+| Windows installer proof | `141155369149` | 268 | `OK: setup.exe installed CCloud and the installed binary passed the launch smoke test.` |
+
+`250 = 237 + 13` matches §26.5's prediction exactly, and the thirteen `✅` lines for the new file are the only
+mentions of `test/live_multi_source_test.dart` in the log (`grep -c` returns 13 for both patterns). The Swift and
+webOS numbers are unchanged from `e3e4a54`, as they must be: this slice touched no Swift, no webOS, no workflow.
+
+**27.3 What §26 still does not prove.** Three boundaries survive a green build. (a) Red-green remains unobserved —
+§26.3's mutation table is the substitute, and it is a weaker claim than a run. (b) The Flutter tests exercise the
+wrapper against the plugin's in-memory `SharedPreferences`, so real device storage failure modes (quota, permission,
+corruption by another writer) are untested and untested-by-construction here. (c) This port has no widget tests at
+all, so `settings_screen.dart`'s new row, the toggle path (`live_screen.dart:272` registers `_onSettingsChanged`,
+`:279` removes it, `:294-296` re-derives) and the disclosure block's layout are verified only by the analyzer and
+by reading. Whoever accepts the feature on a device
+should check the four states a test cannot reach: flag off on a device that already has stored playlists, flag on
+with one stored playlist, flag on after the app is killed and relaunched, and the disclosure line when the store
+refuses. The `cnativeapi.dll was not loaded by the running process` warning at line 265 of the same installer job
+predates this slice (identical at `e3e4a54`, job `141147566085`) and is not a regression.
+
+**27.4 Next slice, unchanged in content.** S3 (register a playlist and persist a catalog from this port's UI) is
+the natural follow-up, and it is where D2's read-only rule gets an adversarial test rather than a structural one.
+The Swift and webOS call sites stay deliberately un-wired: `Sources/Core/LiveSourceComposer.swift` and
+`webos_app/app/js/live_source_composer.js` still have zero production callers, so those ports keep shipping §23's
+behavior while this one carries the flag. **verdict unchanged: DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
