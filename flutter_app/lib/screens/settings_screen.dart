@@ -220,6 +220,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     value: settings.hideAnime,
                     onChanged: settings.setHideAnime,
                   ),
+                  // B4-3 S2: the multi-source live list. There is no live-specific section on this screen, so the
+                  // row joins «محتوا», where the other two list-shaping switches already live, and its subtitle
+                  // states the scope the code actually enforces (`live_multi_source.dart` gates on `IR`).
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('فهرست چندمنبعی شبکه‌های زنده'),
+                    subtitle: const Text(
+                      'شبکه‌های پلی‌لیست‌های ذخیره‌شده هم به فهرست افزوده می‌شوند؛ فقط در صفحهٔ تلویزیون زنده و فقط برای ایران',
+                    ),
+                    value: settings.liveMultiSource,
+                    onChanged: settings.setLiveMultiSource,
+                  ),
                 ],
               ),
               const SizedBox(height: 14),

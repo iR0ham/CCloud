@@ -31,6 +31,7 @@ class AppSettings extends ChangeNotifier {
     autoPlayNextEpisode = _prefs.getBool('ccloud.autoPlayNextEpisode') ?? true;
     hideRegionalOrigins = _prefs.getBool('ccloud.hideRegionalOrigins') ?? false;
     hideAnime = _prefs.getBool('ccloud.hideAnime') ?? false;
+    liveMultiSource = _prefs.getBool('ccloud.liveMultiSource') ?? false;
   }
 
   final SharedPreferences _prefs;
@@ -42,6 +43,15 @@ class AppSettings extends ChangeNotifier {
   late bool autoPlayNextEpisode;
   late bool hideRegionalOrigins;
   late bool hideAnime;
+
+  /// Task B4-3 S2's gate: does the live screen join the stored catalog into the Iranian row list?
+  ///
+  /// Default **off**, and deliberately its own key rather than a re-use of [hideRegionalOrigins] or an inferred
+  /// "the user has a catalog, so show it": D1 in `docs/reports/PENDING_WORK_COMPLETION_PLAN.md` §24.3 records that
+  /// a multi-source list can hide a row the user has always seen, so the switch has to be the user's decision and
+  /// not a side effect of a document existing. `LiveCatalogStore.load()` never writes, so reading this flag at
+  /// startup costs the stored document nothing either way.
+  late bool liveMultiSource;
 
   Future<void> setAppearance(AppAppearance value) async {
     appearance = value;
@@ -85,6 +95,12 @@ class AppSettings extends ChangeNotifier {
     await _prefs.setBool('ccloud.hideAnime', value);
   }
 
+  Future<void> setLiveMultiSource(bool value) async {
+    liveMultiSource = value;
+    notifyListeners();
+    await _prefs.setBool('ccloud.liveMultiSource', value);
+  }
+
   Future<void> reset() async {
     appearance = AppAppearance.dark;
     fontScale = 1.0;
@@ -93,6 +109,7 @@ class AppSettings extends ChangeNotifier {
     autoPlayNextEpisode = true;
     hideRegionalOrigins = false;
     hideAnime = false;
+    liveMultiSource = false;
     notifyListeners();
     await Future.wait([
       _prefs.setString('ccloud.appearance', appearance.name),
@@ -102,6 +119,7 @@ class AppSettings extends ChangeNotifier {
       _prefs.setBool('ccloud.autoPlayNextEpisode', autoPlayNextEpisode),
       _prefs.setBool('ccloud.hideRegionalOrigins', hideRegionalOrigins),
       _prefs.setBool('ccloud.hideAnime', hideAnime),
+      _prefs.setBool('ccloud.liveMultiSource', liveMultiSource),
     ]);
   }
 
