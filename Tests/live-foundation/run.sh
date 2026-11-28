@@ -49,7 +49,14 @@ ROOT="$(cd "$HERE/../.." && pwd)"
 # (floor 471)`. One run rather than two, but the same count was predicted from the new block's source geometry
 # before the push (the S1 additions are 219 loop-expanded checks over the 8 fixture cases plus 15 fixed checks, so
 # 471 + 234 = 705), and the runner agreed with the prediction instead of merely supplying a number.
-MIN_ASSERTIONS=705
+# Raised 705 -> 733 after the task B4-3 S1-H hardening slice landed at ac3abc6, because the harness counted exactly
+# 733 checks on the hosted macOS job 141141809961 (run 46197465362, log line 326): `==> live foundation assertions:
+# 733 (floor 705)`. The two lines above are kept as written because they are dated evidence, not a draft. This is
+# the fifth macOS job counted for this ratchet family and the first for the 733 figure, and the same run measured
+# the two other counters the slice predicted rather than leaving them as arithmetic: webOS went 172 -> 178 (job
+# 141141810172, lines 1076-1081) and Flutter 235 -> 237 (job 141141810260, line 1395), so no group stopped
+# executing and no number here is an estimate.
+MIN_ASSERTIONS=733
 
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
