@@ -32,7 +32,11 @@
   var DEFAULTS = {
     appearance: 'dark', fontScale: 1.0, preferredQuality: 'auto',
     autoPlayBest: true, autoPlayNextEpisode: true,
-    hideRegionalOrigins: false, hideAnime: false
+    hideRegionalOrigins: false, hideAnime: false,
+    // Multi-source live rows (task #66): the owner's ruling on 2026-11-29 is that a feature the user
+    // has never been asked about must not start switched off, so the read-through runs by default and
+    // `reset` above restores that default along with the other settings.
+    liveMultiSource: true
   };
   var settings = Object.assign({}, DEFAULTS, CC.store.get('settings', {}));
   settings.fontScale = CC.clamp(Number(settings.fontScale) || 1, 0.85, 1.3);

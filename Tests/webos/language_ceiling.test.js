@@ -39,6 +39,13 @@
  * 505-546 and the walk's own totals at lines 1076-1081 — `# tests 178`, `# pass 178`, `# fail 0`, `# skipped 0`.
  * So the twenty-five-module bundle count is a runner measurement now (`ok 68` is exactly that equality), the
  * `LEDGER` was neither short nor stale (`ok 70` and `ok 71`), and the probe set is not vacuous (`ok 72`).
+ *
+ * Addendum, task #66 (2026-11-29): `live_multi_source.js` joined the bundle, so the set equality now measures
+ * twenty-six files and the sentence above, which counted twenty-five, stands as the measurement it was written
+ * from. Nothing was added to the `LEDGER`, which is the point of that sentence rather than a fortunate side
+ * effect: the new module and the `screens/live.js` call site clear the union of all three probe lists untouched,
+ * and `Tests/webos/live_multi_source.test.js` pins that as its own case so a future edit has to either stay
+ * clean or record the debt it is knowingly taking on.
  */
 'use strict';
 
@@ -185,7 +192,7 @@ const LEDGER = {
   'util.js': { 'CC.store': true, 'localStorage': true, 'Date.now(': true }
 };
 
-// The seventeen top-level modules and the eight screens, pinned rather than discovered: a file that leaves this
+// The eighteen top-level modules and the eight screens, pinned rather than discovered: a file that leaves this
 // set by being renamed or deleted has to be noticed, because the ceiling it escaped was the point.
 const EXPECTED_FILES = [
   'api.js',
@@ -194,6 +201,7 @@ const EXPECTED_FILES = [
   'channel_identity.js',
   'feed.js',
   'live_catalog_store.js',
+  'live_multi_source.js',
   'live_source_composer.js',
   'nav.js',
   'net.js',

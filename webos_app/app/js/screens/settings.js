@@ -15,7 +15,10 @@
             toggleRow('پخش خودکار قسمت بعدی', 'autoPlayNextEpisode', s.autoPlayNextEpisode)) +
           section('نمایش محتوا',
             toggleRow('پنهان‌سازی محتوای منطقه‌ای', 'hideRegionalOrigins', s.hideRegionalOrigins, 'فیلم‌ها و سریال‌های کشورهای منطقه و ژانرهای مرتبط را در فیدها نشان نده.') +
-            toggleRow('پنهان‌سازی انیمه', 'hideAnime', s.hideAnime, 'انیمه‌های ژاپنی را در فیدها نشان نده.')) +
+            toggleRow('پنهان‌سازی انیمه', 'hideAnime', s.hideAnime, 'انیمه‌های ژاپنی را در فیدها نشان نده.') +
+            // Title and subtitle are the Flutter tile's own strings (`settings_screen.dart:235-237`), so a
+            // rewording cannot leave the two ports describing the same switch in different words.
+            toggleRow('فهرست چندمنبعی شبکه‌های زنده', 'liveMultiSource', s.liveMultiSource, 'شبکه‌های پلی‌لیست‌های ذخیره‌شده هم به فهرست افزوده می‌شوند؛ فقط در صفحهٔ تلویزیون زنده و فقط برای ایران. خاموش‌کردن فقط نمایش فهرست را عوض می‌کند و پلی‌لیست‌ها، شبکه‌ها یا منبع‌های ذخیره‌شده را پاک نمی‌کند')) +
           section('داده‌ها',
             actionRow('پاک‌کردن علاقه‌مندی‌ها', 'clear-fav', CC.faDigits(CC.favorites.count()) + ' مورد') +
             actionRow('پاک‌کردن تاریخچه', 'clear-hist', CC.faDigits(CC.history.entries().length) + ' مورد') +
