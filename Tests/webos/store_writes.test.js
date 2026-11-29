@@ -512,3 +512,79 @@ test('a stored multi-source off survives a relaunch and beats the default on', f
     'and on survives a relaunch exactly the way off does'
   );
 });
+
+// ---- the settings broadcast reports storage, never the click (task #79, R2) ------------------------------
+
+// Two halves of this rule are already pinned in this file and are not restated: `:259` proves that a favourite
+// write that lands still notifies, and `:334` proves that a refused settings change notifies nobody. What neither
+// one says is *what a settings listener is allowed to read when it is told*, and that is the part a subscriber
+// depends on. `store.js:72` fires after `persist` has accepted the bytes, and `store.js:82` does the same for a
+// reset; a writer that flipped back to the older order (mutate, broadcast, then ask) would keep both cases above
+// green while handing every subscriber a number the device had not agreed to hold. So the assertions below read
+// the store and the write recorder from *inside* the callback, which is the only place that can tell those two
+// orders apart.
+//
+// The clamp at `store.js:63` gets used as the witness rather than tested again: a caller that asks for `2` gets
+// `1.3` stored, so a broadcast that reported the requested value would be a promise about a number no document
+// contains. That is the difference between notifying "settings changed" and notifying "this is what changed to",
+// and a subscriber that re-reads inside the callback is the only shape that can be checked for it here.
+//
+// The last two assertions are about a shape, not a behavior, and they exist because nothing in the shipped app
+// registers a settings subscriber at all: `grep -rn "settings\.onChange" webos_app/app` answers nothing, the
+// definition being `onChange:` at `store.js:85`. `listeners()` at `store.js:3-9` is push-only: `add` appends and
+// no API removes, so a screen that subscribed from inside its own `render` would keep one closure per visit for
+// the life of the page. That is what the two live subscribers already do — `screens/library.js:34` subscribes
+// from inside the `render` at `:6`, once for favourites (`:48`) and once for history (`:57`) — and it costs only
+// redundant repaints, because the callback re-checks the current route at `library.js:35-36` before painting.
+// The assertion here is that no removal seam exists, so whoever registers the first settings subscriber has to
+// read this paragraph instead of copying that idiom blind. Whether a screen should re-render on a settings change
+// at all is a UI question this suite cannot answer and does not claim: NOT VERIFIED. §46 of the plan records why
+// the live screen needs no subscriber today, which is that it re-reads the flag at call time.
+
+test('a settings listener hears the value that landed, and never hears one that rolled back', function () {
+  const CC = boot();
+  const heard = [];
+  let fired = 0;
+  CC.settings.onChange(function () {
+    fired += 1;
+    heard.push({ scale: CC.settings.get('fontScale'), last: CC.writes.last(), failed: CC.writes.failed() });
+  });
+
+  assert.equal(CC.settings.set('fontScale', 1.2), true, 'the device accepts the first write');
+  assert.equal(fired, 1, 'a landed settings write notifies exactly once');
+  assert.deepEqual(heard[0], { scale: 1.2, last: { key: 'settings', landed: true }, failed: false },
+    'inside the callback the store and the recorder must already describe the write that just landed');
+
+  // The clamped ask: the broadcast must carry the stored reconciliation, not the request.
+  CC.settings.set('fontScale', 2);
+  assert.equal(fired, 2, 'a clamped value that still lands is still one notified change');
+  assert.equal(heard[1].scale, 1.3, 'a listener must not be told about a scale the device cannot hold');
+  assert.equal(CC.__storage.data['ccloud.settings'].includes('"fontScale":1.3'), true,
+    'and the stored document is what the callback reported, not the requested 2');
+
+  // `reset` fires from its own site (`store.js:82`), so a subscriber cannot be notified about only half of the
+  // ways the settings document changes.
+  let late = 0;
+  CC.settings.onChange(function () { late += 1; });
+  assert.equal(late, 0, 'a listener registered after two writes hears neither of them');
+  CC.settings.reset();
+  assert.equal(fired, 3, 'a landed reset notifies the same way a landed set does');
+  assert.equal(heard[2].scale, 1, 'and the subscriber reads the defaults the reset actually stored');
+  assert.equal(late, 1, 'both registrants hear it: the broadcast fans out, it does not hand off');
+
+  // Now the rollback half, in a session that already has notified listeners: the refused edit may not reach them.
+  refuseWrites(CC);
+  assert.equal(CC.settings.set('fontScale', 1.15), false);
+  assert.equal(fired, 3, 'a write the device refused adds no notification');
+  assert.equal(heard.length, 3, 'no listener is invoked, so no rolled-back value can be observed as a change');
+  assert.equal(late, 1);
+  assert.equal(CC.settings.get('fontScale'), 1, 'the in-memory setting matches the document again');
+  assert.equal(CC.__storage.data['ccloud.settings'].includes('"fontScale":1.15'), false,
+    'the refused number is in neither the memory nor the bytes');
+  assert.equal(CC.writes.failed(), true, 'the refusal is still recorded for a caller that asks');
+
+  // The shape a future subscriber has to design around.
+  assert.equal(CC.settings.removeOnChange, undefined,
+    'listeners are push-only: there is no unsubscribe, so a per-render subscribe would leak');
+  assert.equal(typeof CC.settings.onChange, 'function', 'the seam itself stays available');
+});

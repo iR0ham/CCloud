@@ -841,6 +841,95 @@ test('index.html registers the wrapper after the modules it calls and before the
   assert.ok(tags.indexOf('js/app.js') > position, 'screens run after the wrapper exists');
 });
 
+// ---- statelessness is a contract, not an implementation detail (task #79, R1) ----------------
+
+// Task #74 found the Swift stack dead, task #76 gave that port a wrapper, and both rounds recorded that the webOS
+// wrapper has a caller. Neither round pinned the one property every caller of `read` silently depends on: the read
+// keeps no state of its own. The shipped wrapper is stateless by construction today — `live_multi_source.js:129-138`
+// takes every input from its argument, the seam is resolved per call at `:140` (`var seam = settings.store ||
+// store()`), and `store()` reads `CC.liveCatalogStore` at that moment rather than at load. So this case asks for no
+// new behaviour; it closes a hole that a later "optimisation" would walk through. A module-level memo of the last
+// view, or a screen that samples the toggle once at module scope instead of per call, would keep every committed
+// case above green, because each of them boots a fresh device and reads exactly once. Here one device reads five
+// times, and each read changes exactly one thing: the flag off, the flag back, the bytes unreadable, the bytes back.
+//
+// The flag reaches `read` through the live screen's own spelling, scraped from the shipped file rather than copied:
+// `scrapeReadEnabled(live).value` is the text the only call site (`live.js:95-99`) hands the `enabled` field, so the
+// case tracks the screen's semantics and not merely its characters — a truthiness read, a cached boolean or a
+// different key all land here as well as in the text cases at `:700` and `:793`. What that expression reads is a
+// two-line settings double, stated here rather than hidden: `store.js` is not one of the modules this boot loads
+// (`:74-84`) and the suite seals `document` on purpose (see the header), while the flag's *persistence* is already
+// pinned by the relaunch case at `Tests/webos/store_writes.test.js:472`. That is a division of labour, not a gap.
+test('nothing is remembered between reads: the flag, the stored bytes and the note each answer for this call', function () {
+  const device = boot();
+  assert.equal(device.CC.settings, undefined, 'the booted stack already carries a settings namespace, so the double below would be hiding it');
+  const flags = { liveMultiSource: true };
+  device.CC.settings = { get: function (key) { return flags[key]; } };
+  const enabledExpression = scrapeReadEnabled(fs.readFileSync(path.join(JS_DIR, LIVE_SCREEN), 'utf8')).value;
+  const enabledAsScreenComputesIt = function () {
+    return Function('CC', 'return (' + enabledExpression + ')')(device.CC);
+  };
+
+  const stored = caseById('sole-credential-url');
+  seedCase(device, stored);
+  const built = rowsFor(stored.rows);
+
+  // Read 1 — toggle on, a stored catalog that joins and withholds one address. Everything below is measured
+  // against this, so the case first proves it started from a real join rather than an empty pass.
+  assert.equal(enabledAsScreenComputesIt(), true, 'the scraped expression reads the flag the screen holds');
+  const on = device.multi.read({ countryCode: 'IR', enabled: enabledAsScreenComputesIt(), channels: built });
+  assert.equal(on.stage, device.multi.stageJoined, 'read 1 joined, which is what the next four reads depart from');
+  assert.equal(on.status, device.store.statusOk, 'the seam was asked, and answered for this call');
+  assert.equal(on.credentialRefusals, 1, 'and one stored address was withheld, so there is a note to lose');
+  assert.equal(on.credentialNote, device.multi.credentialNote(1), 'the view carries the count line, not a bare number');
+  assert.notEqual(on.rows, built, 'a join is a new array, which is exactly what a cache could hand back later');
+  const joinedNames = rowNames(on.rows);
+
+  // Read 2 — the viewer turns the toggle off, then the screen asks again.
+  flags.liveMultiSource = false;
+  assert.equal(enabledAsScreenComputesIt(), false, 'the same expression now answers off, with nothing else changed');
+  const off = device.multi.read({ countryCode: 'IR', enabled: enabledAsScreenComputesIt(), channels: built });
+  assert.equal(off.stage, device.multi.stageOff, 'the flag is read for this call, not for the first one');
+  assert.strictEqual(off.rows, built, 'and the caller gets its own list, not the remembered joined rows');
+  assert.deepEqual(rowNames(off.rows), rowNames(built), 'no remembered row survives the toggle');
+  assert.equal(off.credentialNote, null, 'the count line goes with the join it described');
+  assert.equal(off.message, null, 'off is not a degradation, so no sentence is owed');
+  assert.equal(device.multi.noteText(off.message, off.credentialNote), '', 'and the note paragraph is empty rather than stale');
+  assert.equal(off.status, null, 'an unasked read invents no seam verdict');
+
+  // Read 3 — the flag back on, inputs identical to read 1. A memo would be indistinguishable here in *result*, so
+  // what this read buys is the proof that read 2's answer was a choice about the flag rather than a one-way latch.
+  flags.liveMultiSource = true;
+  const again = device.multi.read({ countryCode: 'IR', enabled: enabledAsScreenComputesIt(), channels: built });
+  assert.equal(again.stage, device.multi.stageJoined, 'turning the toggle back on joins again, because nothing was spent');
+  assert.deepEqual(rowNames(again.rows), joinedNames, 'and the same inputs give the same list, in the same order');
+  assert.equal(again.credentialRefusals, 1, 'the count is recomputed from this join, not replayed from the last one');
+
+  // Read 4 — every argument identical, only the bytes changed: the device now holds a document this build cannot
+  // read. This is the cache case in its purest form, because nothing a caller could memoize has moved. The seam's
+  // own corrupt verdict has to reach the view, and the caller's array has to come back whole (`A4` at `:379` proves
+  // the same shape from a cold boot; nothing before this line proves it *after* a real join).
+  seedCase(device, caseById('corrupt-document'));
+  const broken = device.multi.read({ countryCode: 'IR', enabled: enabledAsScreenComputesIt(), channels: built });
+  assert.equal(broken.stage, device.multi.stageDegraded, 'the answer follows the bytes this call reads');
+  assert.equal(broken.status, device.store.statusCorrupt, 'with this read\'s verdict, not read 3\'s');
+  assert.strictEqual(broken.rows, built, 'the caller\'s own array, not the joined one it last built');
+  assert.equal(broken.message, device.multi.messageUnavailable, 'and the note states the fault it can prove');
+  assert.equal(broken.credentialRefusals, 0, 'no join ran, so this call withheld no address');
+  assert.equal(broken.credentialNote, null);
+  assert.equal(device.multi.noteText(broken.message, broken.credentialNote), device.multi.messageUnavailable,
+    'one sentence, with no leftover count line from read 3 welded to it');
+
+  // Read 5 — the readable document goes back, flag and arguments untouched. A latch that only moves forward would
+  // still be degraded here, and a memo of the *view* would answer without the seam's `ok`.
+  seedCase(device, stored);
+  const restored = device.multi.read({ countryCode: 'IR', enabled: enabledAsScreenComputesIt(), channels: built });
+  assert.equal(restored.stage, device.multi.stageJoined, 'the join is available again the moment the bytes are');
+  assert.equal(restored.status, device.store.statusOk, 'the seam was asked again, and answered again');
+  assert.deepEqual(rowNames(restored.rows), joinedNames, 'the same list read 1 built, rebuilt from this call\'s read');
+  assert.equal(restored.credentialRefusals, 1, 'and the withheld count came back with the document, not from memory');
+});
+
 // ---- helpers that read another file's literals --------------------------------
 
 // Same two-step removal `language_ceiling.test.js:52-110` uses, copied rather than imported because the suites
