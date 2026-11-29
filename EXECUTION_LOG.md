@@ -2253,3 +2253,102 @@ did not meet them.
    pre-existing warning in the installer job, `cnativeapi.dll was not loaded by the running process` (line 265), is
    unchanged from the same job at `e3e4a54` (job `141147566085`) and is not a result of this slice. **verdict
    unchanged: DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
+
+## 2026-11-29 (full-stack engineer) — S2-R: the disclosure stops describing a list that is not there, the port gets its first `testWidgets`, and three citations in the last two sections are corrected
+
+**What this batch is.** The remediation slice for the review of §26/§27, on the Flutter port only: one behavioural
+fix, one doc comment, the repository's first widget tests, three citation corrections, and one requirement written
+down instead of implemented. `bccbf81` F-a, `635d163` the test seam plus `test/live_channels_pane_test.dart`,
+`738f425` F-e, then this docs-only commit. No setting, no Persian string, no workflow, no gate, no other port and no
+dependency changed. `git diff --numstat 1b8015b..738f425` is three files: `16/1` in `live_multi_source.dart`,
+`40/8` in `live_screen.dart`, `250/0` in the new test file — and nothing at all under `flutter_app/test` other than
+the new file, so no existing test was removed, renamed or edited to stay green.
+
+**F-a, the only proven behavioural defect, is fixed at one expression.** `_applyMultiSource` copied the wrapper's
+message into `_liveSourceNote` without looking at `_error`, and because the disclosure block
+(`live_screen.dart:431-453`) is a sibling *before* the `Expanded` at `:454`, a pane showing `ErrorView` (`:458`) could
+still render «فهرست ذخیره‌شدهٔ شبکه‌ها خوانده نشد؛ فهرست پیش‌فرض نمایش داده می‌شود»
+(`liveMultiSourceUnavailableMessage`, `live_multi_source.dart:35-36`) above it — a sentence whose second clause
+describes a list that is not on screen. Reaching it takes both halves of a coincidence: the stored document has to be
+unable to take part (an unusable verdict, a throw, or an empty join over a non-empty list), *and* the network load has
+to have failed. Plan §28.1 has the exact branches and the line numbers. This build never writes `ccloud.liveCatalog`,
+so today the unreadable bytes come from outside — a truncated preferences write, an edited or restored store, or a
+document left by a future build after a downgrade — while the error half is ordinary use. `_liveSourceNote = _error ==
+null ? view.message : null;` at `:360` is the whole fix. The
+join still runs, so `_channels` stays warm for the next successful retry; only the sentence is withheld. No re-render
+path and no data path changed.
+
+**The port's first widget tests, and the one seam they needed.** `test/live_channels_pane_test.dart` mounts the live
+channels pane through `LiveChannelsScreen` and asks what a user sees: flag on with nothing stored (list intact, no
+disclosure), unreadable bytes under the real key (list intact, exactly one disclosure, the stored text byte-identical
+after the read), the F-a regression (an error view carries no disclosure), and a stored row that reaches the visible
+list. The single seam is `channelsLoader`, which replaces `LiveCatalog.instance.channels` so a pane test cannot depend
+on the IPTV upstream and so the failing reload is reproducible on demand; it is null everywhere in the app. The
+catalog store is deliberately *not* injected — the corrupt case is the real codec refusing real bytes under
+`ccloud.liveCatalog`, and the joined case is a real `LiveCatalogStore.save` — so the tests exercise the persistence
+seam rather than a stand-in for it. Row names come from the shared fixture rather than being hardcoded. `pumpAndSettle`
+is never used, because `LoadingView`'s indeterminate indicator has a ticker that never settles. Each case's reddening
+mutation is recorded in the file header and in plan §28.2, since red-green is unobservable under this mandate.
+
+**Three corrections to citations written in the last two sections.** Addenda, not rewrites; the sentences they
+supersede stay above.
+
+1. *`Tests/live-foundation/run.sh:52` is `:59` at head.* Plan §25.1's "`:52` now reads `MIN_ASSERTIONS=733`" has the
+   right value and a stale anchor: `git show ac3abc6:…run.sh` → `52:MIN_ASSERTIONS=705`, `git show 6c18b5b:…` →
+   `59:MIN_ASSERTIONS=733`, `git show 1b8015b:…` → `59`, and `6c18b5b`'s numstat for that file is `8/1` — net `+7`,
+   which is the drift. §23's `:52` citations were true of `705` and stand.
+2. *The webOS ceiling tests are at `521-546`, not `505-546`.* Measured in the job the citation itself named
+   (`141141810172`): line 505 is `# Subtest: the catalog never re-derives an identity or a policy that another module
+   owns`, 506 is `ok 65`, and `ok 68` … `ok 73` are at 521, 526, 531, 536, 541, 546. The head's webOS job
+   `141157849850` has the same content at the same offsets (both logs 1171 lines), so this was a mis-citation at
+   write time and not a head-vs-head drift — the range's start was never correct for the job quoted. The end (`546`)
+   and the summary lines (`1076-1081`) are right.
+3. *The identifiers reported last time belonged to `8ce4b1d`.* At head `1b8015b` the runs are CI `46202563643`,
+   Quality `46202563651`, Build `46202563750`; the citation jobs are Flutter `141157850099` (line 1097
+   `No issues found! (ran in 15.2s)`, line 1401 `🎉 250 tests passed, 1 skipped.`), macOS `141157850078` (line 293
+   `typecheck OK (53 files)`, line 326 `==> live foundation assertions: 733 (floor 733)`), webOS `141157849850`,
+   installer `141159122529`. Conclusions unchanged, because `8ce4b1d..1b8015b` is a docs-only commit; each line above
+   was re-read from its own log.
+
+§27.3's `live_screen.dart:272`/`:279`/`:294-296` also moved with the seam, to `:283`/`:290`/`:305-307`.
+
+**F-d became a requirement, not a seam change.** `load()` is synchronous and uncapped
+(`live_catalog_store.dart:93-128`), a new `LiveCatalogStore` is built per call (`live_screen.dart:351`) with nothing
+memoizing the decode, and two panes can be mounted for the same country (`:233` inline, `:151` → `:519` pushed), so a
+toggle can decode twice on the UI isolate. Plan §28.5 now records the S3 contract with a concrete number and its
+argument: a named 4 MiB ceiling checked on `raw.length` *before* `migrate`, reusing the `corrupt` verdict rather than
+adding a sixth word, plus text-keyed memoization, plus — the part that actually matters — the invariant that nothing
+this build can store may be something this build refuses to read, because `playlistMaxMembers = 50000`
+(`playlist_parser.dart:34`) can legitimately mint on the order of 13 MB of document JSON at the fixture's measured
+266–279 bytes per member. Without the write-side twin, a decode ceiling is a data-loss feature. The ceiling number is
+a size argument, not a measured frame budget, and Android's ~1 MB per-transaction Binder bound is platform behaviour
+rather than a measurement taken here; both are labelled as such. Nothing in this slice changes the seam.
+
+**Hosted result at `738f425`** (`738f4255977e9b795403f4664e55edf841ffdfe1`), every figure read from the named job's own
+log. CI `46206358152`, Quality `46206358188`, Build `46206358154` — all **success**. CI jobs: Version
+`141169846951`, webOS `141169847028`, Flutter `141169847049`, macOS typecheck `141169847055`, Live API verification
+`141169848370` (skipped, as at every prior head). Quality jobs: Workflow lint `141169846837`, Repository hygiene
+`141169846943`, Dependency vulnerability scan `141169846971`, Secret scan `141169846980`, Required NOTICE files
+`141169846993`, Version consistency `141169847088`. Build jobs: Windows release `141169847566`, webOS IPK
+`141169847767`, Android/TV APK + AAB `141169847774`, Dart analyze `141169847814`, macOS arm64 `141169847958`,
+Windows compatibility (Skia) `141171386969`, Windows runtime smoke `141171387004`, installer install + smoke
+`141171387053`.
+
+Decisive lines: Flutter `141169847049` line 1098 `No issues found! (ran in 11.8s)`, the four new cases `✅` at lines
+1208, 1214, 1215, 1216, the unchanged host-conditional skip at line 1396, and line 1406
+`🎉 254 tests passed, 1 skipped.` — `254 = 250 + 4`, so the total rose by exactly the tests this batch added and no
+existing test was removed, renamed or edited. macOS `141169847055` line 293 `typecheck OK (53 files)` and line 326
+`==> live foundation assertions: 733 (floor 733)`, both unchanged, because no Swift file and nothing under `Tests/`
+moved — the floor was neither raised nor lowered. webOS `141169847028` puts `ok 68` … `ok 73` at 521, 526, 531, 536,
+541, 546 with the summary at 1076-1081 (`# tests 178`, `# pass 178`, `# fail 0`, `# skipped 0`), which is the third
+independent job confirming the `521-546` range that correction (2) above establishes. Installer `141171387053` line
+136 `CCloud-Windows-2.0.0-22-setup.exe (26646824 bytes)`, line 204 `name=[CCloud 2.0.0 (build 22)] version=[2.0.0]`,
+line 268 `OK: setup.exe installed CCloud and the installed binary passed the launch smoke test.` — and the
+`cnativeapi.dll was not loaded by the running process` warning is at line 265 of this log as well, the same offset as
+the earlier job, so §27.3's "pre-existing, not a regression" holds measured rather than assumed. The docs-only commit
+carrying this entry changes only these two files, so its runs re-prove byte-identical code.
+
+**What this batch does not prove, and does not claim.** No local `flutter test`, `flutter analyze`, build, format,
+package, sign, emulator or device run was performed, so every statement above rests on runner logs and the local
+runtime stays NOT VERIFIED. The pushed route's `channelsLoader == null` branch is untested. S3's mutation side stays
+unbuilt, the Swift and webOS call sites stay un-wired, and F-b stays parked for the owner.

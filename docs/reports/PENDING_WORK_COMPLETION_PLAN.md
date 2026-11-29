@@ -1296,3 +1296,182 @@ the natural follow-up, and it is where D2's read-only rule gets an adversarial t
 The Swift and webOS call sites stay deliberately un-wired: `Sources/Core/LiveSourceComposer.swift` and
 `webos_app/app/js/live_source_composer.js` still have zero production callers, so those ports keep shipping §23's
 behavior while this one carries the flag. **verdict unchanged: DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
+
+## 28. Dated remediation — 2026-11-29 (S2-R: the disclosure's one proven untruth is fixed, the port gets its first `testWidgets`, three citations above are corrected, and the decode budget becomes a written S3 requirement)
+
+S2-R answers the review of §26/§27. It changes no persistence rule, no setting, no Persian string, no workflow, no
+other port and no gate. Its commits are `bccbf81` (F-a, the fix), `635d163` (the test seam plus
+`test/live_channels_pane_test.dart`), `738f425` (F-e, the enum comment) and the docs-only commit that carries this
+section. Line anchors below are at `738f425`; every number quoted from a run is a GitHub-hosted runner's own output,
+and local runtime stays NOT VERIFIED because the GitHub-runners-only rule is still in force.
+
+**28.1 F-a — what was untrue, how a user reached it, and the whole of the fix.** The reviewer's finding was
+behavioral rather than stylistic, and it survives verification. `_applyMultiSource` (`live_screen.dart:345-363`)
+used to end with `_liveSourceNote = view.message;`, and `readLiveMultiSource` returns a non-null message exactly when
+its stage is `degraded`. The disclosure block (`live_screen.dart:431-453`) is a sibling *before* the `Expanded` at
+`:454` that chooses between `LoadingView`, `ErrorView`, `EmptyView` and the list, so a disclosure does not compete
+with the error view — it renders above it. The sentence is
+`liveMultiSourceUnavailableMessage` = «فهرست ذخیره‌شدهٔ شبکه‌ها خوانده نشد؛ فهرست پیش‌فرض نمایش داده می‌شود»
+(`live_multi_source.dart:35-36`), "the stored channel list could not be read; the default list is being shown", and
+in that state nothing of the kind is on screen. Reachability needs both halves of a coincidence, and stating them is
+more honest than calling it ordinary use. The wrapper returns a non-null message only when the stored document cannot
+take part — an unusable verdict (`corrupt` or `refused`, `live_multi_source.dart:117-124`), a store or composer
+throwing (`:104-112`, `:129-136`), or an empty join over a non-empty caller list (`:140-147`) — and this build never
+writes `ccloud.liveCatalog`, so today the unreadable bytes have to come from outside: a truncated preferences write,
+an edited or restored plist/XML, or a document left by a future build after a downgrade. Given such bytes, the
+sequence is ordinary: a successful load fills `_built` (`:329`); a later forced reload fails (`:314-325` reaches the
+catch at `:331-338`, which sets `_error`); the user opens settings and flips `ccloud.liveMultiSource`;
+`_onSettingsChanged` (`:305-307`) passes its guard because `_loading` is false and `_built` is non-empty; the join
+degrades and the pane shows the sentence above `ErrorView` (`:458`). From S3 onward the first half stops being exotic,
+because that slice is what writes the key — which is another reason the fix lands before it rather than with it.
+The fix is one expression — `_liveSourceNote = _error == null ? view.message : null;` at `:360`. The join still runs,
+because keeping `_channels` warm is what the next successful retry renders, and D3's fail-open contract is about the
+list rather than the sentence; only the sentence is withheld while no list is visible. No re-render path, no data
+path, no wrapper change, no new string.
+
+**28.2 Falsifiability, per widget case.** `test/live_channels_pane_test.dart` is the repository's first
+`testWidgets` file, so §27.3's "this port has no widget tests at all" is superseded from `635d163` (the sentence
+stays above as the record of what was true when it was written). Under the GitHub-only mandate red-green cannot be
+observed locally, so each case names the production change that would redden it, in the same form as §26.3:
+
+| Case | Goes red if |
+| --- | --- |
+| flag on, nothing stored | `absent` starts looking like a degradation to the user, the pane stops reading `ccloud.liveMultiSource`, a read-through swaps the list for an error or empty view, or one toggle costs an extra load (`loader.calls`) |
+| unreadable bytes | the `corrupt` verdict loses its disclosure, a disclosure renders twice, the fallback drops or reorders a built-in row, the joined-only row leaks into the fallback, or the read rewrites or clears the stored text (rule 2) |
+| F-a regression | `_liveSourceNote` is set while `_error` is set. Reverting `:360` to `view.message` reddens this case alone and leaves the other three green, which is what makes the pin specific to the error state rather than to the disclosure in general |
+| stored row reaches the screen | the join becomes model-only, `LiveCatalogStore.save` stops landing through the plugin, or a composed row's name stops coming from its member record. This case is also what makes the two above non-vacuous: the same pane and the same loader produce a different screen once a document exists |
+
+The fixture, not this file, decides the row names: `_builtRows()` reads `rows.builtIn` and `_mintedRowName()` reads
+the first member's `displayName` of the `user-only-row` case, so the assertions cannot drift into a name the fixture
+no longer produces. One branch of the seam has no test and says so: `channelsLoader == null`, which is the production
+path every shipped screen takes, is exercised only by reading and by the app's own runs.
+
+**28.3 F-e, and the two §26.4 choices that stay open.** `LiveMultiSourceStage` (`live_multi_source.dart:45-60`) now
+carries a comment per value, and the `joined` entry names both of its readings — a document that contributed rows,
+and a document that had nothing to add — together with the way a caller tells them apart (compare `rows` with the
+list it passed in). This is a comment change only; no stage, no message and no call-site branch moved. §26.4's two
+implicit choices (keeping both `joined` readings in one stage, and using one fixed Persian sentence for every
+degradation) are unchanged and remain owner-review questions, as does the settings row's copy. `git diff` for the
+three code commits touches `flutter_app/lib/core/live_multi_source.dart`, `flutter_app/lib/screens/live_screen.dart`
+and the new test file, and nothing else.
+
+**28.4 Three citations above that this head disproves.** All three are addenda; the sentences they correct stay
+exactly where they were written.
+
+1. **`Tests/live-foundation/run.sh:52` is now `:59`.** §25.1 says "`Tests/live-foundation/run.sh:52` now reads
+   `MIN_ASSERTIONS=733`", and the value is right while the anchor is not. `git show ac3abc6:Tests/live-foundation/run.sh`
+   puts `MIN_ASSERTIONS=705` at line 52, `git show 6c18b5b:Tests/live-foundation/run.sh` puts `MIN_ASSERTIONS=733` at
+   line 59, and `git show 1b8015b:...` agrees, so `:52` was true of the file one commit earlier and `6c18b5b`'s
+   numstat for that file (`8` added, `1` deleted, net `+7`) is the drift. §23-era citations of `:52` (ledger `:1868`)
+   were correct for `705` and are not errors.
+2. **The webOS ceiling range is `521-546`, not `505-546`.** §25's closing paragraph and the ledger's follow-up both
+   cite the six ceiling tests as "job `141141810172`, lines 505-546". In that same job's log, line 505 is
+   `# Subtest: the catalog never re-derives an identity or a policy that another module owns` and line 506 is
+   `ok 65`; `ok 68` … `ok 73` are at 521, 526, 531, 536, 541, 546. The head job `141157849850` is byte-comparable
+   (both logs 1171 lines, identical offsets), so this is a mis-citation made at write time rather than a head drift,
+   and the honest correction is that the range's start was never right for the job named. The end (`546`) and the
+   summary range (`1076-1081`: `# tests 178`, `# pass 178`, `# fail 0`, `# skipped 0`) are correct.
+3. **The previous handoff reported `8ce4b1d`'s runs, not the head's.** `1b8015b` is a docs-only commit over
+   `8ce4b1d`, so the numbers agree, but the identifiers differ. At head `1b8015b` the runs are CI `46202563643`,
+   Quality `46202563651`, Build `46202563750`, and the citation jobs are Flutter `141157850099` (line 1097
+   `No issues found! (ran in 15.2s)`, line 1401 `🎉 250 tests passed, 1 skipped.`), macOS `141157850078` (line 293
+   `typecheck OK (53 files)`, line 326 `==> live foundation assertions: 733 (floor 733)`), webOS `141157849850` and
+   the installer job `141159122529` — each re-read from its own log rather than transcribed.
+
+§27.3's line anchors move with the seam in the same harmless way: `live_screen.dart:272`/`:279`/`:294-296` are
+`:283`/`:290`/`:305-307` at this head.
+
+**28.5 F-d — the decode budget is written down as an S3 contract, and the seam does not change.** Three facts make
+this worth recording rather than leaving implicit, all of them measurable at this head. `LiveCatalogStore.load()`
+(`live_catalog_store.dart:93-128`) is synchronous and uncapped: after `_prefs.get` at `:103` it hands the whole
+string to `LiveCatalogMigration.migrate` at `:113` with no size or time bound. `_applyMultiSource` builds a *new*
+`LiveCatalogStore` on every call (`live_screen.dart:351`) and nothing memoizes the decode. And the pane can be
+mounted twice for the same country: `live_screen.dart:233` holds an inline `_ChannelsPane(key: ValueKey(selected.code), …)`
+while `:151` can push `appRoute(LiveChannelsScreen(country: country))`, which forwards to another pane at `:519`;
+both register `_onSettingsChanged` (`:283`), so one settings toggle can decode the same document twice on the UI
+isolate. Nothing here is a defect today — the document is small and the read is not on a hot path — which is exactly
+why it belongs in the plan rather than in this slice's diff.
+
+S3's requirement, in the shape the repo already uses for ceilings (`playlist_parser.dart:29-36`, enforced cheaply
+before any parsing at `:159-161`, reported as `oversizedInput` rather than swallowed):
+
+* **R1 — one named constant, checked before decode.** `const int liveCatalogMaxDocumentChars = 4 * 1024 * 1024;`
+  compared against `raw.length` in `load()` before `migrate` runs. `String.length` is UTF-16 code units, not bytes,
+  and the section says so rather than implying a byte count; for this document (ASCII keys, Persian display names)
+  the two differ by a few percent. Exceeding it yields `corrupt` with its own message and no state, which the
+  existing fail-open caller already renders as today's list plus the disclosure — so no call site changes and the
+  five verdict words survive. A sixth enum word is explicitly not on the table: `live_catalog_store.dart:6-13` exists
+  so one behaviour has one vocabulary across three ports.
+* **R2 — why 4 MiB, and what that number is not.** The port already treats 4 MiB as the largest single blob it
+  handles routinely (`api_cache.dart:9`, mirrored from the macOS `APIClient.maxCacheEntryBytes`), and the fixture's
+  member records measure 266 bytes mean and 279 max over its six members, so the ceiling admits roughly 15,000
+  channels — about 240× the 62-channel built-in Iran list this port ships. What the number is *not* is a measured
+  frame budget: no device run is authorized, so no decode timing was measured, and the ceiling must be re-derived
+  from a real device before it ships.
+* **R3 — the ceiling is worthless without its write-side twin, and that is the actual finding.** The parser
+  currently allows `playlistMaxMembers = 50000` per playlist (`playlist_parser.dart:34`), which at the measured
+  per-member size is roughly 13 MB of document JSON. A decode ceiling that sits below what the import path is allowed
+  to mint would turn a legitimate catalog into a permanently unreadable document — rule 2 would then faithfully
+  report `corrupt` forever, and the user would lose a catalog by importing it. So the invariant S3 must hold is
+  *"nothing this build can store is something this build refuses to read"*, which means the same constant gates the
+  document at save/import time and a refusal there is surfaced in Persian rather than silent. That is a product
+  decision (how large a catalog may a user keep?) and needs the owner, not an implementation note. Android's
+  transport adds pressure from the other side: `getAll` returns the whole preferences map over one Binder
+  transaction whose buffer is about 1 MB, and `_resync()` calls `reload()` after every save, so a document near
+  several megabytes is unreliable on that platform before the decode question is even asked. That is platform
+  behaviour, not a measurement taken here.
+* **R4 — memoize, self-invalidating.** One `LiveCatalogStore` per app rather than one per call, and/or a decode memo
+  keyed by the stored text so N mounted panes and M toggles cost one `jsonDecode`. Keyed by text is the required
+  form, because the key comparison is the invalidation and no new "when to forget" rule has to be trusted.
+* **R5 — adopt as a cross-port contract before the other ports are wired.** `Sources/Core/LiveCatalogStore.swift`
+  and `webos_app/app/js/live_catalog_store.js` still have zero production callers. The number, the verdict, the
+  message shape and the write-side invariant must be settled once and mirrored, so S3 does not ship three ports that
+  refuse at three sizes — and each port's ceiling needs its own pin and named mutation, with `MIN_ASSERTIONS`
+  raised from a measured runner count as in `6c18b5b`, never from a guess.
+
+No production line of §28.5 was implemented in S2-R: the decode stays synchronous, uncapped and un-memoized, and the
+tests below assert today's behaviour, not the future ceiling.
+
+**28.6 Hosted evidence at `738f425`.** Every figure below was read from the named job's own log at
+`738f4255977e9b795403f4664e55edf841ffdfe1`; the local checkout ran no build, test, analyzer or emulator, so the local
+runtime stays NOT VERIFIED.
+
+| Run | Outcome | Jobs |
+| --- | --- | --- |
+| CI `46206358152` | success | Version and canonical metadata `141169846951`, webOS static validation `141169847028`, Flutter analyze and tests `141169847049`, macOS arm64 typecheck `141169847055`, Live API verification `141169848370` (skipped, as at every prior head) |
+| Quality `46206358188` | success | Workflow lint `141169846837`, Repository hygiene `141169846943`, Dependency vulnerability scan `141169846971`, Secret scan `141169846980`, Required NOTICE files `141169846993`, Version consistency `141169847088` |
+| Build `46206358154` | success | Windows release build `141169847566`, webOS IPK `141169847767`, Android/TV universal APK + AAB `141169847774`, Dart analyze `141169847814`, macOS arm64 build `141169847958`, Windows compatibility package (Skia) `141171386969`, Windows runtime smoke `141171387004`, Windows installer install + smoke `141171387053` |
+
+* Flutter job `141169847049`: line 1098 `No issues found! (ran in 11.8s)` — the zero-issue gate is unchanged and the
+  new file had to satisfy it, not the other way round. Lines 1208, 1214, 1215 and 1216 are the four
+  `live_channels_pane_test.dart` cases, each `✅`, including `1215: … F-a: a failing reload may not leave a disclosure
+  on screen above an error view`. Line 1396 is the pre-existing host-conditional skip
+  (`platform_identity_test.dart: this macOS host produces the macOS label through the real path (skipped)`), the same
+  single skip §27.3 recorded. Line 1406: `🎉 254 tests passed, 1 skipped.` — `254 = 250 + 4`, so the total rose by
+  exactly the tests this slice added, no existing test was removed or edited, and the skipped count did not move.
+* macOS typecheck job `141169847055`: line 293 `typecheck OK (53 files)` and line 326
+  `==> live foundation assertions: 733 (floor 733)`. Both identical to §27.3's head, because this slice touches no
+  Swift file and no file under `Tests/` — the floor was not raised, lowered, or touched.
+* webOS job `141169847028`: the six ceiling tests `ok 68` … `ok 73` at lines 521, 526, 531, 536, 541, 546, and the
+  summary at 1076-1081 (`# tests 178`, `# pass 178`, `# fail 0`, `# skipped 0`). Same content at the same offsets as
+  §28.4(2)'s corrected range, now in a third independent job.
+* Windows installer job `141171387053`: line 136 `Installer under test: …CCloud-Windows-2.0.0-22-setup.exe
+  (26646824 bytes)`, line 204 `Add/Remove Programs entry: name=[CCloud 2.0.0 (build 22)] version=[2.0.0]`, line 268
+  `OK: setup.exe installed CCloud and the installed binary passed the launch smoke test.` — §27.3's
+  `cnativeapi.dll was not loaded by the running process` warning sits at line 265 of this log too, at the same
+  offset, which is what "pre-existing, not a regression" means in measurable terms. The installer proof this port's
+  parity story depends on is therefore intact across the seam addition.
+* The commit carrying this section and the matching ledger entry changes only `EXECUTION_LOG.md` and this file, so its
+  runs re-prove byte-identical code; its own run ids belong to the handoff record rather than to this table.
+
+**28.7 What S2-R deliberately does not do.** No S3 mutation and no persistence call site: the app still never
+`save()`s or `clear()`s a catalog (the `save()` in the new file is the *test* seeding a device's document, which is
+how the corrupt and joined cases stay honest), and composed state remains read-only per §24.3 D2. F-b is parked for
+the owner rather than fixed: a catalog-only channel whose sole address carries a credential yields no row
+(`live_source_composer.dart:357-359` and the refusal at `:396-401`), the wrapper discards `composed.issues`
+(`live_multi_source.dart:150`), and the stage is `joined` with `message` null — so the row disappears silently and the
+fixture has no case for it. Whether a silent drop, a disclosure, or a refusal is the right product answer is the
+owner's call, and no §26.4 wording was changed to pre-empt it. `webos_app/` and `Sources/` are untouched, so those
+ports keep shipping §23's behavior. No package was added, no gate, floor or workflow changed, no test skipped or
+edited, and no local build, test, format, analyze, emulator or device run was performed. **verdict unchanged:
+DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
