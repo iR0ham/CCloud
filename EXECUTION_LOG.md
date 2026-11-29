@@ -3154,3 +3154,77 @@ with no suppression of any kind.
   porcelain-clean) goes after this commit, once `git merge-base --is-ancestor` proves the head it is detached at is an
   ancestor of the new head.
   Verdict unchanged: **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
+
+## 2026-11-29 (full-stack engineer, task #72) - the §39.4 survey is retracted, the ink and ring contracts get witnesses, and the `5ff6ceb` hosted record is written down
+
+No production line moved. That is the whole point of the round: task #71 falsified the §39.4 survey that task #70 had
+just written, and the corrected picture turned out to need tests and ledger entries rather than a fourth widget edit.
+Three files: `flutter_app/test/ink_and_focus_ring_contract_test.dart` (new, 526 lines, three non-loop sites) and the two
+append-only documents (`docs/reports/PENDING_WORK_COMPLETION_PLAN.md` §40, this entry, plus one dated checkpoint addendum
+in `docs/reports/OVERNIGHT_EXECUTION_STATE.md`). Nothing under `.github/`, `Legal/`, `Tests/fixtures/` or any version file;
+`ui/widgets.dart`, the four §39.4 sites, `AppPalette` and the ring are untouched, `main` untouched, no tag, sign, notarize,
+publish, install or launch.
+
+- **What the retraction rests on.** `ButtonStyleButton.build` puts the `InkWell` inside `result`
+  (`button_style_button.dart:555`) and wraps that same `result` in **its own** `Material` at `:599-614`
+  (`color: resolvedBackgroundColor`, `type: …transparency/button`, `borderOnForeground: false`, `child: result`), so the
+  nearest Material of an `IconButton`'s splash is the button's and the card fill is never an ancestor of it. All four §39.4
+  "yes" rows host only `IconButton`s, so all four are non-defects and §39.7's "three sites plus one adjacent container" item
+  closes as not-a-defect. §39.4's own wording was wrong too: `IconButton` is a `StatelessWidget`
+  (`icon_button.dart:175`) that returns `_IconButtonM3` (`:940`), and only `:962` extends `ButtonStyleButton`.
+- **The census, re-run at this head.** Zero `InkWell`/`InkResponse`/Ink( in `flutter_app/lib`; seven `ListTile`-family
+  sites, five of them the rows inside the repaired `_Section`, plus `live_screen.dart:944` and `ui/shell.dart:462` - both
+  inside their own `showModalBottomSheet` Material (`:874`, `:437`) with only `AppFocusable` between, and `AppFocusable`
+  paints no fill (`ui/widgets.dart:283-302` has `borderRadius`, `Border.all(width: 2)` and `boxShadow`, no `color:`), so
+  `_findIntermediateWidget` meets a `Material` first and stops (`list_tile.dart:1184-1186`).
+- **The ring count moved twice.** The brief's "10 of 47" inherits §39.5's pair list; measurement says **21 of 47**
+  `AppFocusable` children paint an opaque fill on at least one branch - 16 at the ring's own radius, 5 square - and
+  §39.5's ten were 8 same-radius plus 2 square. `live_screen.dart:985`/`:961` is an `alpha: 0.12` child (`:964`), so it is
+  an assert trigger and not an occlusion case. The occlusion argument got a second leg from the SDK rather than from
+  analogy: `RenderDecoratedBox extends RenderProxyBox` (`proxy_box.dart:2386`), `performLayout` hands the child the
+  parent's full `constraints` (`:116-119`) and `borderDimensions` appears zero times in `widgets/container.dart` and
+  `rendering/proxy_box.dart`, while `paint` draws the decoration (`:2482`) before `super.paint` (`:2512`). Still
+  **reasoned from paint order, NOT pixel-measured** - that label is kept verbatim and B3 says so in its failure string.
+- **The palette finding was understated, and the metric is now pinned.** `git grep -n 'extensions:' -- flutter_app` is
+  empty and `AppPalette.` has one hit (`theme.dart:317`), so `AppTheme.light()`'s `bodyLarge` (`style(15, w400, text)` at
+  `theme.dart:138`, `text: AppColors.lightText` at `:86`, `0xFF12141C` at `:30`) lands on `darkCard` `0xFF14161F` (`:17`):
+  WCAG 2.1 ratio **1.0190:1**, reachable through `AppAppearance.system` (`lib/app.dart:37`), not only by picking «روشن».
+  Three owner options are recorded with no preference and no team member may pick one; no contrast or WCAG assertion
+  ships, because it would be RED here and the no-new-`skip:` rule forbids parking it.
+  On the disputed count: `git grep -c 'palette\.' -- flutter_app/lib` gives **118 lines across 16 files**, and the 16th
+  file is `theme.dart:319` (`Color get textSecondary => palette.textSecondary;`), which reaches the palette through the
+  extension's own getter instead of spelling `context.palette`; the `context.palette` spelling gives 15 files / 85
+  occurrences. Both teams were right under their own metric - the delta is one `theme.dart` line, and
+  `live_screen.dart:724`'s `_palette[hash % _palette.length]` is counted by both, so it is not the discriminator.
+- **B1/B2/B3, and each one shown RED.** B1 pumps a synthetic defective tree and asserts on
+  `tester.takeException()` containing `may be invisible`, because the SDK's assert can never fail
+  (`list_tile.dart:1148`, `:1176-1177`) and the only observable is the `FlutterError.reportError` stream (`:1151`, `:1154`)
+  - without B1 the other two are vacuous. B2 mounts `SettingsScreen` under `AppTheme.dark()` exactly as
+  `settings_screen_flag_test.dart` does and expects no report, with **no `FlutterError.onError` filter and no suppression
+  anywhere in the file**. B3 is a source-text tripwire: `AppFocusable`'s decoration stays fill-free and the 21-site
+  opaque-child allow-list stays exactly the audited set, so a new pair fails with its `file:line` and the `new:`/`gone:`
+  delta. Mutations, all in an isolated detached worktree: M1 (B1's box alpha `FF`→`00`) → `+2 -1`; M2 (`git apply -R` of
+  `df36d1b` on `settings_screen.dart`, i.e. un-repairing the card) → B2 red with 10 reports as `Multiple exceptions (10)`
+  and B3 red on the `:819`→`:791` line shift; M3a (a `color:` added to the ring) → B3 branch (i); M3b
+  (`feed_footer.dart:65` `alpha: 0.12` → opaque) → B3 branch (ii) with `new: ui/feed_footer.dart:65 | gone:` empty. Every
+  revert was `git restore <exact path>` and proved by blob equality (`b6ce48ef…`, `a2fc7ab6…`, `579c092f…` each ==
+  `git rev-parse HEAD:<path>`), then re-run: `00:00 +3: All tests passed!`. M2 is what makes B2 non-decorative.
+- **The A6 gap, closed from the API.** §39.8 left `5ff6ceb`'s hosted literals unwritten; they are transcribed in §40.6
+  after being re-read (`Quality 46251575239`, `CI 46251575350`, `Build all platforms 46251575246`, all attempt 1, all
+  success; `typecheck OK (53 files)` + `==> live foundation assertions: 798 (floor 798)` in job `141310755296`;
+  `No issues found! (ran in 15.6s)` + `🎉 278 tests passed, 1 skipped.` in `141310755581`; `# tests 231 / # pass 231 /
+  # fail 0 / # cancelled 0 / # skipped 0` in `141310755623`; macOS skip steps 11/13/15/16 in `141310756031`; the
+  installer PID lines in `141312422434`; `APK/AAB legal assertions passed: 14 files per package` in `141310756092`).
+  Two brief corrections: the Live API verification job is `141310756503`, not `1413107556503`, and §39.6's "one
+  pre-existing warning" is actually **two** diagnostics at `LivePlaylistParser.swift:478:81` and `:478:95` - visible in
+  the hosted log and in the LOCAL typecheck alike.
+- **LOCAL battery, not the record.** `flutter analyze` → `No issues found! (ran in 2.7s)`; `flutter test` →
+  `00:05 +282: All tests passed!` (the 282 vs the hosted 278+1 reconciliation is `platform_identity_test.dart:40`,
+  `skip: !Platform.isMacOS`, unchanged from §39.6). No Swift build, no packaging, no install, no launch locally.
+- **Push discipline.** One fast-forward push, `git ls-remote` before and after, `git merge-base --is-ancestor` proven, SHA
+  taken inline from `$(git rev-parse HEAD)`, terminal status only from an API read at the pushed `head_sha`, and no
+  completion claim while any workflow is non-terminal. The pushed head's literals go to the leader from those reads and
+  into the ledger only with the next authorized push - §40.10 is that slot. Scratch trees went with plain
+  `git worktree remove` and no `--force`, after their mutated paths were restored to byte-equality and their untracked
+  artifacts deleted; the probe scripts under `/tmp` were deleted too.
+  Verdict unchanged: **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**

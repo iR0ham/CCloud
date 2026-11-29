@@ -1452,3 +1452,48 @@ state.
   light-mode appearance as a whole, since every palette read resolves to the dark tokens; Android TV and webOS
   behaviour; macOS signing / notarization / UI smoke; the Swift floor for this head until the hosted job reports it;
   and every release gate. Verdict unchanged: **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
+
+## 2026-11-29 (full-stack engineer, task #72) - the §39.4 "four sites left to repair" was wrong, and the round that found it ships tests and ledger instead of a fourth widget edit
+
+Plan §40 carries the argument; this is the checkpoint. Head at assignment `5ff6ceb`, one new test file
+(`flutter_app/test/ink_and_focus_ring_contract_test.dart`), three documentation appends, **zero production diff**.
+
+- **What changed about the ink item.** It is closed, not deferred. §39.4 listed four sites that "still carry the defect
+  class"; all four host only `IconButton`s, and every `IconButton` splash paints on the button's own `Material`
+  (`button_style_button.dart:555` inside `result`, `result` wrapped at `:599-614`). The remaining ink surface in `lib` is
+  seven `ListTile`-family sites, five already inside the repaired `_Section` and two (`live_screen.dart:944`,
+  `ui/shell.dart:462`) already hosted by their own bottom-sheet `Material`. There is nothing left to repair, so §39.7's
+  first open item is withdrawn here.
+- **What is genuinely open, and whose it is.** Two things, both owner decisions and neither implementable by a team
+  member in this round: the `AppPalette` registration three-way (register `extensions:` / delete the light palette and go
+  dark-only / keep and document) now that its severity is a **1.0190:1** text-on-card ratio via `AppAppearance.system`
+  rather than a cosmetic mismatch; and the `AppFocusable` focus-ring question, which covers **21 of 47** call sites
+  (16 same-radius, 5 square) and is still **reasoned from paint order, NOT pixel-measured**. A WCAG guard is deliberately
+  absent from the new file - it would be RED at this head and the no-new-`skip:` rule forbids parking it, so it ships
+  with the owner's answer.
+- **What the new file is for.** B1 proves the oracle exists (a synthetic opaque box really produces the report, consumed
+  via `tester.takeException()`), which is what keeps B2 from being vacuous - the SDK's assert can never fail
+  (`list_tile.dart:1148`, `:1176-1177`), so the report stream is the only observable. B2 asserts the repaired settings
+  screen raises nothing, with no `FlutterError.onError` filter and no suppression in the file at all. B3 pins the cause
+  rather than the pixels: the ring's `AnimatedContainer` decoration must stay `color`-free, and exactly the audited
+  21-site allow-list may cover it.
+- **Falsification actually performed, not asserted.** Four named mutations, all in an isolated detached worktree: B1's box
+  alpha `FF`→`00` (`+2 -1`); `git apply -R` of `df36d1b` on `settings_screen.dart` - un-doing the card repair - which made
+  B2 fire with ten reports as `Multiple exceptions (10)` and B3 fire on the `:819`→`:791` shift; a `color:` added to the
+  ring (B3 branch
+  i); `feed_footer.dart:65` `alpha: 0.12`→opaque (B3 branch ii, `new: ui/feed_footer.dart:65 | gone:` empty). Each was
+  reverted with `git restore <exact path>` and proved by `git hash-object` == `git rev-parse HEAD:<path>`
+  (`b6ce48ef…`, `a2fc7ab6…`, `579c092f…`), then re-run to `00:00 +3: All tests passed!`.
+- **Hosted evidence, and a gap in the record that this round fills.** §40.6 writes down the `5ff6ceb` round that was
+  verified by API reads but never committed: runs `46251575239` / `46251575350` / `46251575246`, all attempt 1 and all
+  success, with `typecheck OK (53 files)`, `==> live foundation assertions: 798 (floor 798)`,
+  `No issues found! (ran in 15.6s)`, `🎉 278 tests passed, 1 skipped.`, webOS `# tests 231 / # pass 231 / # fail 0 /
+  # cancelled 0 / # skipped 0`, the unchanged macOS skip set (steps 11/13/15/16), the Windows install-and-launch PID
+  lines, and `APK/AAB legal assertions passed: 14 files per package`. Two transcription corrections came out of the
+  re-read: the skipped Live API verification job is `141310756503`, and the Swift typecheck prints **two** pre-existing
+  diagnostics (`LivePlaylistParser.swift:478:81` and `:478:95`), not the one §39.6 recorded.
+- **Handoff state.** `ci/github-first-foundation` at the new head carries the test plus three ledger appends and nothing
+  else. The pushed head's hosted literals are reported to the leader from terminal API reads and land in §40's slot only
+  with the next authorized push (single-push, cancel-in-progress - the same constraint §39.7 and §39.8 hit). `main`
+  (`6dfd925`) untouched. No signing, notarization, distribution, install or launch; the owner's running app untouched.
+  Verdict unchanged: **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
