@@ -1732,3 +1732,105 @@ exactly the local 796, so the `run.sh:66` floor stands per the §25 rule instead
 the installed binary passed the launch smoke test.` Local and hosted agree on every count. The `:1833` flake did
 not appear in the hosted macOS job. No device, emulator or signing step ran anywhere in this slice; verdict
 unchanged: **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
+
+## 31. Dated decision — 2026-11-29 (the owner's toggle ruling lands: `ccloud.liveMultiSource` is default ON, and the §24.3 D1 "off" becomes history)
+
+Append-only entry: nothing above is rewritten. §24.3's D1 recorded the *original* choice (default off) and stays
+as the decision it was at that head; this section is what supersedes it and why.
+
+**31.1 The ruling.** The overnight mission document, §3, owner-approved decisions, states for the multi-source
+toggle: "Enabled by default. User can disable it. Disabling must not delete playlists, channels, sources or
+preferences. Preserve existing single-source functionality. Persist the setting using the existing architecture."
+That is a product decision, not an engineering option, so it is implemented as written. The four clauses map to
+four evidence points below, in order: default (`stores.dart:34`), disable path (`settings_screen.dart:239-240`
+through the existing setter), non-destructive disable (`live_channels_pane_test.dart:405-447`), and single-source
+preservation plus existing architecture (unchanged behaviour of `readLiveMultiSource`, and the same
+`AppSettings`/`SharedPreferences` key S2 introduced — no new store, no new key).
+
+**31.2 Why it was sequenced after S3 rather than run first in the §4 priority order.** The mission lists the
+toggle third, above §26.4; the sequence actually followed it after the ceiling. The reason is the read path: with
+the flag default-off, `LiveCatalogStore.load()` ran only on a device whose owner had opted in, so an unbounded
+document was a rare, self-inflicted case. Default-on makes that read happen on *every* Iran-pane mount, including
+a first launch on a device that never saw the setting — which is precisely the state §53/§58 measured as
+unbounded (3.4×–15.2× m3u→JSON amplification, repeated imports additive). Landing the flip before the ceiling
+would have shipped an unbounded read path to all users for one session; landing it after means the always-on read
+is bounded by `LiveCatalogStore.liveCatalogMaxDocumentBytes` (`2449c4f`/`a0c27ae`) on the same build. The ordering
+deviation is recorded here rather than hidden in the commit order.
+
+**31.3 The implementation, line by line.** One behavioural line, three comment corrections, one copy sentence,
+three new test cases; no other port's file is touched.
+
+| File | Anchor | Change |
+|---|---|---|
+| `flutter_app/lib/core/stores.dart` | `:34` | `?? false` → `?? true` — the only behaviour change in the slice |
+| `flutter_app/lib/core/stores.dart` | `:47-64` | the field's doc comment said "Default **off**"; it now states the ruling, §24.3's superseded choice, the non-destructive-disable guarantee and the S3 bound that makes an always-on read safe |
+| `flutter_app/lib/core/stores.dart` | `:123` (`reset()`), persisted at `:133` | `liveMultiSource = false` → `true`, so «بازنشانی تنظیمات» restores the shipped default instead of a value the app never defaults to |
+| `flutter_app/lib/core/live_multi_source.dart` | `:11-18` | the D1 header bullet claimed the shipped build behaves as before unless the user turns it on — false after the flip, so it now names §31 and the test that pins the removes-nothing property |
+| `flutter_app/lib/screens/settings_screen.dart` | `:223-241` (row `:233-241`, setter wired at `:240`) | subtitle gains one sentence: «خاموش‌کردن فقط نمایش فهرست را عوض می‌کند و پلی‌لیست‌ها، شبکه‌ها یا منبع‌های ذخیره‌شده را پاک نمی‌کند» — the question only an on-by-default switch raises, answered with a property the code guarantees structurally (D2: views only, never `save()`/`clear()`) and the new group pins |
+| `flutter_app/test/live_channels_pane_test.dart` | `:372`, `:385` | two constructor cases: an untouched device reads ON; `reset()` restores and persists ON |
+| `flutter_app/test/live_channels_pane_test.dart` | `:405-447` | new group "disabling the flag removes nothing": every preference key and the stored catalog are snapshotted, toggled off, and compared key-set and value — then re-enabled through a fresh `SharedPreferences`/`AppSettings` to prove the document survived as the same bytes |
+| `flutter_app/test/live_channels_pane_test.dart` | `:34`, `:37`, `:258`, `:294` | four stale line citations corrected (`live_screen.dart:294-296`→`:287-291`, `:337`→`:360`, `:349`→`:358`, `live_multi_source.dart:97`→`:149`) and the header's "red-green is unobservable under the GitHub-only mandate" narrowed, because §31's cases *were* observed RED→GREEN |
+
+The test group's placement matters and is why the header comment at `:345-347` now names two trailing groups:
+`SharedPreferences.setMockInitialValues` swaps the whole mock storage world, so these constructor cases must run
+after every widget group that shares the `setUpAll` `prefs`.
+
+**31.4 Provenance, stated plainly.** This slice is **leader-implemented**, not engineer-delivered: the
+delegation for it was refused by the collaboration layer (`COLLABORATION_MCP_TEAM_LEADER_REQUIRED`), and the
+mission's §"If an agent or team delegation fails, use available alternatives and accurately report the
+limitation" is why the work proceeded here instead of stopping. Consequently it has not had the second-pair-of-eyes
+implementation pass a member delivery would normally get; §56's scoped review range should therefore include
+these four files, and the reviewer is being handed this section as the requirement, not only the diff.
+It was developed in an isolated worktree (`/private/tmp/ccloud-pm-toggle`, branch `pm/toggle-default` at
+`a0c27ae`) because the Researcher was working read-only in the primary checkout — a collision the shared-checkout
+rule exists to prevent.
+
+**31.5 Observed falsifiability.** Under this session's suspension of the local-run ban, the tests were run
+*before* the implementation, which is the only way the two default cases could be seen failing for the right
+reason.
+
+| Mutation / state | Observed result |
+|---|---|
+| head `a0c27ae` + only the three new cases (implementation untouched) | RED exactly twice: `a device that never touched the setting reads the flag as on` → `Expected: true / Actual: <false>` at `:380`, and `reset() restores the flag to the shipped default and persists it` → `Expected: true / Actual: <false>` at `:397`. The non-destructive group was already GREEN (`+10`). |
+| flip applied (`stores.dart:34`, `:123`) | `flutter test test/live_channels_pane_test.dart` → `00:01 +12: All tests passed!` |
+| full Dart suite on the flipped tree | `flutter test` → `00:09 +274: All tests passed!` (271 at `a0c27ae` + the 3 new cases; no previously-green test changed state) |
+| `flutter analyze` | `3 issues found` — the three pre-existing `assets/legal/` directory warnings a fresh checkout always prints (hosted CI stages them via `scripts/stage_legal.py`); zero errors, zero new warnings, so the analysis gate is unchanged by this slice |
+| hardcode the flag off in `AppSettings` (predicted RED set) | the two default cases above; the wiring group at `:257` is unaffected by design because it seeds both values explicitly |
+
+The honest limit on that table: `turning the flag off changes only the flag` was **not** observed RED, because no
+mutation was made destructive. It is a regression guard against a future `setLiveMultiSource` that started
+clearing data, not evidence about code as it exists — §29.5's discipline says a test that never failed is labelled
+as such, and it is labelled here. The 271 baseline the arithmetic above leans on is no longer a local-only number:
+§30.9 records the hosted Flutter job printing `270 tests passed, 1 skipped` at `a0c27ae`, which is the same 271.
+
+**31.6 Scope of the change — one port, and why that is the whole ruling.** `grep -rn liveMultiSource` at this head
+returns the flag only on the Flutter side (`stores.dart`, `live_screen.dart`, `settings_screen.dart`, three test
+files). Swift and webOS have no `ccloud.liveMultiSource` key and no production call site for their composers
+(`Sources/Core/LiveSourceComposer.swift`, `webos_app/app/js/live_source_composer.js` — still zero callers, §29.2),
+so there is no default to flip there; "enabled by default" is vacuous on a port where the feature is not wired.
+Cross-port wiring stays task #57 and must carry the same default when it lands, which is why the key name and the
+per-port boolean shape from §24.3 D1 are kept unchanged.
+
+**31.7 What a user now sees, and the four disclosures the owner must adjudicate in the morning report.**
+1. A fresh install, or an install whose user never touched the setting, joins stored-playlist rows into the Iran
+   live-TV list. Every row the network list already had remains (§29's rows-never-shrink sweep, nine fixture
+   cases) — the join only adds.
+2. A user whose stored document exceeds 512 KiB now, without opting into anything, sees «فهرست ذخیره‌شدهٔ شبکه‌ها
+   بزرگ‌تر از حد مجاز است و خوانده نشد؛ فهرست پیش‌فرض نمایش داده می‌شود» above an intact built list. No data is lost
+   and nothing is cleared (§30's read gate leaves the bytes where they are), but the message is now reachable
+   without any user action. That is the direct consequence of the ceiling being a data-policy choice — a 5,000
+   -channel import is refused by design — now surfaced by default rather than on request.
+3. «بازنشانی تنظیمات» re-enables multi-source for a user who had disabled it. This is what "restore defaults"
+   means, and `:385` pins it so it cannot silently disagree with the constructor.
+4. The credential-withholding count line (F-b, §29) can now appear on a first-run device that stored a
+   credential-bearing playlist, because the join runs by default. It remains a count and nothing else — no
+   address, no query-key name — pinned at `:327-341`.
+
+**31.8 What is NOT verified, and the exact next action.** Everything in this section is **tested locally only**
+(Dart VM, mock `SharedPreferences`): no widget case ran on Android, TV, Windows or a Mac build; real storage
+failure modes, real layout of the longer settings subtitle, and the real first-run join on a device are NOT
+VERIFIED. The installed Mac app is untouched — no rebuild, no reinstall, no signing, no version or tag change.
+Hosted acceptance for this head (Quality / CI / Build all platforms, plus the Swift assertion floor, which this
+slice does not move because no Swift assertion was added) is the next action, and the ledger's §31.5 numbers must
+be closed by the hosted logs under the §25 rule. **verdict unchanged: DEVELOPMENT BUILDS VERIFIED — RELEASE
+BLOCKED.**

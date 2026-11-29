@@ -9,11 +9,11 @@ dated evidence below is a ledger and must not be restated as history that did no
 - Working branch: `ci/github-first-foundation`.
 - HEAD and pushed remote branch head were both
   `3001cfa2029dbd02336a8aa82f00840b66a79e22` when the previous sentence was written; that was true at
-  the time and is superseded here. As of this refresh local `HEAD` and `git rev-parse
-  origin/ci/github-first-foundation` both returned
-  `c798b59900682f7e1505e7372c99a6b8f1ba61ed` — so on resume, re-run `git ls-remote` rather than
-  trusting any head written here. (The ledger docs commit carrying this refresh is created after
-  this sentence, so the true head is this commit plus that one.)
+  the time and is superseded here. As of this refresh, `git ls-remote origin ci/github-first-foundation` returned
+  `586aa23d7e73991e77b56556b8b4fbf6d5f2ded6` (the engineer's docs-only commit closing the S3 hosted evidence, whose
+  three runs `46222133708`/`46222133711`/`46222133758` completed success), and this session's head is the code
+  commit `8a4e289` plus the ledger docs commit carrying this refresh — so on resume, re-run `git ls-remote` rather
+  than trusting any head written here.
 - Commit order on the branch, continuing the previous list at `3001cfa`: `1c1c7c1` (B2-J ledger) →
   `985dea1`…`df8aa20` (**B3-D/B3-S/B3-J**: logical channel resolution on all three ports, the
   Swift argument-order fix `3767d3b`, the two hosted-caught suite corrections `522b49b`, the Swift
@@ -29,9 +29,17 @@ dated evidence below is a ledger and must not be restated as history that did no
   widget tests `635d163`, both `joined` readings named `738f425`) → `c798b59` (**overnight task
   #59**: F-b's count disclosure on three ports, the ninth shared fixture case
   `sole-credential-url`, the flag-wiring and empty-join falsifiability gaps closed, floor
-  733→765).
+  733→765) → `d9dd2b9` (§26.4 resolved, F-b's ledger) → `2449c4f` + `a0c27ae` (**overnight task #54**: the S3
+  shared 512 KiB catalog ceiling on all three ports, `MIN_ASSERTIONS` 765→796, hosted-green at `a0c27ae` with the
+  floor confirmed by the hosted macOS job) → `586aa23` (S3 hosted evidence closed) → `8a4e289` + the ledger docs
+  commit of this refresh (**overnight task #55 / plan §31**: `ccloud.liveMultiSource` default ON, the non-destructive
+  disable pinned by three new Flutter cases).
 - `main`: `6dfd925095b0090b623443f396388fd4d552db63` — untouched, never developed on.
-- Worktree: clean.
+- Worktree: the primary checkout at `/Users/roham/Documents/CCloudMac` is clean. Task #55 ran in an isolated
+  worktree, `/private/tmp/ccloud-pm-toggle` on branch `pm/toggle-default`, because a read-only member was working in
+  the primary checkout at the time; it was rebased onto `586aa23` before pushing, so no member's uncommitted work
+  was ever exposed to another member's restore. That worktree is the branch's live workspace until this slice's
+  hosted runs settle.
 - Open pull requests: none. Release tags: none (`v2.0.0` was never tagged).
 - Canonical identity: version `2.0.0`, global build `22` (Android `versionCode 22`).
   The next release identity (expected `2.1.0` + build `23`) is still an undecided task.
@@ -843,3 +851,47 @@ stands); Build all platforms `46221183542` success (all eight jobs, Windows inst
 The "CI workflow ids/results: none yet" line of the refresh above is superseded by this addendum. Remote head =
 `a0c27ae`, confirmed by `git ls-remote`. The `:1833` flake did not appear in the hosted macOS job. Runtime on any
 device remains NOT VERIFIED; verdict unchanged: DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.
+
+## 2026-11-29 (project manager, leader-implemented) — checkpoint refresh at `8a4e289`: the mission §3 toggle ruling lands
+
+**This section replaces the "current" state lines of every section above it.** Text above stays as written; only
+the pointers move.
+
+**State.** Branch `ci/github-first-foundation`. `git ls-remote origin ci/github-first-foundation` =
+`586aa23d7e73991e77b56556b8b4fbf6d5f2ded6` at the moment this slice began, that head's three runs
+(`46222133708` Quality / `46222133711` CI / `46222133758` Build all platforms) all completed success, and no run
+in flight — which is what made a push safe under `cancel-in-progress: true`. This session's commits: code
+`8a4e289` (rebased from `5147632` onto `586aa23`), then the ledger docs commit carrying this section. `main`
+untouched; version `2.0.0` / global build `22` unchanged; no tag, no pull request, nothing installed on the
+owner's running app.
+
+**Authorization shape.** The mission suspended the local-run ban for this session only, so §31's suites ran in the
+Dart VM and are labelled "tested locally only"; hosted runners remain the acceptance record. §24.3 D1's original
+default is superseded by the owner's ruling; the §1 closures (no signing, notarization, publication, deployment,
+version or tag change) stayed binding throughout.
+
+**Completed since the last refresh (`586aa23`):** overnight task #55 — `ccloud.liveMultiSource` default ON
+(`stores.dart:34`), `reset()` restoring the shipped default (`:123`, persisted `:133`), three comment/copy repairs
+so no file still describes the off default, a non-destructive-disable sentence in the settings row
+(`settings_screen.dart:237`), and three new Flutter cases (`live_channels_pane_test.dart:372`, `:385`, `:410`).
+Decision record, sequencing rationale (why the flip followed S3 rather than the mission's raw order), anchor table,
+observed-RED table and the four user-visible consequences: plan-ledger §31.
+
+**Current task.** #55's hosted verification: push both commits, then wait for Quality / CI / Build all platforms at
+the new head. Then #56 — the scoped independent review must now cover `cd4780f..HEAD` *including* these four files,
+because this slice has no member implementation pass: the delegation was refused by the collaboration layer
+(`COLLABORATION_MCP_TEAM_LEADER_REQUIRED`) and the mission's fallback clause is why the work continued rather than
+stopped. #61 (the `:1833` flake) is still outstanding from the researcher.
+
+**Tests/analysis results.** Local only: `flutter test test/live_channels_pane_test.dart` → `+12 All tests passed`;
+`flutter test` → `+274 All tests passed` (271 baseline, which §30.9 now confirms hosted as `270 passed, 1 skipped`,
+plus 3 new); `flutter analyze` → the three pre-existing `assets/legal/` warnings and nothing else. Untouched by this
+slice, therefore unchanged: webOS `184/184/0`, Swift `assertions: 796 (floor 796)`, `typecheck` — no file in
+`Sources/`, `webos_app/`, `Tests/` or `.github/` was modified, and `Tests/fixtures/` is byte-identical.
+
+**Open observations carried forward.** The ceiling's data-policy consequence is now user-visible by default: an
+oversized stored catalog discloses «بزرگ‌تر از حد مجاز» on a first-run Iran pane instead of on an opted-in one
+(§31.7.2) — an owner decision item, not a defect. The `:1833` per-process flake, the uncapped synchronous decode,
+`channelsLoader == null` being exercised only by reading, and §18.5's built-in-row fold asymmetry all remain open
+exactly as §30.6/§30.8 recorded them. Runtime on Android, TV, Windows, webOS or Mac is NOT VERIFIED.
+Verdict unchanged: **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**

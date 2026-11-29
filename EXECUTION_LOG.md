@@ -2441,3 +2441,47 @@ Runs at `a0c27ae` (code `2449c4f`): Quality `46221183473` success; CI `462211835
 local 796 exactly, so the floor stands; Build all platforms `46221183542` success (eight jobs, Windows installer
 `141217387379` install + launch smoke OK). Local and hosted agree on every count; the `:1833` flake did not
 appear hosted. Task #54's hosted verification is complete; runtime on devices remains NOT VERIFIED.
+
+## 2026-11-29 (project manager, leader-implemented) — overnight task #55: the multi-source toggle ships default ON
+
+Baseline `a0c27ae` on `ci/github-first-foundation`, replayed onto the docs-only head `586aa23` (whose code tree is
+byte-identical, so the S3 hosted evidence below is this slice's real starting point). Requirement: the owner's
+mission §3 ruling — "Enabled by
+default. User can disable it. Disabling must not delete playlists, channels, sources or preferences. Preserve
+existing single-source functionality. Persist the setting using the existing architecture." Full decision record,
+sequencing rationale, anchor table, observed-RED table and the four user-visible consequences are plan-ledger §31.
+
+- **Delegation limitation, recorded rather than glossed:** the member assignment for this slice was refused by the
+  collaboration layer (`COLLABORATION_MCP_TEAM_LEADER_REQUIRED`). Per the mission's fallback clause the work
+  continued here instead of stalling, so this is the second entry in this log authored by the coordinator and it
+  has NOT had a member implementation pass. §56's review range must include these four files.
+- Isolation: developed in a git worktree (`/private/tmp/ccloud-pm-toggle`, branch `pm/toggle-default`) because the
+  researcher was working read-only in the primary checkout; the shared-checkout rule is what made the worktree
+  necessary, and the primary checkout's `git status` was restored before the worktree was created.
+- Behaviour: `stores.dart:34` `?? false` → `?? true`, and `reset()` `:123` → `true` (persisted at `:133`). One
+  behavioural line per site; nothing else in the read path changed — `readLiveMultiSource` still gates on the
+  flag, still returns views only (D2), still fails open (D3), still Iranian rows only (D4).
+- Truth repair, because stale comments are how a flipped default becomes an invisible one: `stores.dart:47-64`,
+  `live_multi_source.dart:11-18` and four citations in the pane test (`:34`, `:37`, `:258`, `:294`) all asserted
+  pre-flip or pre-refactor positions and now match the code they describe.
+- Copy: the settings row gained one subtitle sentence stating that disabling changes only the display and deletes
+  no playlist, channel or source — the question an on-by-default switch raises, answered with a structurally
+  guaranteed property.
+- Tests (3 new, all in the file's trailing constructor groups so the mock storage world stays intact):
+  `live_channels_pane_test.dart:372` untouched device reads ON, `:385` `reset()` restores and persists ON,
+  `:405-447` "disabling the flag removes nothing" snapshots every preference key plus the stored catalog, toggles
+  off, compares key set and values, then re-enables through a fresh `AppSettings` and re-asserts the same bytes.
+- Observed before/after (local, session-authorized): the two default cases were run against the unflipped head and
+  failed exactly as intended — `Expected: true / Actual: <false>` at `:380` and `:397`, nothing else red — then
+  passed after the flip: `flutter test test/live_channels_pane_test.dart` → `+12 All tests passed`;
+  `flutter test` → `+274 All tests passed` (271 + 3); `flutter analyze` → only the three pre-existing
+  `assets/legal/` directory warnings a fresh checkout prints, zero errors, zero new warnings. The removes-nothing
+  case was already green pre-flip and is labelled a regression guard, not evidence of new behaviour (§31.5).
+- Scope honesty: one port only. Swift and webOS have no `ccloud.liveMultiSource` key and their composers still have
+  zero production call sites, so there is no default to flip there; cross-port wiring (#57) carries the same default
+  when the read path lands. No Swift/webOS/fixture/CI file touched, so the 796 assertion floor, the 184 webOS
+  count and the shared fixtures are unchanged by this slice.
+- Not yet verified: hosted Quality / CI / Build-all-platforms for this head (next action), any device or TV runtime
+  (NOT VERIFIED), real Android `SharedPreferences` behaviour, and the longer subtitle's rendering on a small phone
+  or a TV focus row. No version, tag, signing, notarization, packaging, installation on the owner's running app, or
+  publication. Verdict unchanged: DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.
