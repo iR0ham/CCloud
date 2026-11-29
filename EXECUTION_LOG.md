@@ -2718,3 +2718,82 @@ no fixture, no `.github/`, no `Legal/`, no version or build number moved. Two co
   kind, and every hosted count. The hosted trio for `1aa6992..ledger` is what turns these into the record;
   predicted: webOS `205/205/0`, Flutter `275 passed, 1 skipped`, Swift `798 (floor 798)`, `typecheck OK
   (53 files)`.
+
+## 2026-11-29 (full-stack engineer, task #64) — the withheld-address gate got its witness, the comments got the address unit
+
+Worktree `/private/tmp/ccloud-pm-webos-writes`, branch `pm/webos-write-guards`, starting head `0c8a703` (clean
+porcelain, remote `ci/github-first-foundation` at the same hash, `main` `6dfd925`). Local execution was authorized
+**for the targeted suites only**; nothing here is hosted evidence, and **nothing was tagged, signed, notarized,
+packaged, installed or published**. One code commit `0b31e31` plus this ledger commit. No Swift file, no fixture,
+no `.github/`, no `Legal/`, no `webos_app/`, no version or build number moved. Plan §36 carries the mechanism, the
+verbatim prose and the predictions.
+
+- **Finding 1 - comment truth, no behaviour.** `live_screen.dart:279-284` and `:370-372` still counted *channels*
+  and the field doc justified the `_error` rule by quoting «به این فهرست اضافه نشد» - a fragment of the sentence
+  §35 retired, present at this head in no production file and no test. Both blocks now say addresses and cite
+  plan §36; **neither quotes any sentence**, because the finding was not that the old words were wrong when written
+  but that a copy of them sat in a file nothing tests. `:458` was already correct and stayed; `live_multi_source.dart`
+  was not opened. `git diff --numstat` → `9  9` for the file: the replacement is line-count-neutral so §35's and the
+  suite's `:373`/`:458`/`:360`/`:358`/`:287-291` citations keep landing. Post-edit scan of `flutter_app/lib`,
+  `flutter_app/test`, `webos_app`, `Tests`, `Sources` for the retired fragment → **0** matches outside dated plan
+  text (`PENDING_WORK_COMPLETION_PLAN.md:1549`, `:1553`, `:1600`, `:2005`, `:2011`, left as written per §35.9).
+- **Finding 2 - the gate had no witness.** `_applyMultiSource` withholds both lines under `_error`
+  (`:369` for `view.message`, `:373` for `view.credentialNote`). The only case that drops `_error == null ?`
+  reddened the degradation assertion alone, because the F-a case at `live_channels_pane_test.dart:209` plants
+  corrupt bytes: there `credentialNote` is null, so the second assignment has nothing to withhold. The guard is
+  not decoration - the disclosure `Padding` (`live_screen.dart:444`) is a sibling *before* the body `Expanded`
+  (`:485`), so a non-null note paints above `ErrorView`. New `testWidgets` at the end of the `F-b` group mirrors
+  `:209`'s trigger order (good load → `loader.failure = StateError('the stream ended mid-load')` → tap
+  `«دریافت دوبارهٔ فهرست شبکه‌ها»` → two pumps → `ErrorView findsOneWidget`) but seeds the decodable
+  `sole-credential-url` document (`LiveCatalogStoreStatus.saved`), asserts the model-layer premise
+  `view.credentialNote` `isNotNull` / `view.message` `isNull` so the `findsNothing` lines cannot pass vacuously,
+  then holds both sentences off the pane and keeps `loader.calls == 2`.
+- **Falsification - the gate, not the green.** Mutation `_credentialNote = view.credentialNote;` at `:373`, then
+  `flutter test test/live_channels_pane_test.dart`:
+
+  ```
+  00:00 +7 -1: F-b: the withheld-address count reaches the pane F-a gate for the count: a failing reload may not
+  leave the withheld-address line above an error view [E]
+  The following TestFailure was thrown running a test:
+  Expected: no matching candidates
+    Actual: _TextWidgetFinder:<Found 1 widget with text "۱ نشانی از فهرست ذخیره‌شده به‌دلیل داشتن نشان ورود
+  استفاده نشد؛ شبکه‌ای که نشانی سالم دیگری نداشت در این فهرست نیست": [...]>
+     Which: means one was found but none were expected
+    file:///private/tmp/ccloud-pm-webos-writes/flutter_app/test/live_channels_pane_test.dart line 393
+  00:01 +12 -1: Some tests failed.
+  ```
+
+  One test red, and it is the new one; the pre-existing degradation case stayed green - the same asymmetry the
+  acceptance measured. Revert and proof: `git restore flutter_app/lib/screens/live_screen.dart` →
+  `git hash-object` = `b6062821309c7b6c3e2ba792b040c5ffef5f5d0a` = `git rev-parse
+  HEAD:flutter_app/lib/screens/live_screen.dart` → `flutter test test/live_channels_pane_test.dart` → `+13: All
+  tests passed!`.
+- **Criterion C - added, with a stated deviation.** `a merged row keeps its channel and still costs an address`
+  now names the surviving row from the `sensitive-merged-url` document and compares its `streams` against `built`,
+  plus `expect(store.loads, greaterThan(0))`. The deviation is honest and in §36.4: the streams comparison is
+  already *implied* by `_sameRows`, because `_shape` (`live_multi_source_test.dart:78-85`) includes `streams`, so
+  alone it adds specificity rather than strength; the load count is what separates a withheld merge from a join
+  that never opened the document. No production API was needed, no new test was created, so the Dart count moves
+  by exactly one.
+- **`EXECUTION_LOG.md` numstat reconciliation (the 85 vs +62 question).** `git show --numstat 0c8a703 --
+  EXECUTION_LOG.md` prints **`62 0 EXECUTION_LOG.md`**, matching task #62's +62. The 85 comes from the range:
+  `git diff --numstat 74d5e17 0c8a703 -- EXECUTION_LOG.md` → `85 0`, which is the `merge --ff-only` stat for all
+  four pushed commits; `git log --numstat 74d5e17..0c8a703 -- EXECUTION_LOG.md` attributes `62` to `0c8a703` and
+  `23` to `e311f7d` (`1aa6992`, `cef4cbe` → zero). 23 + 62 = 85, so no ledger line was wrong; the review command
+  was `git diff`, not `git show`. §36.6.
+- **Checks actually run on the final tree.** `flutter test test/live_channels_pane_test.dart
+  test/live_multi_source_test.dart` → `00:00 +33: All tests passed!` (13 + 20); full `flutter test` →
+  `00:07 +277: All tests passed!`; `flutter analyze` → `No issues found! (ran in 2.3s)` after
+  `python3 scripts/stage_legal.py android` ("staged android: 14 canonical legal files"), with the gitignored
+  `flutter_app/assets/legal/` deleted afterwards. `git status --porcelain` before the code commit listed exactly
+  the three `flutter_app` paths; the diff was inspected in full and contains no address text, host, query key or
+  document body in any disclosure string.
+- **Cleanup and honesty.** `python3 scripts/stage_legal.py android`'s staged assets were removed and are in no
+  commit; no worktree, branch or remote resource was created by this task. **LOCAL ONLY**: everything above ran on
+  this Mac, and GitHub-hosted runners remain the record - the hosted trio has never seen `0b31e31`. NOT VERIFIED
+  and unchanged by this slice: any real device or TV behaviour, whether a catalog refusal reaches the user through
+  a toast (§35.8, task #57), and every hosted count. Predictions for the hosted round of this state: webOS
+  `205/205/0`, Swift `798 (floor 798)`, `typecheck OK (53 files)` (all unchanged - no webOS, Swift, harness or
+  fixture file moved) and Flutter `276 passed, 1 skipped` (§35.10's `275 passed, 1 skipped` + the one new pane
+  case; local `+277` = 276 passed + the `platform_identity_test.dart` case the Linux runner skips, the same +1
+  reporter offset §35.10 recorded).

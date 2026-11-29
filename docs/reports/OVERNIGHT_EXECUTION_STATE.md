@@ -49,7 +49,18 @@ dated evidence below is a ledger and must not be restated as history that did no
   → `e311f7d` (that hosted closure ledger) → `1aa6992` + `cef4cbe` + ledger (**task #62 / plan §35**: the F-b
   disclosure says نشانی where it said شبکه, with the sentence frozen byte-for-byte and a merged-shape case added;
   `CC.store.set` refuses a value that serialises to nothing before it can overwrite storage, with two new
-  store-write cases; the review's F-3 recorded as a binding constraint on #57) — **local only, unpushed**.
+  store-write cases; the review's F-3 recorded as a binding constraint on #57) — **local only, unpushed** when
+  that sentence was written. **Superseded 2026-11-29 (tasks #63 and #64, the current state):** that range went to
+  the remote as one fast-forward push (`git push origin 0c8a703:refs/heads/ci/github-first-foundation`, no force,
+  no amend, no rebase) and `git ls-remote` re-read `0c8a7030751e9e9fad9a01e5f930bef041f12fa9`; the trio
+  `46230305522` Quality / `46230305551` CI / `46230305529` Build all platforms all completed **success** at that
+  head, with webOS `# tests 205 / # pass 205 / # fail 0 / # skipped 0`, Flutter `No issues found!` + `275 tests
+  passed, 1 skipped`, macOS `typecheck OK (53 files)` + `==> live foundation assertions: 798 (floor 798)`, the
+  Windows installer install-and-smoke proof intact and `Live API verification` still `completed/skipped` — every
+  §35.10 prediction matched verbatim, so §35 became hosted evidence. Task #64 then landed the two acceptance
+  follow-ups on top of it in the same worktree: `0b31e31` plus this ledger commit. `main` remains
+  `6dfd925095b0090b623443f396388fd4d552db63`, untouched. Any head written here is a snapshot; on resume re-run
+  `git ls-remote` rather than trusting it.
 - `main`: `6dfd925095b0090b623443f396388fd4d552db63` — untouched, never developed on.
 - Worktree: leader-authored slices keep running in isolated git worktrees because member agents share the primary
   checkout at `/Users/roham/Documents/CCloudMac`. `#55` used `/private/tmp/ccloud-pm-toggle`
@@ -58,7 +69,17 @@ dated evidence below is a ledger and must not be restated as history that did no
   branch** (`e311f7d` → `1aa6992` → `cef4cbe` → ledger), still unmerged and unpushed, and it created no new
   worktree or branch. Task #62 read and wrote only that worktree: `/Users/roham/Documents/CCloudMac` was never
   opened by it, and its state is therefore not claimed here either way. No member's uncommitted work was ever
-  exposed to another member's restore.
+  exposed to another member's restore. **Superseded 2026-11-29 (task #64 housekeeping):** after `0c8a703` was
+  pushed and verified, `/private/tmp/ccloud-pm-toggle` (head `f034bc2`) and `/private/tmp/ccloud-acc-62` (detached
+  at `0c8a703`) were each proved to hold nothing unpushed - `git status --porcelain` empty and `git merge-base
+  --is-ancestor <head> 0b31e31` true - and then removed with `git worktree remove`; both were accepted without
+  `--force`, so no untracked file existed in either, and roughly 238 MB of regenerable `flutter_app/build/` cache
+  went with them. `git worktree list` now shows exactly two entries: the primary checkout at
+  `/Users/roham/Documents/CCloudMac` and `/private/tmp/ccloud-pm-webos-writes`, which is this task's own tree and
+  stays until the hosted round it triggers settles. The branches `pm/toggle-default` and `pm/webos-write-guards`
+  were not deleted. Task #63 ff'd the primary checkout from `74d5e17` to `0c8a703` (10 files, +470/−17) after
+  proving it was on `ci/github-first-foundation` with empty porcelain; task #64 repeats that step for its own
+  head, and neither ever used `reset` or `stash`.
 - Open pull requests: none. Release tags: none (`v2.0.0` was never tagged).
 - Canonical identity: version `2.0.0`, global build `22` (Android `versionCode 22`).
   The next release identity (expected `2.1.0` + build `23`) is still an undecided task.

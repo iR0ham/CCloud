@@ -2110,3 +2110,147 @@ because its reporter shows no skip marker); Swift `live foundation assertions: 7
 slice, and unchanged by it: what a real webOS TV's `localStorage` does under quota (no device run), whether a
 catalog refusal can reach the user through the toast path (no such surface exists yet, §35.8), and every hosted
 number above. **verdict unchanged: DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
+
+## 36. TASK #64 - the two acceptance follow-ups on `0c8a703` (comment truth and the untested F-a gate)
+
+The independent acceptance of `74d5e17..0c8a703` came back hosted-green matching §35.10 verbatim (§35.10's
+evidence was superseded by the push, recorded in task #63's report) and left two findings. Neither reopens §35.
+One is about what the pushed state *says*; the other is a coverage hole the pushed state left open.
+
+**36.1 Finding 1 - prose that re-taught the F-1 mistake.** `flutter_app/lib/screens/live_screen.dart` described
+the F-b count as a count of **channels** in two comment blocks. The `_credentialNote` field doc (`:279-284`) said
+"how many stored channels were withheld because their only address carries a credential marker", and justified the
+`_error` rule by quoting «به این فهرست اضافه نشد» - a fragment of the sentence §35 retired, which at this head
+exists in no production file and no test, only in dated §29/§31/§35 plan text. The call-site comment
+(`:370-372`) said "the count line says a channel was *not added to this list*". `:458` was already correct ("the
+withheld-address count (F-b)") and was left alone, as was `live_multi_source.dart`; no behaviour changed.
+
+Both sites now speak of addresses, and **neither quotes the live sentence**. Quoting it would have recreated the
+exact defect: §35's finding was never that the old words were wrong when written - they were true at `c798b59` -
+but that a copy of them sat in a file nothing tests, so a rewording could not be caught. The replacement states
+the unit, the reason the rule exists, and a pointer here. New field doc, verbatim:
+
+```
+  /// The F-b line: how many stored addresses were withheld because each one carries a credential
+  /// marker and its channel has no clean alternative. The unit is the address, not the channel, and
+  /// the count is built by the view ([liveMultiSourceCredentialNote] via `LiveMultiSourceView`'s
+  /// `credentialNote`), so this field holds a sentence with a number in it and nothing else — the
+  /// pane never sees an address to leak. `_liveSourceNote`'s `_error` rule applies here too: the
+  /// sentence describes the list on screen, and above an error view there is none (plan §36).
+```
+
+New call-site comment: "the count line says stored addresses were withheld from the list the user is being shown,
+which is untrue when no list is rendered. The view produces the count; this site only decides whether the pane
+may say it out loud (plan §36)."
+
+The edit is **line-count-neutral on purpose** - `git diff --numstat` prints `9  9` for the file. §35's record, the
+plan and this section cite `live_screen.dart` by line (`:373` the guard, `:458` the stacked-lines comment, `:360`
+the store construction, `:358` the `enabled:` argument, `:287-291` the listener registration), and growing a
+comment would have made every one of them stale in the same commit that set out to remove stale prose. `grep`
+across `flutter_app/lib`, `flutter_app/test`, `webos_app`, `Tests` and `Sources` now returns **zero** copies of
+«به این فهرست اضافه نشد»; the five remaining hits (`:1549`, `:1553`, `:1600`, `:2005`, `:2011` of this file) are
+dated §29/§35 record and stay as written per 35.9.
+
+**36.2 Finding 2 - the gate had no witness.** `_applyMultiSource` withholds both disclosure lines while `_error`
+is set: `_liveSourceNote = _error == null ? view.message : null;` (`:369`) and
+`_credentialNote = _error == null ? view.credentialNote : null;` (`:373`). Exactly one case exercised that rule,
+and only for the first line: the F-a case at `live_channels_pane_test.dart:209` plants *corrupt* bytes, so
+`view.message` is non-null and `view.credentialNote` is null - the second assignment never had anything to
+withhold. The acceptance confirmed it by dropping `_error == null ?` from both lines and watching only `:228`
+redden.
+
+The guard is genuinely load-bearing, and the widget tree says why: the disclosure `Padding`
+(`live_screen.dart:444`) is a sibling *before* the `Expanded` at `:485`, so a non-null note renders even while
+`ErrorView` fills the body. A new case at the end of the `F-b` group now pins it, mirroring `:209`'s trigger order
+(good load → forced reload fails → flag flips) but seeding the readable `sole-credential-url` document instead of
+corrupt bytes - the one state where `credentialNote` is non-null **and** `_error` is set. It asserts
+`find.text(liveMultiSourceCredentialNote(1))` findsNothing, `find.text(liveMultiSourceUnavailableMessage)`
+findsNothing, `find.byType(ErrorView)` findsOneWidget, `loader.calls == 2`. Two premise assertions come first so
+the `findsNothing` lines cannot pass vacuously: `view.credentialNote` is `isNotNull` and `view.message` is
+`isNull` for exactly these inputs, read straight from `readLiveMultiSource`.
+
+**36.3 Falsification - the gate, not the green.** The case was written against an implementation that already
+behaves, so a pass proves nothing alone. Mutating `live_screen.dart:373` to `_credentialNote =
+view.credentialNote;` and running `flutter test test/live_channels_pane_test.dart`:
+
+```
+00:00 +7 -1: F-b: the withheld-address count reaches the pane F-a gate for the count: a failing reload may not
+leave the withheld-address line above an error view [E]
+The following TestFailure was thrown running a test:
+Expected: no matching candidates
+  Actual: _TextWidgetFinder:<Found 1 widget with text "۱ نشانی از فهرست ذخیره‌شده به‌دلیل داشتن نشان ورود
+استفاده نشد؛ شبکه‌ای که نشانی سالم دیگری نداشت در این فهرست نیست": [...]>
+   Which: means one was found but none were expected
+...
+  file:///private/tmp/ccloud-pm-webos-writes/flutter_app/test/live_channels_pane_test.dart line 393
+00:01 +12 -1: Some tests failed.
+Failing tests:
+  .../live_channels_pane_test.dart: F-b: the withheld-address count reaches the pane F-a gate for the count: ...
+```
+
+One test reddened and it is the new one; the pre-existing degradation case stayed green. That is the same
+asymmetry the acceptance measured, which is the point of the exercise. Revert and proof:
+
+```
+$ git restore flutter_app/lib/screens/live_screen.dart
+$ git hash-object flutter_app/lib/screens/live_screen.dart
+b6062821309c7b6c3e2ba792b040c5ffef5f5d0a
+$ git rev-parse HEAD:flutter_app/lib/screens/live_screen.dart
+b6062821309c7b6c3e2ba792b040c5ffef5f5d0a
+$ flutter test test/live_channels_pane_test.dart  →  00:00 +13: All tests passed!
+```
+
+**36.4 Criterion C - what was added, and one honest deviation.** `a merged row keeps its channel and still costs
+an address` in `live_multi_source_test.dart` now names the surviving row and its streams (both read from the
+`sensitive-merged-url` document rather than hardcoded) and asserts `store.loads > 0`. The deviation: the
+requested per-row streams assertion is already *implied* by the `_sameRows(view.rows, built)` line in the same
+case, because `_shape` (`live_multi_source_test.dart:78-85`) includes `streams` - on its own it would add
+specificity, not strength. The observable that actually separates "a merge ran and withheld an address" from "the
+join never opened the document" is the load count, since a refused address leaves `rows` equal to `built` in both
+worlds; §35's acceptance called that the weak half of the case. Both lines were added, no production API was
+needed, and no new test was created, so the Dart count moves by exactly one (the pane case). `firstWhere` throws
+rather than skipping, so a renamed fixture row reddens the case instead of vacating it.
+
+**36.5 Dated pointer - anchors that moved with the insertion.** The new case is 58 lines appended at the end of
+the `F-b` group, so every anchor at or before `:346` still reads correctly (`:209`, `:228`, `:258`, `:313`,
+`:328` unchanged) and everything after it moved by +58. For §28.5/§31/§33 records and this section's own earlier
+drafts: `live_channels_pane_test.dart:372` → `:430`, `:385` → `:443`, `:410` → `:468`, `:405-447` → `:463-505`,
+group heads `:351` → `:409` and `:407` → `:465`; the file is now 509 lines. The earlier sections are left exactly
+as written - this is a pointer, not an edit, and the pane file's own header falsifiability bullets were not
+touched for the same reason.
+
+**36.6 Dated correction - the `EXECUTION_LOG.md` numstat.** TASK #62's entry says the log grew by +62, and the
+review round saw 85 added lines for the same file. Both are true; they measure different ranges. Verified at this
+head:
+
+```
+$ git show --numstat 0c8a703 -- EXECUTION_LOG.md
+62	0	EXECUTION_LOG.md
+$ git diff --numstat 74d5e17 0c8a703 -- EXECUTION_LOG.md
+85	0	EXECUTION_LOG.md
+$ git log --format='COMMIT %h' --numstat 74d5e17..0c8a703 -- EXECUTION_LOG.md
+COMMIT 0c8a703   →  62	0	EXECUTION_LOG.md
+COMMIT e311f7d   →  23	0	EXECUTION_LOG.md
+```
+
+`1aa6992` and `cef4cbe` touch the log by zero lines. A `merge --ff-only` stat covers the *whole pushed range*
+`74d5e17..0c8a703`, four commits including `e311f7d` (task #61's ledger commit, still unpushed when #62 was
+written), so 23 + 62 = 85. The command that prints 85 is `git diff --numstat 74d5e17 0c8a703`, not
+`git show --numstat 0c8a703`. Recorded here as a dated addendum; the original +62 line is not edited.
+
+**36.7 Evidence status and the hosted predictions this state must show.** Local, session-authorized runs in this
+worktree: `flutter test test/live_channels_pane_test.dart` → `+13: All tests passed!`;
+`flutter test test/live_multi_source_test.dart` → `+20: All tests passed!`; `flutter test` →
+`00:07 +277: All tests passed!`; `flutter analyze` → `No issues found! (ran in 2.3s)` after
+`python3 scripts/stage_legal.py android` ("staged android: 14 canonical legal files"), with the gitignored
+`flutter_app/assets/legal/` deleted afterwards and in no commit - without it analyze prints its three standing
+`asset_directory_does_not_exist` pubspec warnings. `git status --porcelain` shows exactly three paths.
+Predictions for the hosted round of this state: webOS `# tests 205 / # pass 205 / # fail 0 / # skipped 0`,
+Swift `==> live foundation assertions: 798 (floor 798)` and `typecheck OK (53 files)` - all three unchanged,
+because no webOS, Swift, harness or fixture file moved. Flutter: `No issues found!` plus
+`🎉 276 tests passed, 1 skipped`, which is §35.10's `275 passed, 1 skipped` plus the one new pane case. The
+arithmetic is §35.10's, held: local `+277` = 276 passing cases + the `platform_identity_test.dart` case the
+Linux runner skips, so the local reporter shows one more pass and no skip marker. NOT VERIFIED by this slice and
+unchanged by it: any real device or TV behaviour, whether a catalog refusal reaches the user through a toast
+(§35.8, task #57), and every hosted count above. **verdict unchanged: DEVELOPMENT BUILDS VERIFIED — RELEASE
+BLOCKED.**
