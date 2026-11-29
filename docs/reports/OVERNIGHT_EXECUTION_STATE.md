@@ -15,10 +15,14 @@ dated evidence below is a ledger and must not be restated as history that did no
   which is §31's toggle slice closed on hosted. This session then pushed `14ffb1e` + `0d938b0` + `9602901` +
   `74d5e17` in one go and all three runs at `74d5e1770ed7cf9851e6b7097c724d20ff21af9f` (`46226712704` Quality /
   `46226712740` CI / `46226712695` Build all platforms) completed success, with webOS `203`, Swift `798`,
-  `typecheck OK (53 files)` and Flutter unchanged — every predicted count matched. A further ledger commit recording
-  that hosted closure is pending in `/private/tmp/ccloud-pm-webos-writes` and is deliberately not pushed until the
-  scoped review lands, so one hosted round covers both; so on resume, re-run `git ls-remote` rather than trusting
-  any head written here.
+  `typecheck OK (53 files)` and Flutter unchanged — every predicted count matched. That closure ledger became
+  `e311f7d`, committed in `/private/tmp/ccloud-pm-webos-writes` on `pm/webos-write-guards` and **not pushed**;
+  task #62 (the review's F-1 and F-2 remediations, plan §35) then added `1aa6992` + `cef4cbe` + the ledger commit
+  carrying this sentence on the same branch. `74d5e17` is therefore still the pushed head with four commits
+  unpushed above it, and no hosted run has seen any of them — every count in §35.10 is a local number plus a
+  prediction. This task ran no remote operation at all, so even `74d5e17` as the remote head is the PM's
+  recorded value rather than something re-read here; on resume, re-run `git ls-remote` rather than trusting any
+  head written here.
 - Commit order on the branch, continuing the previous list at `3001cfa`: `1c1c7c1` (B2-J ledger) →
   `985dea1`…`df8aa20` (**B3-D/B3-S/B3-J**: logical channel resolution on all three ports, the
   Swift argument-order fix `3767d3b`, the two hosted-caught suite corrections `522b49b`, the Swift
@@ -41,13 +45,20 @@ dated evidence below is a ledger and must not be restated as history that did no
   three new Flutter cases; hosted-green at `f034bc2`) → `14ffb1e` + `0d938b0` + `9602901` + `74d5e17`
   (**overnight tasks #60 and #61 plus plan §34**: webOS writes proven by read-back with `node --test Tests/webos/`
   184→203, the Swift catalog encoder canonicalised with `MIN_ASSERTIONS` 796→798, and the two review should-fixes
-  from the local review of `8a4e289` closed) — hosted-green at `74d5e17`, the floor confirmed by the hosted job.
+  from the local review of `8a4e289` closed) — hosted-green at `74d5e17`, the floor confirmed by the hosted job
+  → `e311f7d` (that hosted closure ledger) → `1aa6992` + `cef4cbe` + ledger (**task #62 / plan §35**: the F-b
+  disclosure says نشانی where it said شبکه, with the sentence frozen byte-for-byte and a merged-shape case added;
+  `CC.store.set` refuses a value that serialises to nothing before it can overwrite storage, with two new
+  store-write cases; the review's F-3 recorded as a binding constraint on #57) — **local only, unpushed**.
 - `main`: `6dfd925095b0090b623443f396388fd4d552db63` — untouched, never developed on.
 - Worktree: leader-authored slices keep running in isolated git worktrees because member agents share the primary
   checkout at `/Users/roham/Documents/CCloudMac`. `#55` used `/private/tmp/ccloud-pm-toggle`
   (`pm/toggle-default`, rebased onto `586aa23`, merged as `8a4e289`/`f034bc2`); `#60`, `#61` and `§34` used
-  `/private/tmp/ccloud-pm-webos-writes` branched from `f034bc2`. No member's uncommitted work was ever exposed to
-  another member's restore, and the primary checkout stayed clean throughout.
+  `/private/tmp/ccloud-pm-webos-writes` branched from `f034bc2`; **task #62 continued in that same worktree and
+  branch** (`e311f7d` → `1aa6992` → `cef4cbe` → ledger), still unmerged and unpushed, and it created no new
+  worktree or branch. Task #62 read and wrote only that worktree: `/Users/roham/Documents/CCloudMac` was never
+  opened by it, and its state is therefore not claimed here either way. No member's uncommitted work was ever
+  exposed to another member's restore.
 - Open pull requests: none. Release tags: none (`v2.0.0` was never tagged).
 - Canonical identity: version `2.0.0`, global build `22` (Android `versionCode 22`).
   The next release identity (expected `2.1.0` + build `23`) is still an undecided task.
@@ -1014,4 +1025,47 @@ branch `pm/webos-write-guards`) rather than starting new surfaces over an unrevi
 cross-port wiring - the §34.4 pane-test seeding, the playlist-manager UI path, the URL budget, §18.5's
 built-in-row fold asymmetry, and the uncapped synchronous decode. (3) Keep the ledger commit and any review fixes
 in one push so a single hosted round covers both, given `cancel-in-progress: true`. Verdict unchanged:
+**DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
+
+## 2026-11-29 (full-stack engineer, task #62) — the review's F-1 and F-2 landed locally, F-3 recorded
+
+**What came in.** Step (1) of the section above: the independent review of `c798b59..74d5e17` confirmed two
+findings and recorded one constraint. Both fixes are in `/private/tmp/ccloud-pm-webos-writes` on
+`pm/webos-write-guards`, on top of the ledger commit `e311f7d`, as `1aa6992` (F-1) and `cef4cbe` (F-2) plus the
+ledger commit that carries this section. Nothing was pushed, tagged, signed, packaged or installed; no remote
+operation was run, and `74d5e17` remains the last pushed, hosted-green head.
+
+**F-1, stated.** The disclosure counted composer issues emitted per withheld *address*
+(`live_source_composer.dart:396-404`) and printed the word *channel*, which `sensitive-merged-url` disproves
+directly: one address withheld, no row lost. Wording only — the count, the emission, the fixture and the
+pane-side guard all stay. The sentence is now frozen byte-for-byte in `test/live_multi_source_test.dart:623`
+because both previous call sites derived their expectation from the function that prints it, so the words had no
+test at all. See §35.2-§35.5 for the mechanism, the three mutations (M-a, M-b, M-c) and their observed RED text.
+
+**F-2, stated.** `CC.store.set` caught the *throwing* shape of an unserialisable value and not the
+`JSON.stringify → undefined` shape, so `setItem`'s WebIDL coercion wrote the literal string `"undefined"` over
+the user's stored document while the seam answered `false`: a reported failure that destroyed data, contradicting
+its own comment. `if (typeof text !== 'string') return false;` (`util.js:68`) refuses before any write. Both new
+cases ran RED against the unguarded seam first (`tests 21 / pass 19 / fail 2`, `+ actual 'undefined'`), then
+green. No production caller reaches the input today; the guard is the contract the comment already promised.
+
+**F-3, recorded not implemented.** The catalog seam writes through `CC.store.set` directly, so `CC.writes` never
+sees it and `CC.ui.toastWriteFault()` can never describe a catalog refusal. Comment at
+`live_catalog_store.js:213-220`; §35.8 states the binding requirement this puts on #57's save action (route
+through `persist`/record, or branch on `refused`, or it will toast success over an unproven write).
+
+**Local counts, and only local.** `flutter analyze` → `No issues found!`; `flutter test` → `+276 All tests
+passed!` (baseline `+274`); `node --test Tests/webos/` → `tests 205 / pass 205 / fail 0` (baseline `203`);
+`bash Tests/live-foundation/run.sh` → `==> live foundation assertions: 798 (floor 798)`; `./scripts/typecheck.sh`
+→ `typecheck OK (53 files)` (its pre-existing `LivePlaylistParser.swift:478` warnings are at the baseline head,
+in a file this task did not touch); `node --check` clean on the two touched JS files. `flutter_app/assets/legal/`
+was staged with `python3 scripts/stage_legal.py android` for the analyze run and deleted after; it is gitignored
+and is in no commit.
+
+**What is still NOT verified after this slice.** Everything the previous section listed, unchanged, plus: the
+hosted trio has never seen `e311f7d..ledger` (predictions in §35.10: webOS `205`, Flutter `275 passed / 1
+skipped`, Swift `798`, `typecheck OK (53 files)`), a real TV's `localStorage` coercion and quota remain untested
+on hardware, and the F-2 guard is proven against the suite's storage double rather than against WebKit. **Next
+action:** the PM verifies and pushes; given `cancel-in-progress: true`, one push of the whole `e311f7d..ledger`
+range gives one hosted round that covers the closure ledger and both remediations. Verdict unchanged:
 **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**

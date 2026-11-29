@@ -2656,3 +2656,65 @@ seven touched JS files. All of it local under the session's suspension of the lo
 - Preserved through the range: the Windows installer install + smoke proof still runs (`141234445214` success),
   no `.github/` file changed in `f034bc2..74d5e17`, `Tests/fixtures/` is untouched, version `2.0.0` / build `22`
   unchanged, no tag, no release, nothing installed on the owner's running app.
+
+## 2026-11-29 (full-stack engineer, task #62) — F-1 wording fix, F-2 storage guard, F-3 recorded
+
+Worktree `/private/tmp/ccloud-pm-webos-writes`, branch `pm/webos-write-guards`, starting head `e311f7d`
+(clean, on top of pushed `74d5e17`). Local execution was authorized for this session; nothing here is hosted
+evidence, and **nothing was pushed, tagged, signed, notarized, packaged, installed or published**. No Swift file,
+no fixture, no `.github/`, no `Legal/`, no version or build number moved. Two commits: `1aa6992` (F-1),
+`cef4cbe` (F-2), plus this ledger commit. Plan §35 carries the mechanism, the citations and the predictions.
+
+- **F-1 test-first, then the wording.** `flutter test test/live_multi_source_test.dart` before the sentence
+  changed → `+17 -3: Some tests failed`, all three on the frozen literal, each with
+  `Expected: '۱ نشانی از فهرست ذخیره‌شده به‌دلیل داشتن نشان ورود استفاده نشد؛ …'`,
+  `Actual: '۱ شبکه از فهرست ذخیره‌شده فقط با نشانی دارای نشان ورود پیدا شد …'`, `Differ at offset 2`. After the
+  wording change: `flutter test test/live_multi_source_test.dart test/live_channels_pane_test.dart` → `+32: All
+  tests passed!`; full `flutter test` → `+276: All tests passed!`; `flutter analyze` → `No issues found! (ran in
+  2.3s)`. The three literals (implementation, test pin, and an independent retyping for this check) were
+  compared byte-for-byte in Python first: all equal, three U+200C, no Arabic-form `ي`/`ك`.
+- **M-a - old wording restored.** Same three cases red, `+29 -3`, identical `Differ at offset 2` text. Restored
+  from a snapshot; revert proven with `git hash-object` on both the working file and the snapshot →
+  `35e6f73f0b512a672dd6459314480e0410143576` for both, then re-run → `+32 All tests passed!`.
+- **M-b - count derived from dropped rows** (`credentialRefusals: built.length - composed.rows.length`) →
+  `+28 -4`: `Expected: <1> / Actual: <0>` at `live_multi_source_test.dart:657` (sole) and `:694` (merged),
+  `Null check operator used on a null value` at `:719`, and in the pane case (line 328) `Expected: exactly one
+  matching candidate` / `Actual: _TextWidgetFinder:<Found 0 widgets with text "۱ نشانی از فهرست ذخیره‌شده به‌دلیل
+  داشتن نشان ورود استفاده نشد؛ شبکه‌ای که نشانی سالم دیگری نداشت در این فهرست نیست": []>` / `Which: means none
+  were found but one was expected`. Reverted with `git checkout --` → `git status --porcelain` empty → re-run
+  `+32 All tests passed!`.
+- **M-c - count suppressed when the row list kept its length**
+  (`composed.rows.length == built.length ? 0 : _credentialRefusalCount(composed.issues)`) → the same four cases
+  red with the same four first-failure texts. Deviation from the brief, recorded: it predicted only «merged and
+  pane»; the sole-shape cases reddened too, because in `sole-credential-url` the withheld channel was never in
+  `built` either, so `rows.length == built.length` holds for both shapes - no length comparison can separate
+  them, which is the deeper statement of F-1. Reverted → `git status --porcelain` printed nothing (`CLEAN`) →
+  re-run `+32 All tests passed!`.
+- **F-2 test-first against the unguarded seam.** `node --test Tests/webos/store_writes.test.js` →
+  `tests 21 / pass 19 / fail 2`. Both failures are the byte-preservation assertion, not the verdict:
+  `AssertionError [ERR_ASSERTION]: and refusing it must leave the previous raw bytes: "undefined" is not a
+  document`, `+ actual 'undefined'` / `- expected '{"appearance":"dark","fontScale":1}'`
+  (`store_writes.test.js:229`), and `the previous document stays byte-for-byte`,
+  `- expected '{"appearance":"dark"}'` (`:245`). Each case's first assertion (`set(...) === false`) passed
+  unguarded, which is the finding exactly: the seam denied the write and overwrote the document in the same call.
+- **F-2 after the guard.** Same file → `tests 21 / pass 21 / fail 0`; whole port →
+  `node --test Tests/webos/` → `tests 205 / pass 205 / fail 0 / skipped 0` (baseline at `74d5e17` was 203).
+  `node --check` clean on `util.js` and `live_catalog_store.js`. The guard is `if (typeof text !== 'string')
+  return false;` (`util.js:68`), placed after the serialise attempt and before any write; `util.js` keeps the
+  port's ES5-level style.
+- **F-3 recorded, not implemented.** `live_catalog_store.js:208` writes through `CC.store.set` directly, so
+  `CC.writes` (owned by `store.js:19 persist`) never sees a catalog attempt and `CC.ui.toastWriteFault()`
+  (`ui.js:103-107`) cannot describe one. A comment at `:213-220` now states why the seam repeats the proof and
+  binds the requirement to task #57; behaviour untouched, suite unchanged at 205.
+- **Harness floors.** `bash Tests/live-foundation/run.sh` → `==> live foundation assertions: 798 (floor 798)`,
+  `live foundation OK`, exit 0 (no Swift change, as required). `./scripts/typecheck.sh` → `typecheck OK
+  (53 files)`, exit 0; it also prints pre-existing `LivePlaylistParser.swift:478` `??`-on-non-optional warnings,
+  present at the baseline head and in a file this task did not touch.
+- **Cleanup and honesty.** `python3 scripts/stage_legal.py android` was run to make `flutter analyze` clean; its
+  gitignored output `flutter_app/assets/legal/` was deleted afterwards and is not in any commit. NOT VERIFIED
+  after this slice: any real webOS TV storage behaviour (no device, emulator or TV browser run - the quota sizes
+  and the coercion of a non-string are established against the suite's storage double, not a device), whether a
+  catalog refusal can reach the user through the toast path (§35.8, no such surface yet), toast rendering of any
+  kind, and every hosted count. The hosted trio for `1aa6992..ledger` is what turns these into the record;
+  predicted: webOS `205/205/0`, Flutter `275 passed, 1 skipped`, Swift `798 (floor 798)`, `typecheck OK
+  (53 files)`.

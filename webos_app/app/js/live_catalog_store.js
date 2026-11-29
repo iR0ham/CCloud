@@ -210,6 +210,14 @@ window.CC = window.CC || {};
     // value because this seam has to name the failure in its own vocabulary (`refused` plus the catalog
     // message) and that message belongs to this file. The two checks agree by construction: `set` reports the
     // same comparison over the same prefixed key.
+    //
+    // What that costs, and what task #57 owes (finding F-3): calling `set` directly also skips `CC.writes`,
+    // which `store.js`'s `persist` is the only writer of. So a catalog refusal lands in this verdict and
+    // nowhere else — `CC.ui.toastWriteFault()` (`ui.js:103-107`) can never describe it, because from the
+    // recorder's point of view nothing was attempted. Harmless while this seam has no toast of its own; the
+    // moment #57 puts a save action on a screen, that action must either go through `persist`/record into
+    // `CC.writes` or branch explicitly on `status === 'refused'`, otherwise it will report success on a write
+    // this file just proved did not reach storage.
     if (CC.store.get(KEY, null) !== text) {
       return verdict(STATUS_REFUSED, null, 'live catalog write did not reach storage');
     }

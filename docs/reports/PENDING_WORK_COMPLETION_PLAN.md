@@ -1985,3 +1985,128 @@ corrected to the file that actually holds the pin.
 playlist-bearing document instead of a cached handle, so the join is exercised through the loader rather than only
 through the store. Not taken in this slice; it belongs with #57's cross-port wiring work. **verdict unchanged:
 DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
+
+---
+
+## 35. Dated correction — 2026-11-29 (task #62: the two confirmed remediations from the review of `c798b59..74d5e17`)
+
+**35.1 What this slice is.** The independent review of `c798b59..74d5e17` confirmed two findings and recorded a
+third as a constraint. Two of them are fixed here, on `pm/webos-write-guards` (`e311f7d`, on top of the pushed
+`74d5e17`), committed and **not pushed**, so nothing in this section is hosted evidence yet: `1aa6992`
+`fix(live): report withheld addresses, not channels, in the F-b disclosure`, `cef4cbe`
+`fix(webos): refuse a value that serialises to nothing before it overwrites storage`, and this ledger entry. No
+Swift file, no fixture, no `.github/`, no version or build number moved; `MIN_ASSERTIONS` stays 798.
+
+**35.2 F-1 (Medium) - the mechanism, stated before the fix.** `live_multi_source.dart:249-251` counts composer
+issues whose code is `LiveComposerIssueCode.secretRefusal`, and `live_source_composer.dart:396-404` emits that
+issue **once per withheld source address** inside `_contributedUrls`. A row disappears only when the refusal
+leaves nothing behind it (`_rowFor:357-359`), while `_unionRow:337-350` happily keeps a row whose built-in half
+still has a clean address. So `sensitive-merged-url` - one withheld address, `rowCount: 3`, every channel the
+pane had still present - rendered «۱ شبکه … به این فهرست اضافه نشد», reporting an address as a vanished channel.
+The count was never wrong; the *noun* was. `secretRefusal` is a Dart `String` constant whose value is
+`'secretStorageUnavailable'` (`live_source_composer.dart:64`), which is why the fixture's `issueCounts` key and
+the code named in the review brief differ while agreeing.
+
+**35.3 F-1 - what changed, wording only.** The old sentence, verbatim:
+`«{n} شبکه از فهرست ذخیره‌شده فقط با نشانی دارای نشان ورود پیدا شد و به این فهرست اضافه نشد»`. The new one,
+verbatim (`live_multi_source.dart:88-91`):
+
+```
+«{n} نشانی از فهرست ذخیره‌شده به‌دلیل داشتن نشان ورود استفاده نشد؛ شبکه‌ای که نشانی سالم دیگری نداشت در این فهرست نیست»
+```
+
+The composer's issue emission, the counting semantics, the fixture, `LiveMultiSourceView.credentialNote`
+(`:151-152`) and the pane's F-a/F-b guard (`live_screen.dart:373`) are untouched. The count stays **per source
+record**: the same address stored in two playlists counts twice, which is the composer's existing measure and is
+now pinned rather than silently assumed. The second clause carries the case the first cannot see - a channel
+that really is absent, because no clean address remained. Zero still never renders. Discipline unchanged: a
+count and nothing else, no address, query-key name, host, channel name, document or codec text, `faDigits` only.
+
+**35.4 F-1 - why the words were unpinnable before, and what pins them now.** Both call sites derived their
+expectation from the function that prints the sentence (`live_multi_source_test.dart:659`,
+`live_channels_pane_test.dart:328`), so any rewording passed silently - that is the whole finding. The suite now
+holds `const String frozenCredentialNote` (`test/live_multi_source_test.dart:623`) written out byte-for-byte,
+used by three cases: a function-level pin («the credential sentence counts addresses, not channels», `:627`,
+which also asserts the line contains `نشانی` and does **not** contain `شبکه از فهرست`), the existing sole-shape
+case extended with the same literal (`:637`), and a **new** merged-shape wrapper case on `sensitive-merged-url`
+(`:669`) asserting `_sameRows(view.rows, built)` is true, `credentialRefusals == 1`, and `credentialNote`
+non-null and equal to the literal. The pane case keeps its derived form - it pins that the line *reaches the
+screen*, and its reason now says so; its group was renamed to «the withheld-address count reaches the pane»,
+which is what it tests.
+
+**35.5 F-1 - observed RED, then observed mutations.** Test-first run against the unmodified sentence:
+`+17 -3`, three failures, each `Differ at offset 2` with
+`Expected: '۱ نشانی از فهرست ذخیره‌شده به‌دلیل داشتن نشان ورود استفاده نشد؛ …'` /
+`Actual: '۱ شبکه از فهرست ذخیره‌شده فقط با نشانی دارای نشان ورود پیدا شد …'`. After the fix: `+32` on the two
+files, `+276` on the full suite, `flutter analyze` clean.
+- **M-a** restore the old «شبکه» wording → the same three cases red, `+29 -3`, identical `Differ at offset 2`
+  text. Reverted; `git hash-object` of the file and of the pre-mutation snapshot both
+  `35e6f73f0b512a672dd6459314480e0410143576`; re-run `+32 All tests passed!`.
+- **M-b** derive the count from dropped rows (`credentialRefusals: built.length - composed.rows.length`) →
+  `+28 -4`: `Expected: <1> / Actual: <0>` on both wrapper cases (`:657`, `:694`), `Null check operator used on a
+  null value` on the no-document-text case (`:719`), and `Found 0 widgets with text "۱ نشانی از فهرست …"` in the
+  pane case (`live_channels_pane_test.dart:328`). This is F-1's bug in numeric form, and the net catches it.
+- **M-c** suppress the count when the row list came back the same length
+  (`composed.rows.length == built.length ? 0 : …`) → the same four cases red with the same four first-failure
+  texts. One recorded deviation from the brief: it predicted «merged and pane», and those two did go red - but
+  the sole-shape pair went red too, because in `sole-credential-url` the withheld channel was never in `built`,
+  so `rows.length == built.length` there as well. No length-based suppression can separate the two shapes; the
+  only signal that distinguishes them is the composer's issue list, which is what §29 chose.
+  Both mutations reverted with `git status --porcelain` empty and the pair re-run to `+32`.
+
+**35.6 F-2 (Low) - the mechanism, confirmed before the change.** `webos_app/app/js/util.js:58-59` called
+`JSON.stringify` inside `try`. A cyclic value throws, and that path was handled; a value with no JSON form
+(`undefined`, a bare function, a symbol) makes `stringify` **return `undefined`**, which then reached
+`localStorage.setItem`, whose WebIDL coercion wrote the literal four-character string `"undefined"` over the
+stored document. The read-back compared `"undefined"` with `undefined`, so the seam answered `false` - meaning it
+both reported failure *and* destroyed the value, contradicting its own comment at `:56-57` and §32.3's promise.
+No production caller reaches it today (`store.js:20` passes objects/arrays, `live_catalog_store.js:208` a
+string), and `Tests/webos/store_writes.test.js` covered only the throwing shape.
+
+**35.7 F-2 - the guard and the evidence.** One line, immediately after the serialise attempt
+(`util.js:66-69`): `var text; try { text = JSON.stringify(value); } catch (e) { return false; }` then
+`if (typeof text !== 'string') return false;`, plus a comment saying a value which serialises to nothing is
+refused **before any write**, instead of claiming the old construction was already non-destructive. Two cases in
+`Tests/webos/store_writes.test.js` (`:226`, `:243`) store a real document plus a second key, then assert the
+refusal returns `false`, that the targeted key still reads back its previous raw bytes, that the document still
+parses through `CC.store.get`, and that `rawStorage` (`:175`) - every key and value on the device - is
+unchanged. Run against the **unguarded** seam first: `tests 21 / pass 19 / fail 2`, with
+`AssertionError [ERR_ASSERTION]: and refusing it must leave the previous raw bytes: "undefined" is not a
+document`, `+ actual 'undefined'` / `- expected '{"appearance":"dark","fontScale":1}'` (same shape for the
+function case: `the previous document stays byte-for-byte`, `- '{"appearance":"dark"}'`). Note that each case's
+*first* assertion passed even unguarded - the seam did answer `false` while it destroyed the data, which is the
+finding. With the guard: `21/21`, and `node --test Tests/webos/` → `tests 205 / pass 205 / fail 0`. `util.js`
+stays ES5-level (`var`, `function`, no template literal), so the Chromium 68 ceiling §32 set for the port still
+holds; the language scanner at `Tests/webos/live_catalog_store.test.js:616` covers `live_catalog_store.js` only
+and did not need extending.
+
+**35.8 F-3 - recorded, not implemented.** `live_catalog_store.js:208` calls `CC.store.set` directly and takes its
+own read-back, so `CC.writes` - which only `store.js`'s `persist` (`store.js:19`) writes - never sees a catalog
+attempt, and `CC.ui.toastWriteFault()` (`ui.js:103-107`) can never describe one. Harmless while the seam has no
+toast; it becomes a real defect the moment #57 puts a save action on a screen. Nothing about the behaviour
+changed here - the seam deliberately owns its vocabulary, and §32.4 already records the same comment-only
+treatment for this call site - but the constraint is now stated at `live_catalog_store.js:213-220` and bound to
+#57: that task's catalog write must either route through `persist`/record into `CC.writes` or branch explicitly on
+`status === 'refused'` (`:115`), otherwise it will show a success toast for a write this file just proved did not
+land.
+
+**35.9 Dated correction pointer - historical text stays as written.** §29:1548 and §29:1600 quote the old
+«شبکه» sentence, and §31:1825-1827 describes the same line; those are the record of what shipped at `c798b59`
+and are **not** edited. They are superseded on the *wording* only, from this section forward. Two more pointers,
+both about precision rather than behaviour: §32.3's table row (`:1862`) lists «an unserialisable value» among
+the outcomes that answer `false`, which was true of the verdict and false of the side effect - after F-2 the row
+is true as written, with the refusal now happening before the write; and §32.5 (`:1877`) «a refusal costs nothing
+that was already there» was, for this one input, not yet a fact (the near-identical «already stored» phrasing is
+`util.js:56-57`, which the review brief quoted from). §29's line numbers for `liveMultiSourceCredentialNote`
+(`:50`), `credentialRefusals` (`:106`) and `_credentialRefusalCount` (`:203`) have drifted with the file and now
+read `:88`, `:145`, `:249`; the section is left as the record of where they were when it was written.
+
+**35.10 Evidence status and what hosted must show.** Everything in 35.5 and 35.7 is **local, session-authorized**
+execution in this worktree; GitHub-hosted runners remain the acceptance record, and the branch is not pushed.
+Predictions for the hosted run of this state: webOS `# tests 205 / # pass 205 / # fail 0` (203 + the two F-2
+cases); Flutter `275 tests passed, 1 skipped` (273 + the two new Dart cases; the local run reports `+276` passes
+because its reporter shows no skip marker); Swift `live foundation assertions: 798 (floor 798)` and
+`typecheck OK (53 files)`, both unchanged, since no Swift or harness file moved. Still NOT VERIFIED after this
+slice, and unchanged by it: what a real webOS TV's `localStorage` does under quota (no device run), whether a
+catalog refusal can reach the user through the toast path (no such surface exists yet, §35.8), and every hosted
+number above. **verdict unchanged: DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
