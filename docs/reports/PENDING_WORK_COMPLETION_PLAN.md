@@ -3704,3 +3704,79 @@ leader to release with the settle push. Push record for this round, for complete
 already fully terminal (`46261043056` Build all platforms, `46261042565` Quality, `46261042533` CI, all completed/success), so
 exactly one fast-forward push was made - `a3d5af3..5573ec4` - and `git ls-remote` after it agrees with the local head.
 
+**42.13 Dated settle record, same day - both reserved slots filled from the API, and one of my own predictions was wrong.**
+Method, stated once because it is the whole point: every line below was read from `gh api "repos/iR0ham/CCloud/actions/runs?head_sha=…"`
+only after all three workflows at that head reported a terminal `status`, and the literals themselves came from
+`gh api --allow-escape-sequences repos/iR0ham/CCloud/actions/jobs/<job>/logs` piped through an ANSI strip. No background
+notification was used as a result, and nothing here is a local run - no `flutter test`, `flutter analyze`, `dart analyze`,
+`node --test`, `swift build`, `swiftc`, `xcodebuild`, package, sign, install or launch was executed for this slice.
+
+The slot §41.10 reserved, head `a3d5af3143e29b147d99b292f044aa6a9a673ee3` - `46261042533` CI, `46261042565` Quality,
+`46261043056` Build all platforms, all `completed`/`success`. Literals: `No issues found! (ran in 14.7s)`,
+`🎉 281 tests passed, 1 skipped.`, node `# tests 231 / # suites 0 / # pass 231 / # fail 0 / # cancelled 0 / # skipped 0`,
+`typecheck OK (53 files)`, and - job `141340554122` - `assertions: 798` then `==> live foundation assertions: 798 (floor 798)`.
+That head therefore sat *exactly on* the floor; the floor was never a margin.
+
+This slice's head `5573ec41ef7fdedfe83a8cd6a452bec39f9bb9e1` - `46267543886` CI, `46267543895` Quality, `46267543972` Build all
+platforms, all `completed`/`success`. CI jobs: `141360814723` Version and canonical metadata, `141360814926` webOS static
+JS/JSON/service validation, `141360815001` macOS arm64 typecheck, `141360815006` Flutter analyze and tests - all
+`completed`/`success`; `141360815775` Live API verification is `completed`/`skipped`, which is the standing no-credentials-on-a-
+public-runner state, not a new skip. Quality jobs `141360814752` Secret scan, `141360814982` Workflow lint, `141360814984`
+Dependency vulnerability scan, `141360815047` Version consistency, `141360815058` Required NOTICE files, `141360815065`
+Repository hygiene - all `completed`/`success`. The five literal families: `No issues found! (ran in 13.6s)`,
+`🎉 284 tests passed, 1 skipped.`, node `# tests 233 / # suites 0 / # pass 233 / # fail 0 / # cancelled 0 / # skipped 0`,
+`==> live foundation assertions: 833 (floor 798)`, `typecheck OK (53 files)`.
+
+Predicted (§42.10) versus observed: Flutter `284 passed, 1 skipped` - **exact**; webOS `233` with five zero/skipped-free counters -
+**exact**, which is the second independent confirmation that the "static sites − loop sites + (loop sites × cases)" model
+reproduces this repository's executed-test totals; `typecheck OK (53 files)` - **exact**, no Swift file entered or left the
+typecheck set; the Swift assertion total, which §42.6 and §42.10 deliberately refused to compute from the diff, came in at
+**833**, i.e. `+35` over `a3d5af3`. Read from the tree rather than asserted: the shared-fixture loop begins at
+`Tests/live-foundation/main.swift:2360` and holds 27 `check(` sites whose per-case firing depends on the case's own shape
+(document field counts, one `check` per pinned row field, issue-count-per-code plus the total, message and line pins, neutrality,
+non-mutation, determinism), and the block this slice added at `:2511-2540` contributes exactly 3 sites. Every one of the 35 is
+additive; the printed floor stayed the literal `798` at `Tests/live-foundation/run.sh:78`, untouched, exactly as scope item 9
+required - the number rose because the runner counted more checks, not because anyone raised a floor from a diff.
+Build all platforms carries eight jobs, all `completed`/`success`: macOS arm64 build `141360815319`, windows Dart analyze
+`141360815500`, windows release build `141360815540`, webOS IPK `141360815559`, Android/TV universal APK + AAB `141360815657`,
+windows installer install + smoke test `141362513810`, windows compatibility package (Skia) `141362513880`, windows runtime
+smoke test `141362513896`. On the macOS job, steps **11 Sign and notarize with Developer ID**, **13 Remove temporary signing
+keychain**, **15 Hosted UI smoke and snapshots (mandatory when enabled)** and **16 Upload UI evidence** are all `skipped` -
+no Developer-ID signing and no rendered-UI evidence was claimed by this round, and none exists.
+
+Acceptance re-proof against the committed tree (`git diff a3d5af3..HEAD`): **(b)** fifteen modified paths and zero untracked
+additions - `Sources/Core/LiveSourceComposer.swift`, `flutter_app/lib/core/live_source_composer.dart`,
+`webos_app/app/js/live_source_composer.js`, `Tests/fixtures/live-composer/composer_cases.json`, its `README.md`,
+`Tests/live-foundation/main.swift`, `Tests/webos/live_multi_source.test.js`, `Tests/webos/live_source_composer.test.js`,
+`Tests/webos/language_ceiling.test.js`, `flutter_app/test/live_source_composer_test.dart`,
+`flutter_app/test/live_multi_source_test.dart`, `flutter_app/lib/core/live_multi_source.dart`, plus the three ledger files -
+and **zero deletions** in those three ledgers (`61/0`, `46/0`, `195/0`). **(c)** `credentialSourceExcluded` appears on each port
+as exactly one constant plus exactly one emission at the `streamSecretRef` branch (`Sources/Core/LiveSourceComposer.swift:63`
+and `:344`, `flutter_app/lib/core/live_source_composer.dart:67` and `:398`,
+`webos_app/app/js/live_source_composer.js:82` and `:339`, with the export alias at `:546`), and the only occurrence outside the
+three composers and their tests is a comment in `flutter_app/test/live_multi_source_test.dart:781`; no `.strings`, widget, view,
+settings row or banner references the code, and no UI enumerates composer codes on any port (§42.7). **(d)** the added lines
+introduce only the fixture's already-pinned reserved placeholders (`cdn.example`, `stream.example`), and zero added lines
+contain a private path. The refusal machinery is provably untouched: the seven diff lines that mention `secretRefusal` are all
+`+` lines and all of them are comments, new test assertions pinning that code's *absence*, or ledger prose - there is not one
+`-` line, and no `secretRefusal` issue construction was added, removed, or altered on any port. Likewise the two matches for
+`faDigits`/count-copy keywords are both `+` lines of *this ledger's prose* with zero `-` lines - no Persian string and no
+disclosure-seam expression changed.
+
+**Where my own writing above was wrong, recorded rather than quietly corrected.** §42.9 point 3 and §42.10 both say "twelve
+modified paths". The true count is fifteen, and §42.10's own enumeration - three composers, the fixture, its README, "the four
+test files carrying the pins", `live_multi_source.dart`, `language_ceiling.test.js`, three ledgers - sums to fourteen even before
+the count claim, because it folds `flutter_app/test/live_multi_source_test.dart` (which gained a new F-b test) into "the four
+pins" without listing it. The untracked-additions claim was right, the scope claim was right, and nothing outside the intended
+files was touched; the arithmetic label was simply wrong, and a reviewer who counted paths from §42.10 would have found a
+mismatch for a benign reason. This is the same failure class as §42.9's "sixteen citations" (actual: seventeen), restated here
+so the pattern is visible: prose that summarizes a count drifts when the set grows while the sentence does not.
+
+What is still owed, and it is a push decision, not a code decision: §42.12's citation repair
+(`flutter_app/test/live_multi_source_test.dart:622`, `_rowFor` `357-359` → `359-361`) plus this settle section exist only in local
+commits (`24c2022` and the one holding this paragraph). A second push restarts all three workflows for a docs-only head, so it
+must be released only when nothing else is in flight for that branch - the leader's call and go-ahead, per the brief's
+"wait for my go-ahead instead of pushing twice". Independent unblocked work that does not need this push: the A-slice Swift
+live-wiring and the C-slice B4 name-fold, both explicitly out of scope here. Verdict unchanged:
+**DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
+

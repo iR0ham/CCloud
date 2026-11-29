@@ -3339,3 +3339,45 @@ behavior, sentence, digit or setting changed - observability only, and the recor
   `a3d5af3` was already terminal (`46261043056`/`46261042565`/`46261042533`, all completed/success), then exactly one
   fast-forward push `a3d5af3..5573ec4` with the ref inline from `$(git rev-parse HEAD)`, and `git ls-remote` after it agrees.
   Verdict unchanged: **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
+
+## 2026-11-29 (full-stack engineer, task #75 addendum) - both hosted settle slots are filled from the API, and my own path count in §42.10 turns out to have been wrong
+
+- Append-only addendum; nothing above is retracted or rewritten. The two records §42.11 reserved are now written from the API,
+  each read only after all three workflows at that `head_sha` reported terminal, with the literals taken from
+  `gh api --allow-escape-sequences …/actions/jobs/<id>/logs` through an ANSI strip.
+- **Head `a3d5af3143e29b147d99b292f044aa6a9a673ee3`** (§41.10's reservation): `46261042533` CI, `46261042565` Quality,
+  `46261043056` Build all platforms, all `completed`/`success`. `No issues found! (ran in 14.7s)`,
+  `🎉 281 tests passed, 1 skipped.`, node `# tests 231 / # suites 0 / # pass 231 / # fail 0 / # cancelled 0 / # skipped 0`,
+  `typecheck OK (53 files)`, and from job `141340554122`: `assertions: 798` → `==> live foundation assertions: 798 (floor 798)`.
+  That head sat exactly on the floor, which is worth saying out loud: the floor was a line, not a margin.
+- **Head `5573ec41ef7fdedfe83a8cd6a452bec39f9bb9e1`** (this slice): `46267543886` CI, `46267543895` Quality, `46267543972` Build
+  all platforms, all `completed`/`success`; every CI and Quality job green, `Live API verification` still `skipped` for the
+  standing no-credentials-on-public-runner reason. Literals: `No issues found! (ran in 13.6s)`,
+  `🎉 284 tests passed, 1 skipped.`, node `# tests 233 / # suites 0 / # pass 233 / # fail 0 / # cancelled 0 / # skipped 0`,
+  `==> live foundation assertions: 833 (floor 798)`, `typecheck OK (53 files)`. Build is eight green jobs
+  (`141360815319`, `141360815500`, `141360815540`, `141360815559`, `141360815657`, `141362513810`, `141362513880`,
+  `141362513896`), and on the macOS job steps 11 (Developer ID sign + notarize), 13 (temporary keychain removal), 15 (hosted UI
+  smoke) and 16 (UI evidence upload) are all `skipped` — this round claims no signature and no rendered pixel.
+- **Prediction scorecard.** Flutter `284` and webOS `233` came in exactly as §42.10 predicted, which is the second independent
+  confirmation of the `static sites − loop sites + (loop sites × cases)` model for this repository. The Swift total was
+  deliberately labelled unknown-until-hosted and printed **833**, i.e. `+35`: read from the tree, the shared-fixture loop at
+  `Tests/live-foundation/main.swift:2360-2509` holds 27 `check(` sites whose per-case firing depends on each case's shape, and
+  the block added this slice contributes exactly 3 sites at `:2511-2540`. Every one of the 35 is additive and
+  `Tests/live-foundation/run.sh:78` still reads `MIN_ASSERTIONS=798` — the number moved because the runner counted more checks,
+  never because a floor was computed from a diff.
+- **Honest correction to my own prediction, recorded rather than edited away:** §42.9 point 3 and §42.10 both say "twelve
+  modified paths". `git diff --numstat a3d5af3..HEAD` says **fifteen**, and §42.10's own enumeration sums to fourteen because it
+  folded `flutter_app/test/live_multi_source_test.dart` into "the four pins" without naming it. Untracked additions were zero as
+  predicted and no unintended file was touched, so the scope claim stands; the count sentence did not. Same failure class as the
+  "sixteen citations" slip in §42.9 (actual seventeen): a prose summary of a set drifts when the set grows and the sentence does
+  not. Full section: §42.13.
+- **Ledger integrity re-proved after the settle write:** `git diff --numstat a3d5af3..HEAD` reports `61/0` for this file,
+  `46/0` for `docs/reports/OVERNIGHT_EXECUTION_STATE.md`, `195/0` for `docs/reports/PENDING_WORK_COMPLETION_PLAN.md` — zero
+  deletions in all three, and the settle content is appended as a new dated section rather than folded into the committed text.
+- **Still blocked on a leader decision, not on code:** the local commits holding §42.12's citation repair
+  (`live_multi_source_test.dart:622`, `_rowFor` `357-359` → `359-361`) and this addendum are not pushed. A second push restarts
+  all three workflows for a docs-only head, so it needs an explicit go-ahead and a quiet branch — "wait for my go-ahead instead
+  of pushing twice". NOT VERIFIED, unchanged and not narrowed: no local test, analyze, build, package, sign, install or launch
+  was run; no device, emulator, screenshot or the owner's app was touched; webOS on real TV hardware and Android TV on a box
+  stay unproven; the composer path is proven only by the hosted run. Verdict unchanged:
+  **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**

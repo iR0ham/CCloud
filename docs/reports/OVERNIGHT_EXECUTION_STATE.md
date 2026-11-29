@@ -1592,3 +1592,28 @@ Plan §40 carries the argument; this is the checkpoint. Head at assignment `5ff6
   local, unpushed commit holding the last citation repair - `flutter_app/test/live_multi_source_test.dart:622`, `_rowFor`
   `357-359` → `359-361` - because a second push would cancel the in-flight round. §42.12 carries the corrected line ranges of
   every new site and that hold. Nothing in this paragraph is a runtime result.
+
+- **Settle note for the same round (task #75, appended 2026-11-29).** Both owed records are now written from the API, each read
+  only after all three workflows at that `head_sha` were terminal — §42.13 of `docs/reports/PENDING_WORK_COMPLETION_PLAN.md`
+  carries the detail. Head `a3d5af3143e29b147d99b292f044aa6a9a673ee3`: `46261042533` CI, `46261042565` Quality,
+  `46261043056` Build all platforms all `completed`/`success`, with `No issues found! (ran in 14.7s)`,
+  `🎉 281 tests passed, 1 skipped.`, node `231/0/231/0/0/0`, `typecheck OK (53 files)` and
+  `==> live foundation assertions: 798 (floor 798)` — that head sat exactly on the floor. Head `5573ec41ef7fdedfe83a8cd6a452bec39f9bb9e1`
+  (this slice's pushed head): `46267543886` CI, `46267543895` Quality, `46267543972` Build all platforms all
+  `completed`/`success`, eight green Build jobs, macOS steps 11/13/15/16 `skipped`, and literals `No issues found! (ran in
+  13.6s)`, `🎉 284 tests passed, 1 skipped.`, node `# tests 233 / # suites 0 / # pass 233 / # fail 0 / # cancelled 0 /
+  # skipped 0`, `==> live foundation assertions: 833 (floor 798)`, `typecheck OK (53 files)`. The Flutter and webOS figures
+  matched the labelled predictions in §42.10 exactly; the Swift total was left uncomputed on purpose and printed 833
+  (+35, all additive, with `MIN_ASSERTIONS=798` unchanged at `Tests/live-foundation/run.sh:78`).
+- **One correction of my own bookkeeping:** §42.10 predicted "twelve modified paths"; the committed diff is **fifteen** (and its
+  own enumeration sums to fourteen, because `flutter_app/test/live_multi_source_test.dart` was folded into "the four pins"
+  without being named). Untracked additions were zero and no unintended file was touched, so the acceptance scope still holds —
+  the count sentence was wrong, and it is recorded as wrong rather than smoothed.
+- **State of the working tree after this slice:** `5573ec4` is pushed and hosted-green; the local commits holding the last
+  citation repair plus these settle addenda are deliberately **unpushed**, because a second push restarts all three workflows
+  for a docs-only head. Releasing them needs the leader's go-ahead and a quiet branch. Everything else owed to the owner is
+  unchanged: A-slice Swift live-wiring, C-slice B4 name-fold, the `AppPalette` three-way (§40.4), ring-vs-fill (§40.3), the
+  Slice 2 contrast guard, D3, and every release gate. NOT VERIFIED, unchanged: no local test, analyze, build, package, sign,
+  install or launch was run; no device, emulator, screenshot or the owner's installed app was touched; no credential, host or
+  source address is disclosed by this slice's code, tests or ledger.
+  Verdict unchanged: **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
