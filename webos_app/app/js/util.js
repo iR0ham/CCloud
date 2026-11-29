@@ -55,8 +55,17 @@ window.CC = window.CC || {};
       // gives exactly what it sent, and false for every other outcome - including a value it cannot serialise.
       // A false is non-destructive by construction: nothing here deletes the key that was already stored, and
       // nothing here evicts another key to make room.
+      //
+      // "Cannot serialise" has two shapes, and only one of them throws. `JSON.stringify` raises for a cyclic
+      // value, but for a value with no JSON form at all - `undefined`, a bare function, a symbol - it *returns*
+      // `undefined`. Passing that on would break the promise above: `setItem` coerces its argument to a string,
+      // so the call stores the four characters "undefined" over whatever document was there, and the read-back
+      // then correctly reports false. The seam would both deny the write and destroy the data. So a non-string
+      // result is refused here, before any write is attempted, which is the only way this function can be
+      // non-destructive for that input.
       var text;
       try { text = JSON.stringify(value); } catch (e) { return false; }
+      if (typeof text !== 'string') return false;
       try { localStorage.setItem(PREFIX + key, text); } catch (e) { return false; }
       try { return localStorage.getItem(PREFIX + key) === text; } catch (e) { return false; }
     },

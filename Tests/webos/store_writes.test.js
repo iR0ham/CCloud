@@ -16,6 +16,12 @@
  *   4. the fault is *disclosed* through one accessor that describes only the most recent attempt, so a screen
  *      can say so without guessing.
  *
+ * Task #62 adds two cases to section 1 (finding F-2 of the review of `c798b59..74d5e17`): a value that
+ * `JSON.stringify` answers with `undefined` instead of throwing — `undefined` itself, a bare function — fell
+ * through to `setItem`, whose WebIDL coercion stored the four characters "undefined" over the document that was
+ * there, so the seam reported a failed write and destroyed the user's data in one call. `util.js` now refuses a
+ * non-string serialisation *before* any write, and those cases pin that a refusal moves no byte.
+ *
  * Falsifiability, observed rather than claimed. Each mutation below was applied to a scratch copy of these two
  * modules, the suite run against it, and the source restored; the per-mutation failure lists are recorded in
  * `EXECUTION_LOG.md` for this slice:
@@ -164,6 +170,13 @@ function series(id) {
   return { id: id, title: 'سریال ' + id, isSeries: true };
 }
 
+// Every byte on the fake device, in one string. Used by the refusal cases: a write the seam reports as false may
+// not change any of it — not the targeted key, not another key, not by creating one.
+function rawStorage(CC) {
+  const keys = Object.keys(CC.__storage.data).sort();
+  return keys.map(function (key) { return key + ' ' + String(CC.__storage.data[key]); }).join('\n');
+}
+
 // ---------------------------------------------------------------------------
 // 1. the seam answers the truth
 // ---------------------------------------------------------------------------
@@ -201,6 +214,42 @@ test('a value that cannot be serialised is reported instead of throwing', functi
     assert.equal(CC.store.set('probe', cyclic), false,
       'a document this build cannot describe must fail as a verdict, not as an exception escaping the seam');
   });
+});
+
+// Task #62 (finding F-2). `JSON.stringify` answers *throw* for a cyclic value, which the seam above already
+// handles, and *undefined* for a value that has no JSON form at all — `undefined`, a bare function, a symbol.
+// Those used to fall through to `setItem`, where the WebIDL coercion turned them into the four-character string
+// "undefined": the seam reported false (its read-back compared `"undefined"` with `undefined`) and, in the same
+// breath, replaced the document the user had. So the promise in `util.js` that "a false is non-destructive by
+// construction" was false for exactly this input, and no case reached it, because every caller hands the seam an
+// object, an array or a string. These two cases are the reason the guard refuses a non-string *before* any write.
+test('a value that serialises to nothing is refused before it can overwrite the stored document', function () {
+  const CC = boot();
+  assert.equal(CC.store.set('probe', { appearance: 'dark', fontScale: 1 }), true, 'setup: a real document is stored');
+  assert.equal(CC.store.set('other', [movie(5)]), true, 'setup: so is a second key, which must not be touched');
+  const before = rawStorage(CC);
+  const previous = CC.__storage.data['ccloud.probe'];
+
+  assert.equal(CC.store.set('probe', undefined), false,
+    'a value with no JSON form is not a recorded write, whatever the device did with it');
+  assert.equal(CC.__storage.data['ccloud.probe'], previous,
+    'and refusing it must leave the previous raw bytes: "undefined" is not a document');
+  assert.deepEqual(CC.store.get('probe', null), { appearance: 'dark', fontScale: 1 },
+    'the stored document must still read back as the value it was');
+  assert.equal(rawStorage(CC), before,
+    'no key is created, evicted or rewritten by a value the seam refuses to serialise');
+});
+
+test('a bare function is refused the same way, not stored as text', function () {
+  const CC = boot();
+  assert.equal(CC.store.set('probe', { appearance: 'dark' }), true, 'setup: a real document is stored');
+  const before = rawStorage(CC);
+  const previous = CC.__storage.data['ccloud.probe'];
+
+  assert.equal(CC.store.set('probe', function () { return 1; }), false,
+    'a function has no JSON form either, so the seam owes a verdict and no write');
+  assert.equal(CC.__storage.data['ccloud.probe'], previous, 'the previous document stays byte-for-byte');
+  assert.equal(rawStorage(CC), before, 'and nothing else on the device moved');
 });
 
 // ---------------------------------------------------------------------------
