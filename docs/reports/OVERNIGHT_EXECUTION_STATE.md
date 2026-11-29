@@ -12,9 +12,13 @@ dated evidence below is a ledger and must not be restated as history that did no
   the time and is superseded here. As of this refresh, `git ls-remote origin ci/github-first-foundation` returned
   `586aa23d7e73991e77b56556b8b4fbf6d5f2ded6`; then `f034bc268a295bdb6f8790bd2ac87099d43cf70c` was pushed and its
   three runs (`46223267542` Quality / `46223267634` CI / `46223267574` Build all platforms) all completed success,
-  which is §31's toggle slice closed on hosted. As of this refresh the remote is still `f034bc2`, and this session's
-  new head is the three slices #60/#61/#55-should-fixes plus the ledger docs commit carrying this section — so on
-  resume, re-run `git ls-remote` rather than trusting any head written here.
+  which is §31's toggle slice closed on hosted. This session then pushed `14ffb1e` + `0d938b0` + `9602901` +
+  `74d5e17` in one go and all three runs at `74d5e1770ed7cf9851e6b7097c724d20ff21af9f` (`46226712704` Quality /
+  `46226712740` CI / `46226712695` Build all platforms) completed success, with webOS `203`, Swift `798`,
+  `typecheck OK (53 files)` and Flutter unchanged — every predicted count matched. A further ledger commit recording
+  that hosted closure is pending in `/private/tmp/ccloud-pm-webos-writes` and is deliberately not pushed until the
+  scoped review lands, so one hosted round covers both; so on resume, re-run `git ls-remote` rather than trusting
+  any head written here.
 - Commit order on the branch, continuing the previous list at `3001cfa`: `1c1c7c1` (B2-J ledger) →
   `985dea1`…`df8aa20` (**B3-D/B3-S/B3-J**: logical channel resolution on all three ports, the
   Swift argument-order fix `3767d3b`, the two hosted-caught suite corrections `522b49b`, the Swift
@@ -34,10 +38,10 @@ dated evidence below is a ledger and must not be restated as history that did no
   shared 512 KiB catalog ceiling on all three ports, `MIN_ASSERTIONS` 765→796, hosted-green at `a0c27ae` with the
   floor confirmed by the hosted macOS job) → `586aa23` (S3 hosted evidence closed) → `8a4e289` + `f034bc2`
   (**overnight task #55 / plan §31**: `ccloud.liveMultiSource` default ON, the non-destructive disable pinned by
-  three new Flutter cases; hosted-green at `f034bc2`) → the three slices and the ledger docs commit of this refresh
+  three new Flutter cases; hosted-green at `f034bc2`) → `14ffb1e` + `0d938b0` + `9602901` + `74d5e17`
   (**overnight tasks #60 and #61 plus plan §34**: webOS writes proven by read-back with `node --test Tests/webos/`
   184→203, the Swift catalog encoder canonicalised with `MIN_ASSERTIONS` 796→798, and the two review should-fixes
-  from the local review of `8a4e289` closed).
+  from the local review of `8a4e289` closed) — hosted-green at `74d5e17`, the floor confirmed by the hosted job.
 - `main`: `6dfd925095b0090b623443f396388fd4d552db63` — untouched, never developed on.
 - Worktree: leader-authored slices keep running in isolated git worktrees because member agents share the primary
   checkout at `/Users/roham/Documents/CCloudMac`. `#55` used `/private/tmp/ccloud-pm-toggle`
@@ -269,6 +273,21 @@ and three assertions inside existing cases. The single hosted skip is
 `platform_identity_test.dart: this macOS host produces the macOS label through the real path`, which is skipped on
 the `ubuntu-latest` runner and therefore does run locally on this Mac - that is the whole difference between hosted
 `273 passed, 1 skipped` and local `+274 All tests passed`. Both describe a 274-case suite.
+
+### At `74d5e17` (overnight tasks #60, #61 and §34: the webOS write proof, the canonical encoder, the closed should-fixes)
+
+| Workflow | Run | Result |
+| --- | --- | --- |
+| Quality | `46226712704` | **success** |
+| CI | `46226712740` | **success** — `macOS arm64 typecheck` `141233301113` prints `typecheck OK (53 files)` and `==> live foundation assertions: 798 (floor 798)`; `webOS static JS/JSON/service validation` `141233301163` prints `# tests 203 / # pass 203 / # fail 0`; `Flutter analyze and tests` `141233300964` prints `No issues found! (ran in 14.7s)` and `🎉 273 tests passed, 1 skipped.`; `Live API verification` `141233302180` completed/**skipped** (intended off pull-request events) |
+| Build all platforms | `46226712695` | **success** — `webos / webOS IPK` `141233301111`, `android / Android/TV universal APK + AAB` `141233301198`, `macos / macOS arm64 build` `141233301236`, `windows / Dart analyze` `141233301238`, `windows / Windows release build` `141233301274`, and the three Windows proofs `141234445214` install + smoke, `141234445267` compatibility package (Skia), `141234445331` runtime smoke |
+
+**Every predicted hosted number matched exactly.** The baselines recorded at `f034bc2` moved precisely as
+§32/§33 forecast: webOS `184 → 203` (the nineteen write-proof cases), Swift assertions `796 → 798` (the two new
+value- and length-equality checks), Flutter unchanged in count. That closes the provenance caveat written into
+`Tests/live-foundation/run.sh`'s `MIN_ASSERTIONS` comment: the floor figure is no longer a local-only measurement,
+the hosted macOS job at this head printed 798 itself. It does **not** convert any device claim - the Windows
+installer proof is a hosted install of the desktop bundle, not a TV, and no webOS launcher or Android hardware ran.
 
 ### Earlier heads, for continuity
 
@@ -966,4 +985,33 @@ uncapped synchronous decode and the read-only `channelsLoader == null` path rema
 `player.js`'s per-tick `CC.history.record` now rolls progress back silently on a device that starts refusing
 mid-session - by design, because no claim is made to the viewer - and that behaviour is untested on hardware.
 Runtime on Android, TV, Windows, webOS or Mac is NOT VERIFIED. Verdict unchanged:
+**DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
+
+## 2026-11-29 (project manager) — addendum to the `#60` / `#61` / `§34` refresh: all three hosted runs settled green, and every predicted count matched
+
+**What this closes.** The previous section's "Current task" was: push, then confirm webOS `203`, Swift `798`,
+`typecheck OK (53 files)` and unchanged Flutter counts. All four happened. Runs at `74d5e17`: Quality
+`46226712704`, CI `46226712740`, Build all platforms `46226712695`, all completed **success**, with the job-level
+numbers in the `74d5e17` hosted ledger above.
+
+**Consequences for the record.** (1) The `MIN_ASSERTIONS` 798 floor is now hosted-confirmed, so §33's provenance
+caveat ("a local measurement, closed by the hosted macOS job") is satisfied rather than still open; the comment in
+`Tests/live-foundation/run.sh` is left as written because it correctly describes how the number was chosen.
+(2) §32's nineteen webOS cases run on the hosted runner too, so the webOS write-proof contract is hosted-green, not
+merely locally green. (3) §33's closure probe is *indication*, and remains labelled that way: the hosted job runs
+one compile, so it confirms the floor and cannot measure the per-build distribution - which is why the fix is
+structural (canonical ordering) rather than a bet on a favourable seed. (4) The Windows installer install + smoke
+proof (`141234445214`) survived this range, which is one of the standing requirements for refactors.
+
+**What is still NOT verified after these greens.** Real webOS quota behaviour, the write-fault toast rendering on
+a 1280×720 focus row, `player.js` mid-session refusal behaviour, Android/TV runtime, the longer Persian settings
+subtitle on a device, and every release gate (signing, notarization, distribution). Green CI is execution evidence,
+not device acceptance, and not release readiness.
+
+**Next action, in order.** (1) Consume the scoped independent review of `c798b59..74d5e17` now running, and land
+whatever it establishes as blocking or should-fix in the same worktree (`/private/tmp/ccloud-pm-webos-writes`,
+branch `pm/webos-write-guards`) rather than starting new surfaces over an unreviewed contract. (2) Then #57:
+cross-port wiring - the §34.4 pane-test seeding, the playlist-manager UI path, the URL budget, §18.5's
+built-in-row fold asymmetry, and the uncapped synchronous decode. (3) Keep the ledger commit and any review fixes
+in one push so a single hosted round covers both, given `cancel-in-progress: true`. Verdict unchanged:
 **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**

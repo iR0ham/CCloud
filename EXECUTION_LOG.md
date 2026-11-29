@@ -2633,3 +2633,26 @@ here, in the same push, so the tree does not carry a claim the record has alread
 `flutter test` → `+274 All tests passed`; `flutter analyze` → `No issues found!`; `node --check` clean on the
 seven touched JS files. All of it local under the session's suspension of the local-run ban, so every line is
 "Tested locally only" until the hosted trio at the pushed head reports otherwise.
+
+## 2026-11-29 (project manager) — hosted closure of tasks #60, #61 and §34 at `74d5e17`: every predicted count matched
+
+`gh run list` / per-job logs, not inference. Remote head `74d5e1770ed7cf9851e6b7097c724d20ff21af9f`.
+
+- Quality `46226712704` **success**. CI `46226712740` **success**: `macOS arm64 typecheck` `141233301113`
+  → `typecheck OK (53 files)` and `==> live foundation assertions: 798 (floor 798)`; `webOS static JS/JSON/service
+  validation` `141233301163` → `# tests 203 / # pass 203 / # fail 0`; `Flutter analyze and tests` `141233300964` →
+  `No issues found! (ran in 14.7s)` and `🎉 273 tests passed, 1 skipped.`; `Live API verification` `141233302180`
+  completed/skipped, which is the intended behaviour off pull-request events. Build all platforms `46226712695`
+  **success**: `webos / webOS IPK` `141233301111`, `android / Android/TV universal APK + AAB` `141233301198`,
+  `macos / macOS arm64 build` `141233301236`, `windows / Dart analyze` `141233301238`, `windows / Windows release
+  build` `141233301274`, `windows / Windows installer install + smoke test` `141234445214`, `windows / Windows
+  compatibility package (Skia)` `141234445267`, `windows / Windows runtime smoke test` `141234445331`.
+- What that evidence does and does not establish. It closes the provenance caveat on the 798 floor (the hosted job
+  printed the number itself, so §25's rule is satisfied rather than pending) and confirms the nineteen webOS
+  write-proof cases on the runner. It does not measure the per-build encoder distribution - a hosted job compiles
+  once - so §33's 50/50 probe stays strong indication rather than proof, and the fix remains justified
+  structurally: canonical key order removes the failure mode instead of hoping for a benign seed. It also does not
+  run on a TV, so §32.7's quota, toast-rendering and `player.js` items remain NOT VERIFIED.
+- Preserved through the range: the Windows installer install + smoke proof still runs (`141234445214` success),
+  no `.github/` file changed in `f034bc2..74d5e17`, `Tests/fixtures/` is untouched, version `2.0.0` / build `22`
+  unchanged, no tag, no release, nothing installed on the owner's running app.
