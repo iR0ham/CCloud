@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'channel_identity.dart';
@@ -26,8 +28,10 @@ class LiveCatalogStoreOutcome {
   bool get isUsable => state != null;
 }
 
-/// File-backed persistence for the schema-v1 live catalog on Android, iOS, Windows, macOS-in-Flutter and
-/// Linux — the Dart half of task B4-2.
+/// `SharedPreferences`-backed persistence for the schema-v1 live catalog on this port's real targets —
+/// Android (phone, tablet and TV) and Windows, the two platforms the Flutter app ships to — the Dart half of
+/// task B4-2. iOS and Linux are not product targets and were never claimed truthfully here; macOS stays on
+/// the Swift seam (`Sources/Core/LiveCatalogStore.swift`).
 ///
 /// `LiveCatalogMigration` (`live_contracts.dart:412`) has owned the document rules since task B1-D with no
 /// production caller and no storage key, so nothing on this port could persist a catalog. This class is that
@@ -81,6 +85,24 @@ class LiveCatalogStore {
   /// missing, so a support log can tell "wiped" apart from "wiped as far as this platform would say".
   static const String unverifiedClearMessage = 'live catalog cleared without a storage read-back';
 
+  /// The one ceiling the persisted document has, on this port and every other one: **UTF-8 bytes of the
+  /// encoded document**, never characters — `text.length` counts UTF-16 code units and Persian text costs
+  /// about 1.5 bytes per character, so a character-based gate would admit documents up to 50% over the
+  /// stated limit. The value is a data-policy choice bounded by measurement (`Tests/fixtures/live-composer/
+  /// store_limits.json` is the single source of truth; the mirrored literals follow the
+  /// `playlist_parser.dart:32-36` convention), roughly ten times the real 62-channel Iran catalogue
+  /// (~54 KiB). Read and write ceilings are this one constant on purpose: a read ceiling below the write
+  /// ceiling would let this build write a document it can never read again, which is the data loss this
+  /// seam exists to prevent. Raising it later is the fixture value plus these three literals, in one commit.
+  static const int liveCatalogMaxDocumentBytes = 512 * 1024;
+
+  /// The fixed diagnostic both size gates emit. It carries no number, no key and no document text, because
+  /// a catalog holds the user's playlist addresses and the [LiveCatalogStoreOutcome.message] contract above
+  /// keeps them out of logs and artefacts. The Flutter view maps this constant — by constant comparison,
+  /// never by parsing — to a fixed Persian sentence at the read that surfaced it, the same
+  /// constant-substitution pattern the pane's other disclosures follow.
+  static const String oversizedDocumentMessage = 'live catalog document exceeds the storage size limit';
+
   final SharedPreferences _prefs;
 
   /// True when *something* is stored under the key, without decoding it. Lets a screen tell "this device has
@@ -105,6 +127,17 @@ class LiveCatalogStore {
       return const LiveCatalogStoreOutcome(
         LiveCatalogStoreStatus.corrupt,
         message: 'live catalog document is not JSON text',
+      );
+    }
+    // S3 read gate, before decode: a document over the shared ceiling is reported, never decoded and never
+    // cleared. `corrupt` is the verdict that already means "storage holds bytes this build will not read",
+    // so no sixth state is added, and rule 2 does the rest — the bytes stay for the build that can read them.
+    // The gate sits before `migrate` because decoding an oversized document spends exactly the effort the
+    // ceiling exists to avoid.
+    if (utf8.encode(raw).length > liveCatalogMaxDocumentBytes) {
+      return LiveCatalogStoreOutcome(
+        LiveCatalogStoreStatus.corrupt,
+        message: oversizedDocumentMessage,
       );
     }
     try {
@@ -151,6 +184,17 @@ class LiveCatalogStore {
         message: error.message,
       );
     }
+    // S3 write gate, before any write: a document over the shared ceiling is refused, and refusing here is
+    // non-destructive by construction — this return happens before `setString`, so a previously stored
+    // document is exactly where it was and the caller keeps its own state. The unit is UTF-8 bytes, never
+    // characters (see [liveCatalogMaxDocumentBytes]), and the ceiling is the same number the read gate
+    // answers to, so nothing this build writes can be unreadable to it.
+    if (utf8.encode(text).length > liveCatalogMaxDocumentBytes) {
+      return LiveCatalogStoreOutcome(
+        LiveCatalogStoreStatus.refused,
+        message: oversizedDocumentMessage,
+      );
+    }
     bool wrote = false;
     try {
       wrote = await _prefs.setString(storageKey, text);
@@ -158,16 +202,29 @@ class LiveCatalogStore {
       wrote = false;
     }
     final bool resynced = await _resync();
-    // A platform that cannot re-read leaves the boolean as the only evidence, which is stated rather than
-    // hidden: `true` from the plugin means "written, or this platform does not report success or failure".
-    final bool landed = resynced ? _prefs.get(storageKey) == text : true;
+    // D1, decided 2026-11-29 (rationale in the decision record): when the listing itself fails, the plugin
+    // boolean is the only evidence this call has, so the honest verdict is `saved` carrying
+    // [unverifiedSaveMessage] — the pair "written, unverified" plus a visible disclosure. Reporting
+    // `refused` here would be an equally false claim, because Android documents `commit()` returning
+    // `false` after a write that landed, so nothing true distinguishes the two; and the old spelling of
+    // this branch, `landed = resynced ? … : true`, asserted a comparison that never ran. Spelling the
+    // unverified path out is the same behavior with the pretend-proof removed.
+    if (!resynced) {
+      return wrote
+          ? LiveCatalogStoreOutcome(
+            LiveCatalogStoreStatus.saved,
+            state: state,
+            message: unverifiedSaveMessage,
+          )
+          : _writeRefused();
+    }
+    final bool landed = _prefs.get(storageKey) == text;
     if (!wrote || !landed) {
       return _writeRefused();
     }
     return LiveCatalogStoreOutcome(
       LiveCatalogStoreStatus.saved,
       state: state,
-      message: resynced ? null : unverifiedSaveMessage,
     );
   }
 

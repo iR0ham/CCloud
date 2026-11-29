@@ -143,6 +143,52 @@ LiveCatalogState _meaningfulStoredState() => LiveCatalogMigration.migrate(
   jsonEncode(_case('user-only-row')['document']),
 );
 
+/// The stored text of a document exactly one byte over the S3 ceiling, so a wrapper test can plant the shape a
+/// build with a higher ceiling (or a hand-copied document) leaves behind without duplicating the store suite's
+/// padded-catalog helper. Same exactness rule as `test/live_catalog_store_test.dart:_catalogPaddedTo`: ASCII
+/// filler in `displayName` only, `normalizedName` keeping the base name's fold, and the encoded byte length
+/// asserted before anything is planted.
+String _oversizedStoredText() {
+  final LiveCatalogState base = _meaningfulStoredState();
+  final ChannelMember member = base.members.single;
+  final LiveCatalogState stripped = LiveCatalogState(
+    playlists: base.playlists,
+    members: <ChannelMember>[member],
+  );
+  final int deficit = LiveCatalogStore.liveCatalogMaxDocumentBytes + 1 -
+      utf8.encode(LiveCatalogMigration.encode(stripped)).length;
+  final LiveCatalogState padded = LiveCatalogState(
+    playlists: stripped.playlists,
+    members: <ChannelMember>[
+      // Every field carried verbatim: a dropped optional field (`logoUrl`, `group`, `languages`, `tvgId`)
+      // silently changes the byte arithmetic, and the exactness assert below is what catches it — it fired on
+      // exactly that mistake (5 bytes of fixture fields lost) before this test ever ran green.
+      ChannelMember(
+        memberId: member.memberId,
+        playlistId: member.playlistId,
+        providerNamespace: member.providerNamespace,
+        providerChannelId: member.providerChannelId,
+        displayName: '${member.displayName}${'a' * deficit}',
+        normalizedName: member.normalizedName,
+        ordinal: member.ordinal,
+        logoUrl: member.logoUrl,
+        group: member.group,
+        countryCode: member.countryCode,
+        languages: member.languages,
+        tvgId: member.tvgId,
+      ),
+    ],
+  );
+  final String text = LiveCatalogMigration.encode(padded);
+  expect(
+    utf8.encode(text).length,
+    LiveCatalogStore.liveCatalogMaxDocumentBytes + 1,
+    reason:
+        'the planted document is exactly one byte over the ceiling, or the boundary under test is not the boundary',
+  );
+  return text;
+}
+
 Future<SharedPreferences> _open([Map<String, Object> initial = const <String, Object>{}]) async {
   // `setMockInitialValues` also clears the plugin's cached singleton, so each test gets its own storage world.
   SharedPreferences.setMockInitialValues(initial);
@@ -318,6 +364,42 @@ void main() {
       expect(_sameRows(view.rows, built), isTrue);
       expect(prefs.getString(LiveCatalogStore.storageKey), raw,
           reason: 'rule 2: a document this build cannot read is reported, not cleared');
+      expect(store.saves, 0);
+      expect(store.clears, 0);
+    });
+
+    test('a document over the ceiling discloses the size reason and stays where it is', () async {
+      // S3's read gate answers `corrupt` for a stored document over the ceiling before it ever decodes, so from
+      // the wrapper's seat this is the same fail-open shape as unreadable bytes — but the seam's fixed
+      // diagnostic names the reason, and the pane owes the user that reason rather than the generic unreadable
+      // line: "your stored list is bigger than this build can read" and "your stored list is damaged" are
+      // different sentences about different situations. The wrapper branch compares the seam's message
+      // constant-to-constant, so no size, fragment, address or codec text is ever substituted, and this test
+      // pins the *sentence itself*, byte for byte — the same discipline as the composer fixture's
+      // `issueMessages` — because a user-visible string that silently rewords itself is a support-log lie.
+      final String text = _oversizedStoredText();
+      final SharedPreferences prefs = await _open(<String, Object>{
+        LiveCatalogStore.storageKey: text,
+      });
+      final _RecordingStore store = _RecordingStore(prefs);
+      final List<LiveTvChannel> built = _builtRows();
+
+      final LiveMultiSourceView view = readLiveMultiSource(
+        countryCode: 'IR',
+        enabled: true,
+        built: built,
+        store: store,
+      );
+
+      expect(view.status, LiveCatalogStoreStatus.corrupt);
+      expect(view.stage, LiveMultiSourceStage.degraded,
+          reason: 'the user asked for more and got the old list — the one shape that must be explained');
+      expect(view.message,
+          'فهرست ذخیره‌شدهٔ شبکه‌ها بزرگ‌تر از حد مجاز است و خوانده نشد؛ فهرست پیش‌فرض نمایش داده می‌شود');
+      expect(view.disclosed, isTrue);
+      expect(_sameRows(view.rows, built), isTrue);
+      expect(prefs.getString(LiveCatalogStore.storageKey), text,
+          reason: 'rule 2 again: the oversized bytes are reported, not cleared');
       expect(store.saves, 0);
       expect(store.clears, 0);
     });

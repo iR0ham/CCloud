@@ -1,0 +1,35 @@
+{
+  "comment": [
+    "S3 contract: one shared ceiling for the persisted live-catalog document. One file, three consumers:",
+    "`flutter_app/test/live_catalog_store_test.dart`, `Tests/webos/live_catalog_store.test.js` and",
+    "`Tests/live-foundation/main.swift`. Each asserts that its port's production constant equals the number",
+    "in this file, so a literal that drifts on one port fails that port's hosted suite instead of diverging",
+    "silently from the other two.",
+    "",
+    "The value is a data-policy choice bounded by measurement, not a substrate derivation: the measured",
+    "62-channel Iran catalogue encodes to ~54 KiB, so this ceiling is ~10x real use, and the per-channel cost",
+    "at realistic multi-source shapes (688-893 B at one source, ~1.4 KiB at two, ~2.5 KiB at three) admits",
+    "roughly 690/357/210 channels. The unit is UTF-8 BYTES of the encoded document, never characters: Dart",
+    "and JavaScript `text.length` count UTF-16 code units and Persian text costs about 1.5 bytes per",
+    "character, so a character-based gate would admit documents up to 50% over the stated limit.",
+    "",
+    "Read ceiling and write ceiling are the SAME constant on purpose. A read ceiling below the write ceiling",
+    "would let a build write a document it can never read again, which is the data loss this contract exists",
+    "to prevent; a later evidence-backed raise moves the fixture value and the three port literals in one",
+    "commit, and both gates move together.",
+    "",
+    "Enforcement lives at the store seam and nowhere else: the write gate sits in `save()` after the codec",
+    "encode and before any write (existing `refused` verdict, non-destructive by construction), and the read",
+    "gate sits in `load()` after reading the raw text and before decode/migrate (existing `corrupt` verdict).",
+    "No sixth status is added, nothing is truncated, and an oversized stored document is never cleared - the",
+    "bytes stay for the build that can read them."
+  ],
+  "liveCatalogMaxDocumentBytes": 524288,
+  "constant": "liveCatalogMaxDocumentBytes",
+  "unit": "UTF-8 bytes of the encoded document",
+  "mirroredLiterals": [
+    "flutter_app/lib/core/live_catalog_store.dart",
+    "webos_app/app/js/live_catalog_store.js",
+    "Sources/Core/LiveCatalogStore.swift"
+  ]
+}

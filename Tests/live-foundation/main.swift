@@ -2545,6 +2545,131 @@ check(composerFM.fileExists(atPath: freshURL.path), "the only document that exis
 
 try? composerFM.removeItem(at: composerRoot)
 
+// MARK: - Task B4-3 S3: the shared document ceiling
+//
+// The three ports share one ceiling for the stored live-catalog document, frozen in
+// `Tests/fixtures/live-composer/store_limits.json` and mirrored by a named literal in each port's store seam.
+// The boundary checks below are the Swift half of the same four shapes the Dart suite pins in
+// `test/live_catalog_store_test.dart` and the webOS suite pins in `Tests/webos/live_catalog_store.test.js`:
+// exactly at the ceiling saves and reads back, one byte over is refused without touching the prior document, a
+// planted oversized document is corrupt without being cleared, and every port's constant equals the fixture's
+// number. The unit is UTF-8 bytes of the encoded document (`Data.count`), asserted on the encoded bytes before
+// anything is saved or planted, so the tests sit on the exact byte rather than an approximation.
+//
+// Falsifiability: raising the ceiling by one reddens the fixture-agreement check; deleting the write gate
+// reddens the one-byte-over check; moving the read gate after `migrate` reddens the planted-oversized check;
+// making the refused path destructive reddens the prior-document-intact check; and turning the read gate
+// into `>=` reddens the exactly-at-the-ceiling read-back. Each is run and its literal failure text recorded
+// before this block shipped, per plan §29.7.
+
+let ceilingRoot = URL(fileURLWithPath: NSTemporaryDirectory(), isDirectory: true)
+    .appendingPathComponent("ccloud-live-foundation-ceiling-\(ProcessInfo.processInfo.processIdentifier)", isDirectory: true)
+let ceilingFM = FileManager.default
+must("creating the ceiling scratch directory") { try ceilingFM.createDirectory(at: ceilingRoot, withIntermediateDirectories: true) }
+let ceilingURL = ceilingRoot.appendingPathComponent(LiveCatalogStore.fileName)
+let ceilingStore = LiveCatalogStore(fileURL: ceilingURL)
+
+let ceilingLimits = composerJSONObject("\(repoRoot)/Tests/fixtures/live-composer/store_limits.json")
+check(ceilingLimits["constant"] as? String == "liveCatalogMaxDocumentBytes",
+      "the ceiling fixture names the literal every port mirrors")
+check(ceilingLimits["unit"] as? String == "UTF-8 bytes of the encoded document",
+      "the ceiling unit is bytes of the encoded document, never characters")
+check(ceilingLimits["liveCatalogMaxDocumentBytes"] as? Int == LiveCatalogStore.liveCatalogMaxDocumentBytes,
+      "the Swift ceiling equals the shared fixture value, so a drift turns this harness red instead of writing documents the other ports cannot read")
+
+/// A member whose display name carries the ASCII filler while `normalizedName` keeps the base name's fold:
+/// padding the name itself would push every filler character into the fold a second time and double the cost.
+/// Every other field is carried verbatim from the base member, so a dropped optional field cannot silently
+/// move the byte arithmetic.
+func ceilingMember(filler: String) -> ChannelMember {
+    let base = identityMember("member:ceiling", name: "IRIB 1", country: "IR")
+    return ChannelMember(
+        memberId: base.memberId,
+        playlistId: base.playlistId,
+        providerNamespace: base.providerNamespace,
+        providerChannelId: base.providerChannelId,
+        displayName: base.displayName + filler,
+        normalizedName: base.normalizedName,
+        logoUrl: base.logoUrl,
+        group: base.group,
+        countryCode: base.countryCode,
+        languages: base.languages,
+        tvgId: base.tvgId,
+        ordinal: base.ordinal
+    )
+}
+
+/// A one-playlist, one-member state whose encoded document is exactly [target] UTF-8 bytes long, padded in
+/// `displayName` with ASCII filler. The encoded length is asserted here, before any caller saves or plants the
+/// result, so the boundary tests sit on the exact byte.
+func ceilingState(paddedTo target: Int) -> LiveCatalogState {
+    let base = identityState(
+        playlists: [identityPlaylist("playlist:a")],
+        members: [identityMember("member:ceiling", name: "IRIB 1", country: "IR")],
+        mapping: [:]
+    )
+    let baseData = (try? LiveCatalogMigration.encode(base)) ?? Data()
+    check(!baseData.isEmpty, "ceiling fixture: the base document encodes")
+    let deficit = target - baseData.count
+    check(deficit >= 0, "ceiling fixture: the base document fits under the requested target")
+    let padded = identityState(
+        playlists: base.playlists,
+        members: [ceilingMember(filler: String(repeating: "a", count: deficit))],
+        mapping: [:]
+    )
+    let paddedData = (try? LiveCatalogMigration.encode(padded)) ?? Data()
+    check(paddedData.count == target,
+          "ceiling fixture: the padded document is exactly the requested size, or the boundary under test is not the boundary")
+    return padded
+}
+
+// Exactly at the ceiling: saved, and readable by a fresh store over the same file.
+let ceilingAt = ceilingState(paddedTo: LiveCatalogStore.liveCatalogMaxDocumentBytes)
+let ceilingSaved = ceilingStore.save(ceilingAt)
+check(ceilingSaved.status == .saved, "a document exactly at the ceiling is saved")
+check(ceilingSaved.isUsable, "and a saved boundary document hands back the state it wrote")
+
+let ceilingReopened = LiveCatalogStore(fileURL: ceilingURL)
+let ceilingRead = ceilingReopened.load()
+check(ceilingRead.status == .ok, "the same build reads what it wrote, at the boundary itself")
+check(ceilingRead.state?.members.first?.memberId == "member:ceiling",
+      "and the boundary document is the one that loads")
+
+// One byte over: refused before any write, the prior document intact and loadable.
+let ceilingOver = ceilingState(paddedTo: LiveCatalogStore.liveCatalogMaxDocumentBytes + 1)
+let ceilingRefused = ceilingStore.save(ceilingOver)
+check(ceilingRefused.status == .refused, "one byte over the ceiling is refused")
+check(ceilingRefused.message == LiveCatalogStore.oversizedDocumentMessage,
+      "with the fixed diagnostic, carrying no document text")
+check(ceilingRefused.state == nil, "a refused save hands back nothing to believe in")
+check(ceilingRefused.isUsable == false, "and is not usable")
+let refusedPriorBytes = must("re-reading the stored bytes after the refusal") { try Data(contentsOf: ceilingURL) }
+check(refusedPriorBytes.count == LiveCatalogStore.liveCatalogMaxDocumentBytes,
+      "the refusal happened before any write: the file still holds the at-ceiling document")
+let ceilingAfterRefusal = ceilingStore.load()
+check(ceilingAfterRefusal.status == .ok, "refusing must never cost the user their catalog")
+check(ceilingAfterRefusal.state?.members.first?.memberId == "member:ceiling",
+      "and it is the prior document that loads")
+
+// Planted oversized: corrupt before decode, disclosed, bytes preserved, explicit save still replaces.
+let plantedOver = ceilingState(paddedTo: LiveCatalogStore.liveCatalogMaxDocumentBytes + 1)
+let plantedData = (try? LiveCatalogMigration.encode(plantedOver)) ?? Data()
+must("planting an oversized document") { try plantedData.write(to: ceilingURL, options: .atomic) }
+let plantedRead = ceilingStore.load()
+check(plantedRead.status == .corrupt, "a stored document over the ceiling is corrupt")
+check(plantedRead.message == LiveCatalogStore.oversizedDocumentMessage,
+      "and the diagnostic names the size, not the decode")
+check(plantedRead.state == nil, "an oversized document may not arrive as a readable catalog")
+check(plantedRead.isUsable == false, "so no caller can render it")
+let plantedBytesAfter = must("re-reading the oversized bytes") { try Data(contentsOf: ceilingURL) }
+check(plantedBytesAfter == plantedData, "the oversized bytes survive the read")
+check(ceilingStore.hasStoredDocument, "presence is still reported without decoding")
+let ceilingRecovered = ceilingStore.save(ceilingAt)
+check(ceilingRecovered.status == .saved, "an explicit save replaces what the build cannot read")
+check(ceilingStore.load().status == .ok, "and the store reads normally again")
+
+try? ceilingFM.removeItem(at: ceilingRoot)
+
 // MARK: - Result
 
 print("live foundation fixtures: \(fixtureDirectory)")

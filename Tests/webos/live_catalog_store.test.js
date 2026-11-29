@@ -116,11 +116,9 @@ function loadInto(scope, storage, moduleName) {
 }
 
 // Each test boots its own device: a fresh sealed scope over a fresh storage double, so no test can see
-// another one's persisted document.
-function boot(options) {
-  const settings = options || {};
-  const storage = fakeStorage(settings);
-  const scope = {};
+// another one's persisted document. `bootOnto` is the shared-storage variant the ceiling round-trip needs: a
+// *second* scope over the *same* storage double, which is what the next launch is — the same bytes, no cache.
+function bootOnto(scope, storage) {
   for (const name of MODULES) loadInto(scope, storage, name);
   assert.ok(scope.CC, 'the modules attached no CC namespace to window');
   assert.ok(scope.CC.liveCatalogStore, 'the persistence seam never attached itself');
@@ -133,6 +131,10 @@ function boot(options) {
     parser: scope.CC.playlistParser,
     rawKey: 'ccloud.' + scope.CC.liveCatalogStore.key
   };
+}
+
+function boot(options) {
+  return bootOnto({}, fakeStorage(options));
 }
 
 const NOW = '2026-11-25T00:00:00.000Z';
@@ -220,7 +222,7 @@ function putRaw(device, value) {
 
 // ---- 1. surface -----------------------------------------------------------------
 
-test('the persistence seam exposes one key, four verdicts, and no storage handle of its own', function () {
+test('the persistence seam exposes one key, four verdicts, the shared ceiling, and no storage handle of its own', function () {
   const device = boot();
   const store = device.store;
   assert.deepEqual(
@@ -230,6 +232,7 @@ test('the persistence seam exposes one key, four verdicts, and no storage handle
       'hasStored',
       'key',
       'load',
+      'maxDocumentBytes',
       'save',
       'statusAbsent',
       'statusCorrupt',
@@ -237,8 +240,10 @@ test('the persistence seam exposes one key, four verdicts, and no storage handle
       'statusRefused',
       'statusSaved'
     ].sort(),
-    'the surface is exactly the four verdicts and the three actions task B4-3 needs, no second storage API'
+    'the surface is exactly the four verdicts, the three actions, and the ceiling constant task B4-3 needs, no second storage API'
   );
+  assert.equal(typeof store.maxDocumentBytes, 'number',
+    'the ceiling is published so the suite can pin it against the shared fixture without reading the source');
   assert.equal(store.key, 'liveCatalog', 'the document lives beside settings, favorites and history');
   const statuses = [store.statusOk, store.statusAbsent, store.statusCorrupt, store.statusSaved, store.statusRefused];
   assert.equal(new Set(statuses).size, 5, 'a caller branches on the status, so two verdicts may not share a word');
@@ -471,6 +476,135 @@ test('clear reports whether storage really holds nothing', function () {
     true,
     'the document the user asked to forget is still there, which is the whole reason clear reports'
   );
+});
+
+// ---- 6.5 the shared document ceiling (task B4-3 S3) ---------------------------
+
+const STORE_LIMITS = path.join(ROOT, 'Tests', 'fixtures', 'live-composer', 'store_limits.json');
+
+// The smallest document the boundary arithmetic starts from: one playlist, one member. The same minimal
+// shape `test/live_catalog_store_test.dart:_catalogPaddedTo` pads, so all three ports sit on one boundary.
+function ceilingCatalog(device) {
+  const state = device.contracts.emptyState();
+  state.playlists = [playlistRow('playlist:a')];
+  state.members = [memberRow(device, 'member:ceiling', 'IRIB 1')];
+  return state;
+}
+
+function withDisplayName(state, displayName) {
+  // Every member field carried verbatim (`Object.assign` copies them all), with the filler in `displayName`
+  // only: `normalizedName` keeps the base name's fold, because a fold of the padded name would put every
+  // filler character into the document a second time and double the cost — the same exactness rule the Dart
+  // helper records.
+  state.members = [Object.assign({}, state.members[0], { displayName: displayName })];
+  return state;
+}
+
+function paddedCatalogText(device, target, filler) {
+  // One filler unit's byte cost is measured from the codec's own output rather than assumed: a JSON encoder
+  // may escape a character, and the boundary only means something if the arithmetic follows what was really
+  // written. The remainder is topped up with 'a', which costs exactly one byte and is never escaped.
+  const base = ceilingCatalog(device);
+  const baseName = base.members[0].displayName;
+  const baseLength = Buffer.byteLength(device.contracts.encodeState(base), 'utf8');
+  const unitLength = Buffer.byteLength(
+    device.contracts.encodeState(withDisplayName(ceilingCatalog(device), baseName + filler)),
+    'utf8'
+  ) - baseLength;
+  const units = Math.floor((target - baseLength) / unitLength);
+  const remainder = target - baseLength - units * unitLength;
+  const text = device.contracts.encodeState(
+    withDisplayName(base, baseName + filler.repeat(units) + 'a'.repeat(remainder))
+  );
+  assert.equal(
+    Buffer.byteLength(text, 'utf8'),
+    target,
+    'the padded document is exactly the requested size, or the boundary being tested is not the boundary'
+  );
+  return text;
+}
+
+test('the seam and the shared fixture agree on one ceiling number', function () {
+  const device = boot();
+  const limits = JSON.parse(fs.readFileSync(STORE_LIMITS, 'utf8'));
+  assert.equal(limits.constant, 'liveCatalogMaxDocumentBytes', 'the fixture names the literal every port mirrors');
+  assert.equal(
+    limits.unit,
+    'UTF-8 bytes of the encoded document',
+    'the unit this port\'s byte counter implements, never characters'
+  );
+  assert.equal(
+    device.store.maxDocumentBytes,
+    limits.liveCatalogMaxDocumentBytes,
+    'this port\'s constant is the fixture value, so a port that drifts turns this suite red instead of quietly writing documents the other ports cannot read'
+  );
+});
+
+test('a document exactly at the ceiling is saved and reads back ok on a fresh store', function () {
+  // The upper boundary must admit exactly what the write gate writes: one shared number for both directions,
+  // so nothing this build saves can be a document this build refuses to read.
+  const shared = fakeStorage();
+  const first = bootOnto({}, shared);
+  const text = paddedCatalogText(first, first.store.maxDocumentBytes, 'a');
+  assert.equal(first.store.save(first.contracts.decodeState(text)).status, first.store.statusSaved);
+  const next = bootOnto({}, shared);
+  const read = next.store.load();
+  assert.equal(read.status, next.store.statusOk, 'the same build reads what it wrote, at the boundary itself');
+  assert.equal(read.state.members.length, 1);
+  assert.equal(read.state.members[0].memberId, 'member:ceiling');
+});
+
+test('one byte over the ceiling is refused, writes nothing, and the prior catalog still loads', function () {
+  const device = boot();
+  const priorText = paddedCatalogText(device, device.store.maxDocumentBytes, 'a');
+  assert.equal(device.store.save(device.contracts.decodeState(priorText)).status, device.store.statusSaved);
+  const oneOver = paddedCatalogText(device, device.store.maxDocumentBytes + 1, 'a');
+  const written = device.store.save(device.contracts.decodeState(oneOver));
+  assert.equal(written.status, device.store.statusRefused);
+  assert.equal(
+    written.message,
+    'live catalog document exceeds the storage size limit',
+    'the fixed diagnostic, with no document text in it'
+  );
+  assert.equal(written.state, null, 'a refused save hands back nothing to believe in');
+  assert.equal(
+    device.storage.getItem(device.rawKey),
+    JSON.stringify(priorText),
+    'the refusal happened before any write, so the prior document survives byte for byte'
+  );
+  const after = device.store.load();
+  assert.equal(after.status, device.store.statusOk, 'refusing must never cost the user their catalog');
+  assert.equal(after.state.members[0].memberId, 'member:ceiling');
+});
+
+test('a stored document over the ceiling is corrupt, disclosed, and left where it is', function () {
+  // A legitimate document one byte over the ceiling, planted directly in storage — the shape a build with a
+  // higher ceiling, or a hand-copied document, leaves behind. The read gate answers corrupt before decoding,
+  // and rule 2 does the rest: the bytes are never cleared, so the build that can read them still can.
+  const device = boot();
+  const text = paddedCatalogText(device, device.store.maxDocumentBytes + 1, 'a');
+  putRaw(device, text);
+  const read = device.store.load();
+  assert.equal(read.status, device.store.statusCorrupt);
+  assert.equal(read.message, 'live catalog document exceeds the storage size limit');
+  assert.equal(read.state, null);
+  assert.equal(device.storage.getItem(device.rawKey), JSON.stringify(text), 'the oversized bytes survive the read');
+  assert.equal(device.store.hasStored(), true);
+  const written = device.store.save(ceilingCatalog(device));
+  assert.equal(written.status, device.store.statusSaved, 'an explicit save replaces what the build cannot read');
+  assert.equal(device.store.load().status, device.store.statusOk);
+});
+
+test('the counter counts UTF-8 bytes, not characters, on multi-byte content', function () {
+  // One 'گ' is one JS character but two UTF-8 bytes, so a counter that walked text.length would admit a
+  // Persian-padded document twice the intended size — and both halves of this pair would save. The filler's
+  // cost is measured from the codec's own output, so the pair brackets the real ceiling however the encoder
+  // escapes it.
+  const device = boot();
+  const atCeiling = paddedCatalogText(device, device.store.maxDocumentBytes, 'گ');
+  assert.equal(device.store.save(device.contracts.decodeState(atCeiling)).status, device.store.statusSaved);
+  const oneOver = paddedCatalogText(device, device.store.maxDocumentBytes + 1, 'گ');
+  assert.equal(device.store.save(device.contracts.decodeState(oneOver)).status, device.store.statusRefused);
 });
 
 // ---- 7. language ceiling and host APIs ---------------------------------------

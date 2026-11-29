@@ -56,6 +56,26 @@ struct LiveCatalogStoreOutcome: Equatable, Sendable {
 struct LiveCatalogStore: Sendable {
     static let fileName = "live_catalog.json"
 
+    /// Task B4-3 S3: the shared document ceiling, mirrored from `Tests/fixtures/live-composer/store_limits.json`
+    /// (`"liveCatalogMaxDocumentBytes": 524288`), the same number the Dart seam mirrors
+    /// (`flutter_app/lib/core/live_catalog_store.dart`, `liveCatalogMaxDocumentBytes`) and the webOS seam mirrors
+    /// (`webos_app/app/js/live_catalog_store.js`, `MAX_DOCUMENT_BYTES`). The unit is UTF-8 **bytes of the encoded
+    /// document** — `Data.count` on this port — never characters: the storage layers behind this seam all budget
+    /// bytes, and a ceiling defined in characters would admit documents three to four times the byte budget on
+    /// Persian-heavy catalogs. 512 KiB is roughly ten times the real 62-channel Iran catalogue, so the gate is a
+    /// corruption guard, not a feature limit. Each suite asserts its port's constant against the fixture file, so
+    /// a divergence turns hosted CI red on that port instead of silently letting one build write documents the
+    /// other two cannot read. The ceiling is one shared number for both directions: read gate == write gate, so
+    /// nothing this build writes can be a document this build refuses to read, and a document the write gate
+    /// refuses never lands to be read.
+    static let liveCatalogMaxDocumentBytes = 512 * 1024
+
+    /// The fixed diagnostic both size gates emit, byte-identical to the Dart and webOS constants. It carries no
+    /// number, no path and no document text: a catalog holds the user's playlist addresses, and a diagnostic
+    /// that echoed a fragment would put them in logs and artefacts. Callers that owe the user a sentence
+    /// substitute this value's meaning into their own fixed string — they never forward a codec message verbatim.
+    static let oversizedDocumentMessage = "live catalog document exceeds the storage size limit"
+
     let fileURL: URL
     private var directory: URL { fileURL.deletingLastPathComponent() }
 
@@ -98,6 +118,19 @@ struct LiveCatalogStore: Sendable {
                 message: "live catalog document could not be read"
             )
         }
+        // S3 read gate, before decode: a document over the shared ceiling is reported, never decoded and never
+        // cleared. `.corrupt` is the verdict that already means "storage holds bytes this build will not read"
+        // (rule 2), so no sixth state is added, and the bytes stay for the build that can read them. The gate
+        // sits before `migrate` because decoding an oversized document spends exactly the effort the ceiling
+        // exists to avoid, and the ceiling is the same number the write gate answers to, so nothing this build
+        // writes can be unreadable to it.
+        if data.count > LiveCatalogStore.liveCatalogMaxDocumentBytes {
+            return LiveCatalogStoreOutcome(
+                status: .corrupt,
+                state: nil,
+                message: LiveCatalogStore.oversizedDocumentMessage
+            )
+        }
         do {
             return LiveCatalogStoreOutcome(
                 status: .ok,
@@ -116,6 +149,18 @@ struct LiveCatalogStore: Sendable {
     func save(_ state: LiveCatalogState) -> LiveCatalogStoreOutcome {
         do {
             let data = try LiveCatalogMigration.encode(state)
+            // S3 write gate, before any write: a document over the shared ceiling is refused, and refusing here
+            // is non-destructive by construction — this return happens before any file is touched, so a
+            // previously stored document is exactly where it was. The ceiling is the same number the read gate
+            // answers to (see [liveCatalogMaxDocumentBytes]), so nothing this build writes can be a document
+            // this build refuses to read.
+            if data.count > LiveCatalogStore.liveCatalogMaxDocumentBytes {
+                return LiveCatalogStoreOutcome(
+                    status: .refused,
+                    state: nil,
+                    message: LiveCatalogStore.oversizedDocumentMessage
+                )
+            }
             do {
                 try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
                 try data.write(to: fileURL, options: .atomic)

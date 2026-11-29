@@ -37,6 +37,62 @@ window.CC = window.CC || {};
   // a favorites list on a build that predates it.
   var KEY = 'liveCatalog';
 
+  // Task B4-3 S3: the shared document ceiling, mirrored from `Tests/fixtures/live-composer/store_limits.json`
+  // (`"liveCatalogMaxDocumentBytes": 524288`), the same number the Dart seam mirrors
+  // (`flutter_app/lib/core/live_catalog_store.dart`, `liveCatalogMaxDocumentBytes`) and the Swift seam mirrors
+  // (`Sources/Core/LiveCatalogStore.swift`, `liveCatalogMaxDocumentBytes`). The unit is UTF-8 **bytes of the
+  // encoded document**, never characters: the storage layers behind this seam (webOS `localStorage`, Android
+  // `SharedPreferences`, a file on the other ports) all budget bytes, and a ceiling defined in characters
+  // would admit documents three to four times the byte budget on Persian-heavy catalogs. 512 KiB is roughly
+  // ten times the real 62-channel Iran catalogue, so the gate is a corruption guard, not a feature limit.
+  // Each suite asserts its port's constant against the fixture file, so a divergence turns hosted CI red on
+  // that port instead of silently letting one build write documents the other two cannot read. The ceiling is
+  // one shared number for both directions: read gate == write gate, so nothing this build writes can be a
+  // document this build refuses to read, and a document refused by the write gate never lands to be read.
+  var MAX_DOCUMENT_BYTES = 512 * 1024;
+
+  // The fixed diagnostic both gates emit, byte-identical to the Dart and Swift constants. It carries no
+  // number, no key and no document text: a catalog holds the user's playlist addresses, and a diagnostic
+  // that echoed a fragment would put them in a support log. Callers that owe the user a sentence substitute
+  // this value's *meaning* into their own fixed string — they never forward a codec message verbatim.
+  var MESSAGE_OVERSIZE = 'live catalog document exceeds the storage size limit';
+
+  // UTF-8 byte length of a JS string, in plain ES2017 and without any host API. `TextEncoder` would be the
+  // obvious tool but is sealed to `undefined` inside these modules by the test harness (`SEALED_GLOBALS` in
+  // `Tests/webos/live_catalog_store.test.js`) and does not exist on the webOS 4 / Chromium 68 runtime either,
+  // so the counter is arithmetic over `charCodeAt`. Well-formed input (what `encodeState` and a real
+  // `localStorage` read-back produce) is exact: U+0000-U+007F cost 1 byte, U+0080-U+07FF cost 2, U+0800-U+FFFF
+  // cost 3, and an astral character travels as a surrogate pair costing 4. A lone surrogate has no UTF-8
+  // representation at all; it is counted as 3 bytes (what a U+FFFD replacement costs, and what `TextEncoder`
+  // would emit) so the gate still answers a number instead of trusting such a string past it. No fixture or
+  // real document contains one; the branch exists so the counter is total, not so it is exercised.
+  function utf8ByteLength(text) {
+    var total = 0;
+    for (var i = 0; i < text.length; i += 1) {
+      var code = text.charCodeAt(i);
+      if (code >= 0xd800 && code <= 0xdbff && i + 1 < text.length) {
+        var next = text.charCodeAt(i + 1);
+        if (next >= 0xdc00 && next <= 0xdfff) {
+          total += 4;
+          i += 1;
+          continue;
+        }
+      }
+      if (code >= 0xd800 && code <= 0xdfff) {
+        total += 3;
+        continue;
+      }
+      if (code <= 0x7f) {
+        total += 1;
+      } else if (code <= 0x7ff) {
+        total += 2;
+      } else {
+        total += 3;
+      }
+    }
+    return total;
+  }
+
   // Raw existence, asked of `CC.store` rather than of `localStorage`: the prefix and the storage handle belong
   // to `util.js`, and a second binding here would put the `ccloud.` convention in two files that can drift. The
   // question still has to be asked, because `CC.store.get` turns a JSON parse failure into its fallback
@@ -107,6 +163,14 @@ window.CC = window.CC || {};
     if (typeof raw !== 'string') {
       return verdict(STATUS_CORRUPT, null, 'live catalog document is not JSON text');
     }
+    // S3 read gate, before decode: a document over the shared ceiling is reported, never decoded and never
+    // cleared. `corrupt` is the verdict that already means "storage holds bytes this build will not read"
+    // (rule 2), so no sixth state is added, and the bytes stay for the build that can read them. The gate
+    // sits before `migrate` because decoding an oversized document spends exactly the effort the ceiling
+    // exists to avoid, and the ceiling is the same number the write gate answers to (see MAX_DOCUMENT_BYTES).
+    if (utf8ByteLength(raw) > MAX_DOCUMENT_BYTES) {
+      return verdict(STATUS_CORRUPT, null, MESSAGE_OVERSIZE);
+    }
     var state;
     try {
       // `migrate` rather than `decodeState` because it is the port's own stored-document entry point: it
@@ -133,6 +197,13 @@ window.CC = window.CC || {};
       text = contracts().encodeState(state);
     } catch (error) {
       return verdict(STATUS_REFUSED, null, messageOf(error));
+    }
+    // S3 write gate, before any write: a document over the shared ceiling is refused, and refusing here is
+    // non-destructive by construction — this return happens before `CC.store.set`, so a previously stored
+    // document is exactly where it was. The ceiling is the same number the read gate answers to, so nothing
+    // this build writes can be unreadable to it.
+    if (utf8ByteLength(text) > MAX_DOCUMENT_BYTES) {
+      return verdict(STATUS_REFUSED, null, MESSAGE_OVERSIZE);
     }
     CC.store.set(KEY, text);
     if (CC.store.get(KEY, null) !== text) {
@@ -164,6 +235,7 @@ window.CC = window.CC || {};
     statusCorrupt: STATUS_CORRUPT,
     statusSaved: STATUS_SAVED,
     statusRefused: STATUS_REFUSED,
+    maxDocumentBytes: MAX_DOCUMENT_BYTES,
     load: load,
     save: save,
     clear: clear,

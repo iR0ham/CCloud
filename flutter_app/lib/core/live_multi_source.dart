@@ -35,6 +35,22 @@ const String liveMultiSourceCountryCode = 'IR';
 const String liveMultiSourceUnavailableMessage =
     'فهرست ذخیره‌شدهٔ شبکه‌ها خوانده نشد؛ فهرست پیش‌فرض نمایش داده می‌شود';
 
+/// Shown when the stored catalog could not take part because it is over the S3 document ceiling — the seam's
+/// `corrupt` verdict carrying [LiveCatalogStore.oversizedDocumentMessage] (`live_catalog_store.dart`). The pane
+/// names that reason with a sentence of its own instead of the generic unreadable line, because the two answer
+/// different user questions: «بزرگ‌تر از حد مجاز» says the stored list is intact but bigger than this build can
+/// ever read, while [liveMultiSourceUnavailableMessage] says it could not be understood. Both fall back to the
+/// same list, so the difference is only ever the sentence.
+///
+/// Like every sentence here it is one fixed Persian string, compared constant-to-constant with the seam's
+/// diagnostic — no size, no fragment, no address, no codec text is ever substituted into it, so a screenshot or
+/// a support log can never carry a piece of the user's playlist addresses. The sentence itself is pinned
+/// byte-for-byte by the wrapper suite (`test/live_multi_source_test.dart`, «a document over the ceiling
+/// discloses the size reason»), so a rewording on either side of the comparison fails there instead of
+/// silently changing the screen.
+const String liveCatalogOversizedMessage =
+    'فهرست ذخیره‌شدهٔ شبکه‌ها بزرگ‌تر از حد مجاز است و خوانده نشد؛ فهرست پیش‌فرض نمایش داده می‌شود';
+
 /// The pane's F-b line: how many stored channels the join withheld because their only address carries a
 /// credential marker, in the pane's own digit convention ([faDigits]).
 ///
@@ -145,13 +161,20 @@ LiveMultiSourceView readLiveMultiSource({
 
   // `corrupt` and `refused` carry no state by design (`live_catalog_store.dart:6-13`), and the composer's null
   // branch is the identity case, so an unreadable document falls back here without this file restating why.
+  // The one distinction worth keeping is the S3 ceiling: the seam already said *why* the document is unusable
+  // through its fixed diagnostic, and the pane repeats that reason constant-to-constant — an oversized stored
+  // document gets the size sentence, every other unreadable shape gets the generic one. The comparison is
+  // between two named constants, never a substring of a codec message, so nothing parsed from the document can
+  // reach the screen through it.
   final LiveCatalogState? state = outcome.isUsable ? outcome.state : null;
   if (state == null) {
     return LiveMultiSourceView(
       rows: built,
       stage: LiveMultiSourceStage.degraded,
       status: outcome.status,
-      message: liveMultiSourceUnavailableMessage,
+      message: outcome.message == LiveCatalogStore.oversizedDocumentMessage
+          ? liveCatalogOversizedMessage
+          : liveMultiSourceUnavailableMessage,
     );
   }
 

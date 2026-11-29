@@ -63,7 +63,13 @@ ROOT="$(cd "$HERE/../.." && pwd)"
 # trust it: this figure is a local measurement, taken because the overnight mandate reopened local analysis, and
 # the hosted macOS job for the same commit is the number that closes it. If the hosted count comes back different,
 # the floor moves to the hosted figure rather than leaving this one standing.
-MIN_ASSERTIONS=765
+# Raised 765 -> 796 with the task B4-3 S3 shared document ceiling (fixture agreement, exactly-at-ceiling
+# save/load, one-over refusal with the prior document intact, planted-oversized read refusal with the bytes
+# preserved), because the harness counted exactly 796 checks on the local macOS 27.2 / arm64 host after the
+# read gate landed: `==> live foundation assertions: 796 (floor 765)`. Provenance matches the 765 entry: a
+# local measurement under the overnight mandate, not a hosted count — the hosted macOS job for the same
+# commit is the number that closes it, and if the hosted count differs the floor moves to that figure.
+MIN_ASSERTIONS=796
 
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT

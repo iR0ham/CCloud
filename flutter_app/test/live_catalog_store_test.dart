@@ -114,6 +114,44 @@ LiveCatalogState _catalog() => LiveCatalogState(
   ],
 );
 
+/// A one-member catalog whose encoded document is exactly [target] UTF-8 bytes long, built by padding the
+/// member's display name with ASCII filler. The encoded length is asserted here, before any caller saves or
+/// reads the result, so the boundary tests sit on the exact byte rather than an approximation. Two details
+/// make the arithmetic exact on the first iteration: the filler is ASCII, so it costs one byte per character
+/// with no JSON escaping and no multi-byte encoding, and it goes in `displayName` only — `normalizedName`
+/// keeps the base name's fold, because a fold of the padded name would put every filler character into the
+/// document a second time and double the cost.
+LiveCatalogState _catalogPaddedTo(int target) {
+  final LiveCatalogState base = LiveCatalogState(
+    playlists: <PlaylistRecord>[_playlist('playlist:a')],
+    members: <ChannelMember>[_member(memberId: 'member:ceiling', name: 'IRIB 1', country: 'IR')],
+  );
+  final int deficit = target - utf8.encode(LiveCatalogMigration.encode(base)).length;
+  expect(deficit, greaterThanOrEqualTo(0), reason: 'the base document must fit under the requested target');
+  final LiveCatalogState padded = LiveCatalogState(
+    playlists: base.playlists,
+    members: <ChannelMember>[
+      ChannelMember(
+        memberId: 'member:ceiling',
+        playlistId: 'playlist:a',
+        providerNamespace: 'famelack',
+        providerChannelId: '',
+        displayName: 'IRIB 1${'a' * deficit}',
+        normalizedName: liveNameKey('IRIB 1'),
+        ordinal: 0,
+        countryCode: 'IR',
+      ),
+    ],
+  );
+  final String text = LiveCatalogMigration.encode(padded);
+  expect(
+    utf8.encode(text).length,
+    target,
+    reason: 'the padded document is exactly the requested size, or the boundary being tested is not the boundary',
+  );
+  return padded;
+}
+
 Matcher _identityError(String code) => isA<ArgumentError>().having(
   (ArgumentError error) => error.message,
   'message',
@@ -596,6 +634,46 @@ void main() {
       );
     });
 
+    test('a save whose verification cannot run is saved, disclosed, and the catalog still loads', () async {
+      // Defect D1, decided 2026-11-29 (PM rationale recorded in the ledger): when the resync itself throws,
+      // the plugin boolean is the only evidence, so the honest pair is "written, unverified" — `saved`
+      // carrying [LiveCatalogStore.unverifiedSaveMessage]. Refusing there would be an equally false claim,
+      // because Android documents `commit()` returning `false` after a write that landed, so nothing true
+      // separates "not saved" from "saved without proof". The old spelling asserted the missing comparison
+      // as `landed = resynced ? … : true`; deleting that pretend-proof (the `:163` `true` branch) must not
+      // change the verdict, and this test is what holds that: turning the unverified path into a refusal
+      // turns the status below red, and the load at the end pins that nothing wedged — the catalog the
+      // user saved still reads back, on the evidence the cache could honestly offer.
+      final _OptimisticStore platform = _OptimisticStore(<String, Object>{});
+      final SharedPreferences prefs = await openOptimistic(platform);
+      final LiveCatalogStore store = LiveCatalogStore(prefs);
+      final LiveCatalogState prior = _catalog();
+      expect((await store.save(prior)).status, LiveCatalogStoreStatus.saved, reason: 'setup: a verified save first');
+
+      platform.refusesToList = true;
+      final LiveCatalogState replacement = LiveCatalogState(
+        playlists: <PlaylistRecord>[_playlist('playlist:a')],
+        members: <ChannelMember>[_member(memberId: 'member:only', name: 'IRIB 1')],
+      );
+      final LiveCatalogStoreOutcome written = await store.save(replacement);
+      expect(
+        written.status,
+        LiveCatalogStoreStatus.saved,
+        reason: 'an unrunnable listing is not evidence of a failed write, so it may not become a refusal',
+      );
+      expect(written.message, LiveCatalogStore.unverifiedSaveMessage, reason: 'the missing proof is disclosed, never hidden');
+      expect(written.isUsable, isTrue);
+
+      final LiveCatalogStoreOutcome after = store.load();
+      expect(after.status, LiveCatalogStoreStatus.ok, reason: 'the catalog still loads after the unverified save');
+      expect(after.state!.members.single.memberId, 'member:only');
+      expect(
+        platform.holds(LiveCatalogStore.storageKey, LiveCatalogMigration.encode(replacement)),
+        isTrue,
+        reason: 'storage really does hold the document, which is why refusing would have been the wrong verdict',
+      );
+    });
+
     test('a save whose read-back cannot run is saved, and says it was unverified', () async {
       // The other degraded edge: not a storage layer that lied, but one that cannot be asked. `refused` here
       // would lose the user's action on a device whose write did land; a bare `saved` would claim evidence this
@@ -830,6 +908,97 @@ void main() {
         reason: 'the fixture playlist survives the seam untouched',
       );
       expect(read.state!.logicalIdByMemberId, isEmpty, reason: 'the fixture has no members to seed');
+    });
+  });
+
+  group('the shared document ceiling (S3)', () {
+    test('the seam and the shared fixture agree on one number', () {
+      // The whole point of the contract: the number lives in `Tests/fixtures/live-composer/store_limits.json`
+      // and each port's literal must equal it. A port that raises or lowers its own ceiling drifts from the
+      // other two, and one of the three ceilings that allows is the "never write a catalog the same build
+      // cannot read" rule broken — so the divergence fails here instead of drifting silently.
+      final File limits = File('../Tests/fixtures/live-composer/store_limits.json');
+      expect(
+        limits.existsSync(),
+        isTrue,
+        reason: 'a missing fixture must fail loudly rather than skip and still report green',
+      );
+      final Map<String, Object?> limitsJson = jsonDecode(limits.readAsStringSync()) as Map<String, Object?>;
+      expect(
+        limitsJson['liveCatalogMaxDocumentBytes'],
+        LiveCatalogStore.liveCatalogMaxDocumentBytes,
+        reason: 'one shared cross-platform number, asserted per port against the fixture all three read',
+      );
+    });
+
+    test('a document exactly at the ceiling is saved and reads back ok on a fresh store', () async {
+      // The boundary itself, in both directions: a build must write and must read a document of exactly the
+      // ceiling. An off-by-one in either gate (`>=` instead of `>`) turns this red — the write refuses, or
+      // the fresh load answers corrupt, and "never write a catalog the same build cannot read" is broken at
+      // the one size the contract draws its line on.
+      final LiveCatalogState state = _catalogPaddedTo(LiveCatalogStore.liveCatalogMaxDocumentBytes);
+      final SharedPreferences prefs = await open();
+      final LiveCatalogStore store = LiveCatalogStore(prefs);
+      final LiveCatalogStoreOutcome written = await store.save(state);
+      expect(written.status, LiveCatalogStoreStatus.saved);
+      expect(written.isUsable, isTrue);
+
+      // A fresh instance over the stored text, which is what the next launch is: the same build, no cache.
+      final LiveCatalogStoreOutcome read = LiveCatalogStore(await open(<String, Object>{
+        LiveCatalogStore.storageKey: prefs.getString(LiveCatalogStore.storageKey)!,
+      })).load();
+      expect(read.status, LiveCatalogStoreStatus.ok, reason: 'the same build reads what it wrote, at the boundary itself');
+      expect(read.state!.members.single.memberId, 'member:ceiling');
+    });
+
+    test('one byte over the ceiling is refused, writes nothing, and the prior catalog still loads', () async {
+      final SharedPreferences prefs = await open();
+      final LiveCatalogStore store = LiveCatalogStore(prefs);
+      final LiveCatalogState prior = _catalogPaddedTo(LiveCatalogStore.liveCatalogMaxDocumentBytes);
+      expect((await store.save(prior)).status, LiveCatalogStoreStatus.saved);
+      final String priorText = prefs.getString(LiveCatalogStore.storageKey)!;
+
+      final LiveCatalogState oneOver = _catalogPaddedTo(LiveCatalogStore.liveCatalogMaxDocumentBytes + 1);
+      final LiveCatalogStoreOutcome refused = await store.save(oneOver);
+      expect(refused.status, LiveCatalogStoreStatus.refused);
+      expect(refused.message, LiveCatalogStore.oversizedDocumentMessage, reason: 'the fixed diagnostic, with no document text in it');
+      expect(refused.state, isNull, reason: 'a refused save hands back nothing to believe in');
+      expect(refused.isUsable, isFalse);
+      expect(
+        prefs.getString(LiveCatalogStore.storageKey),
+        priorText,
+        reason: 'the refusal happened before any write, so the prior document survives byte for byte',
+      );
+
+      final LiveCatalogStoreOutcome after = store.load();
+      expect(after.status, LiveCatalogStoreStatus.ok, reason: 'refusing must never cost the user their catalog');
+      expect(after.state!.members.single.memberId, 'member:ceiling');
+    });
+
+    test('a stored document over the ceiling is corrupt, disclosed, and left where it is', () async {
+      // A legitimate document one byte over the ceiling, planted directly in storage — the shape a build
+      // with a higher ceiling, or a hand-copied document, leaves behind. The read gate answers corrupt
+      // before decoding, and rule 2 does the rest: the bytes are never cleared, so the build that can read
+      // them still can.
+      final LiveCatalogState oversized = _catalogPaddedTo(LiveCatalogStore.liveCatalogMaxDocumentBytes + 1);
+      final String text = LiveCatalogMigration.encode(oversized);
+      expect(utf8.encode(text).length, LiveCatalogStore.liveCatalogMaxDocumentBytes + 1);
+      final SharedPreferences prefs = await open(<String, Object>{LiveCatalogStore.storageKey: text});
+      final LiveCatalogStore store = LiveCatalogStore(prefs);
+
+      final LiveCatalogStoreOutcome read = store.load();
+      expect(read.status, LiveCatalogStoreStatus.corrupt);
+      expect(read.message, LiveCatalogStore.oversizedDocumentMessage);
+      expect(read.state, isNull, reason: 'an oversized document may not arrive as a readable catalog');
+      expect(read.isUsable, isFalse);
+      expect(prefs.getString(LiveCatalogStore.storageKey), text, reason: 'the oversized bytes survive the read');
+      expect(store.hasStoredDocument, isTrue);
+
+      // And the user's recovery path stays open: an explicit save replaces what the build cannot read,
+      // exactly as it does for every other corrupt document.
+      final LiveCatalogStoreOutcome written = await store.save(_catalog());
+      expect(written.status, LiveCatalogStoreStatus.saved);
+      expect(store.load().status, LiveCatalogStoreStatus.ok);
     });
   });
 }
