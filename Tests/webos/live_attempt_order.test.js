@@ -1,10 +1,10 @@
 /* Task #85 P1 acceptance: the webOS per-row attempt-order helper.
  *
  * `live_source_composer.js` joins every contributed address into `row.streams`, and §49.2 recorded that nothing on
- * webOS reads that list: `grep -n streams webos_app/app/js/player.js` is 0 hits and both entry points hand the player
- * the single `primaryStream`. P1 lands the ordering rule the playback slice (P2) will need, with no wiring — this
- * suite is the helper's only consumer, so the evidence here is logic-level and says nothing about a TV playing
- * anything. That is the same shape as the `14ffb1e` write-proof precedent: the rule is provable before it is called.
+ * webOS read that list at P1 time: `grep -n streams webos_app/app/js/player.js` was 0 hits then and both entry
+ * points handed the player the single `primaryStream`. P1 landed the ordering rule with no wiring, so this suite was
+ * the helper's only consumer and the evidence here is logic-level only (§55: task #94 P2 wires `player.js` to the
+ * rule and adds `live_player_failover.test.js` as a second consumer). The `14ffb1e` write-proof precedent holds.
  *
  * The rule is deliberately NOT the Swift or Dart ordering, and that asymmetry is the point of testing it in a
  * webOS-local suite instead of a twelfth shared fixture case (the leader's refinement of 2026-11-29, recorded in

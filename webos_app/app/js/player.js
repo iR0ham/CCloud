@@ -2,7 +2,7 @@
  * hardware pipeline. Remote-first controls, quality switching, episode/channel
  * playlists, resume and watch-history recording. */
 (function () {
-  var P = null;
+  var P = null, GEN = 0;
   var SPEEDS = [0.5, 1, 1.25, 1.5, 2];
 
   function el(tag, cls, html) {
@@ -59,7 +59,7 @@
       controlsVisible: true, menuOpen: false, hideTimer: null,
       speedIdx: 1, duration: 0, started: false, lastRecord: 0,
       sources: opts.item ? (opts.episode ? opts.episode.playableSources : opts.item.playableSources) : [opts.source],
-      currentSource: opts.source
+      currentSource: opts.source, gen: ++GEN, ladder: null, ladderPos: -1
     };
 
     overlay.querySelector('#p-title').textContent = opts.title || (opts.item ? opts.item.title : '');
@@ -76,21 +76,21 @@
     overlay.querySelector('#p-quality').textContent = opts.live ? 'شبکه‌ها' : 'کیفیت';
 
     bindControls();
-    loadMedia(opts.source, opts.startFraction || 0);
+    loadMedia(beginLadder(currentRow()) || opts.source, opts.startFraction || 0);
     showControls();
     overlay.focus();
 
-    P.video.addEventListener('error', onVideoError);
-    P.video.addEventListener('waiting', function () { setBuffering(true); });
-    P.video.addEventListener('playing', function () { setBuffering(false); });
-    P.video.addEventListener('canplay', function () { setBuffering(false); });
-    P.video.addEventListener('ended', onEnded);
-    P.video.addEventListener('timeupdate', onTimeUpdate);
-    P.video.addEventListener('progress', updateBuffered);
-    P.video.addEventListener('loadedmetadata', function () {
+    P.video.addEventListener('error', liveMedia(onVideoError));
+    P.video.addEventListener('waiting', liveMedia(function () { setBuffering(true); }));
+    P.video.addEventListener('playing', liveMedia(function () { setBuffering(false); }));
+    P.video.addEventListener('canplay', liveMedia(function () { setBuffering(false); }));
+    P.video.addEventListener('ended', liveMedia(onEnded));
+    P.video.addEventListener('timeupdate', liveMedia(onTimeUpdate));
+    P.video.addEventListener('progress', liveMedia(updateBuffered));
+    P.video.addEventListener('loadedmetadata', liveMedia(function () {
       P.duration = P.video.duration || 0;
       overlay.querySelector('#p-dur').textContent = opts.live ? 'زنده' : CC.fmtTime(P.duration);
-    });
+    }));
   }
 
   function loadMedia(source, startFraction) {
@@ -107,7 +107,7 @@
     if (resume > 0 && !P.opts.live) {
       P.video.addEventListener('loadedmetadata', function seekOnce() {
         P.video.removeEventListener('loadedmetadata', seekOnce);
-        var d = P.video.duration || 0;
+        var d = P && P.currentSource === source ? P.video.duration : 0;
         if (d > 0 && isFinite(d)) P.video.currentTime = resume * d;
       });
     }
@@ -282,7 +282,7 @@
     loadMedia(s, 0);
     P.video.addEventListener('loadedmetadata', function once() {
       P.video.removeEventListener('loadedmetadata', once);
-      if (t > 0 && P.duration > 0) P.video.currentTime = t;
+      if (P && t > 0 && P.currentSource === s && P.duration > 0) P.video.currentTime = t;
     });
     CC.ui.toast('کیفیت: ' + s.qualityLabel);
   }
@@ -292,15 +292,15 @@
     P.opts.index = idx;
     P.opts.title = ch.name;
     P.overlay.querySelector('#p-title').textContent = ch.name;
-    loadMedia({ url: ch.primaryStream, kind: 'hls', qualityLabel: 'پخش زنده' }, 0);
+    loadMedia(beginLadder(ch) || { url: ch.primaryStream, kind: 'hls', qualityLabel: 'پخش زنده' }, 0);
   }
 
   // ---- error ----
   function onVideoError() {
     if (!P) return;
-    setBuffering(false);
+    setBuffering(false); if (advanceAttempt()) return;
     var box = P.overlay.querySelector('#p-error');
-    var hasAlt = (P.sources || []).length > 1;
+    var hasAlt = alternativesLeft() > 0;
     box.innerHTML = '<div class="state-icon">⚠️</div><p class="state-msg">پخش این منبع ممکن نشد</p>' +
       '<p class="state-hint">ممکن است کدک پشتیبانی نشود یا منبع در دسترس نباشد.</p>' +
       '<div class="error-actions">' +
@@ -312,7 +312,7 @@
     Array.prototype.forEach.call(box.querySelectorAll('[data-err]'), function (b) {
       b.addEventListener('click', function () {
         var a = b.getAttribute('data-err');
-        if (a === 'retry') { hideError(); loadMedia(P.currentSource, 0); }
+        if (a === 'retry') { hideError(); retryAttempt(); }
         else if (a === 'quality') { hideError(); openMenu(); }
         else close();
       });
@@ -424,5 +424,79 @@
     teardown(true);
     // restore focus to the page
     setTimeout(function () { CC.focus.first(document.getElementById('content')); }, 30);
+  }
+
+  /* Live attempt ladder (task #94 P2).
+   *
+   * The composed row already carries every address the join produced, in `ch.streams`, with `ch.primaryStream` as the
+   * one the screen picked. Before this slice the player only ever saw that one: `switchChannel` handed `loadMedia` a
+   * single-item source and the error overlay's retry reloaded exactly that dead address, so a dead primary meant a
+   * dead channel while the row was holding working alternates. Now the row's own ladder drives the attempts.
+   *
+   * The order is the webOS-local rule of plan §51.2, reached through `CC.liveSourceComposer.attemptOrderOf`, which is
+   * deliberately not the Swift or Dart ordering, and the number of attempts is the row's distinct address count - no
+   * new number joins the shared vocabulary and no candidate policy from `playlist_contracts.js` is reused here. This
+   * ladder never enters `P.sources`, so the quality menu, `preferredSource` and the VOD paths see exactly what they
+   * saw before. Nothing reads health, preference, storage or the network, and no address may reach a user-visible
+   * string: the ladder lives only on `P`, and the overlay copy below the ladder is untouched.
+   *
+   * Two bounds are stated rather than papered over. One: failover is error-driven, so a source that hangs without
+   * firing `error` still cannot advance - a watchdog would need a new timeout constant, which the ceiling walk names no
+   * allowance for. Two: inside one build a duplicate `error` event consumes one ladder step, which can never re-try a
+   * dead address; across builds `liveMedia` drops the stale callback outright.
+   */
+  function currentRow() {
+    var o = P ? P.opts : null;
+    if (!o || !o.live || !o.channels) return null;
+    return o.channels[o.index] || null;
+  }
+
+  function ladderOf(ch) {
+    var composer = CC.liveSourceComposer;
+    if (!ch || !composer || !composer.attemptOrderOf) return null;
+    var order = composer.attemptOrderOf(ch.streams, ch.primaryStream);
+    if (!order || !order.length) return null;
+    var out = [];
+    for (var i = 0; i < order.length; i++) {
+      out.push({ url: order[i], kind: 'hls', qualityLabel: 'پخش زنده' });
+    }
+    return out;
+  }
+
+  // The first address of the fresh ladder is the address the row starts on, so `beginLadder` answers with it.
+  function beginLadder(ch) {
+    P.ladder = ch ? ladderOf(ch) : null;
+    P.ladderPos = P.ladder ? 0 : -1;
+    return P.ladder ? P.ladder[0] : null;
+  }
+
+  function advanceAttempt() {
+    if (!P || !P.ladder || P.ladderPos + 1 >= P.ladder.length) return false;
+    P.ladderPos += 1;
+    loadMedia(P.ladder[P.ladderPos], 0);
+    return true;
+  }
+
+  // The viewer pressed «تلاش دوباره», so the row earns a fresh pass from its anchor. Without a ladder the press means
+  // what it meant before this slice: reload the source that is loaded.
+  function retryAttempt() {
+    if (!P) return;
+    if (!P.ladder) { loadMedia(P.currentSource, 0); return; }
+    P.ladderPos = -1;
+    advanceAttempt();
+  }
+
+  function alternativesLeft() {
+    if (!P) return 0;
+    if (P.ladder) return P.ladder.length - P.ladderPos - 1;
+    return (P.sources || []).length > 1 ? 1 : 0;
+  }
+
+  function liveMedia(fn) {
+    var gen = P.gen;
+    return function (event) {
+      if (!P || P.gen !== gen) return undefined;
+      return fn(event);
+    };
   }
 })();
