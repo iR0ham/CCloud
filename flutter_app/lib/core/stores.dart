@@ -31,7 +31,7 @@ class AppSettings extends ChangeNotifier {
     autoPlayNextEpisode = _prefs.getBool('ccloud.autoPlayNextEpisode') ?? true;
     hideRegionalOrigins = _prefs.getBool('ccloud.hideRegionalOrigins') ?? false;
     hideAnime = _prefs.getBool('ccloud.hideAnime') ?? false;
-    liveMultiSource = _prefs.getBool('ccloud.liveMultiSource') ?? false;
+    liveMultiSource = _prefs.getBool('ccloud.liveMultiSource') ?? true;
   }
 
   final SharedPreferences _prefs;
@@ -46,11 +46,22 @@ class AppSettings extends ChangeNotifier {
 
   /// Task B4-3 S2's gate: does the live screen join the stored catalog into the Iranian row list?
   ///
-  /// Default **off**, and deliberately its own key rather than a re-use of [hideRegionalOrigins] or an inferred
-  /// "the user has a catalog, so show it": D1 in `docs/reports/PENDING_WORK_COMPLETION_PLAN.md` §24.3 records that
-  /// a multi-source list can hide a row the user has always seen, so the switch has to be the user's decision and
-  /// not a side effect of a document existing. `LiveCatalogStore.load()` never writes, so reading this flag at
-  /// startup costs the stored document nothing either way.
+  /// Default **on**, per the owner's 2026-11-29 ruling recorded in `docs/reports/PENDING_WORK_COMPLETION_PLAN.md`
+  /// §31, which supersedes the value §24.3 D1 shipped (§24.3 chose off because a multi-source list can hide a row
+  /// the user has always seen, so the switch had to be the user's decision rather than a side effect of a document
+  /// existing). That reason is why the key stays its own boolean and is never inferred from "the user has a
+  /// catalog": §31 keeps the decision visible and reversible, it only moves the starting position.
+  ///
+  /// What the flip may not cost anything is the other half of the ruling — «خاموش کردن نباید چیزی را پاک کند».
+  /// Turning this off deletes no playlist, no channel, no source and no preference, because the read-through
+  /// returns views only (`live_multi_source.dart` D2) and never reaches `save()` or `clear()`; a device that
+  /// disables the flag then relaunches with it enabled reads the same stored document back. That property is
+  /// pinned by `test/live_channels_pane_test.dart` ("disabling the flag removes nothing"), and the default itself
+  /// by the two cases in the group before it.
+  ///
+  /// `LiveCatalogStore.load()` never writes, so reading this flag at startup costs the stored document nothing
+  /// either way, and the now-always-on read path is bounded by the S3 document ceiling
+  /// (`LiveCatalogStore.liveCatalogMaxDocumentBytes`), which is why §31 was sequenced after that landed.
   late bool liveMultiSource;
 
   Future<void> setAppearance(AppAppearance value) async {
@@ -109,7 +120,7 @@ class AppSettings extends ChangeNotifier {
     autoPlayNextEpisode = true;
     hideRegionalOrigins = false;
     hideAnime = false;
-    liveMultiSource = false;
+    liveMultiSource = true;
     notifyListeners();
     await Future.wait([
       _prefs.setString('ccloud.appearance', appearance.name),

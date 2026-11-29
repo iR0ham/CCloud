@@ -8,8 +8,12 @@ import 'models.dart' show LiveTvChannel, faDigits;
 // The design decisions are recorded in `docs/reports/PENDING_WORK_COMPLETION_PLAN.md` §24.3 (D1-D4) and are not
 // re-argued here:
 //
-//  * D1 — the feature is behind the per-port boolean `ccloud.liveMultiSource` (`stores.dart`), default **off**, so
-//    the shipped Android/TV build behaves exactly as it did before this file existed unless the user turns it on.
+//  * D1 — the feature is behind the per-port boolean `ccloud.liveMultiSource` (`stores.dart`). §24.3 shipped it
+//    default **off**; the owner's 2026-11-29 ruling (recorded in `docs/reports/PENDING_WORK_COMPLETION_PLAN.md`
+//    §31) supersedes that and it is now default **on** and user-disableable, with disabling proven to delete
+//    nothing (`test/live_channels_pane_test.dart`, "disabling the flag removes nothing"). D2-D4 below are
+//    unchanged by that ruling: this file still returns only views, still runs after the `_iranCache` fill, and
+//    still fails open.
 //  * D2 — everything this file returns is a *view*. The composed rows are row objects for the screen only; no
 //    path here builds a `LiveCatalogState` from them and no path here calls `save()` or `clear()`, so the
 //    composer's ephemeral `builtin:live` playlist record can never reach the user's document.

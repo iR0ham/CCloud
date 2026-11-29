@@ -31,14 +31,15 @@ import 'package:shared_preferences/shared_preferences.dart';
 //    the playlist TTL caches — and the *error* half of case 3 needs a load that fails on demand, which no real
 //    endpoint can be asked for deterministically.
 //  * the flag itself moves through `AppSettings.setLiveMultiSource`, the same call the settings row's `onChanged`
-//    makes (`settings_screen.dart`), so the listener path `live_screen.dart:294-296` is exercised rather than bypassed.
+//    makes (`settings_screen.dart`), so the listener path `live_screen.dart:287-291` is exercised rather than bypassed.
 //
 // The stored catalog is *not* injected: it is written through the real `LiveCatalogStore` under the real key, so the
-// corrupt case is the real codec refusing real bytes, and `live_screen.dart:337`'s `LiveCatalogStore(services.prefs)`
+// corrupt case is the real codec refusing real bytes, and `live_screen.dart:360`'s `LiveCatalogStore(services.prefs)`
 // construction is the production one.
 //
-// Falsifiability, per case (red-green is unobservable under the GitHub-only mandate, so each pin names the change
-// that would redden it — recorded with the same list in plan §28.2):
+// Falsifiability, per case (each pin names the change that would redden it; the §31 cases below were *observed*
+// RED at the pre-flip head and GREEN after it, and the earlier ones stay a documented mutation list because they
+// were written against an already-passing implementation — recorded with the same list in plan §28.2):
 //
 //  * case 1 goes red if `absent` starts looking like a degradation to the user (a disclosure on an inert first-run
 //    device), if the pane stops reading the flag at all, or if a read-through ever swaps the list for an error view;
@@ -255,11 +256,11 @@ void main() {
   });
 
   group('the persisted flag reaches the pane (the §28.5 wiring gap)', () {
-    // §28.5 measured that hardcoding `enabled: true` at `live_screen.dart:349` fails zero of the suite's
+    // §28.5 measured that hardcoding `enabled: true` at `live_screen.dart:358` fails zero of the suite's
     // tests, because every case until now flipped the flag *before* asking what the pane shows. These two
     // cases pin the wiring, not the default: the same pane, the same document, the only variable is the flag's
-    // persisted value read through `AppSettings`. Neither asserts what the flag defaults to, so both survive
-    // the S3-sequenced default flip unchanged.
+    // persisted value read through `AppSettings`. Neither asserts what the flag defaults to, which is why both
+    // survived the §31 default flip untouched — the default is owned by the construction group at the end.
     testWidgets('with the flag off, a stored row stays out of the visible list', (WidgetTester tester) async {
       final _PaneLoader loader = _PaneLoader(_builtRows());
       final LiveCatalogStoreOutcome seeded = await LiveCatalogStore(prefs)
@@ -290,7 +291,7 @@ void main() {
     testWidgets('with the flag off, unreadable bytes disclose nothing even before mount',
         (WidgetTester tester) async {
       // The gate's order matters, so the corrupt bytes are planted *before* the pane exists: if
-      // `readLiveMultiSource` stopped checking the flag first (`live_multi_source.dart:97`), this mount would
+      // `readLiveMultiSource` stopped checking the flag first (`live_multi_source.dart:149`), this mount would
       // read storage, see `corrupt`, and put the degraded sentence on a pane whose user never asked for the
       // feature — which is exactly what this case exists to redden.
       final _PaneLoader loader = _PaneLoader(_builtRows());
@@ -342,12 +343,15 @@ void main() {
     });
   });
 
-  // Kept last on purpose: `SharedPreferences.setMockInitialValues` swaps the mock storage world, and the
-  // widget groups above share one `prefs` instance captured in `setUpAll`. Nothing here may run before them.
+  // Kept last on purpose (along with the group after it): `SharedPreferences.setMockInitialValues` swaps the mock
+  // storage world, and the widget groups above share one `prefs` instance captured in `setUpAll`. Nothing here
+  // may run before them.
   group('the persisted key reaches AppSettings at construction', () {
     // The one leg of the flag's chain no pane case can reach: `AppServices.init` runs once per process, so the
     // widget tests exercise the setter, while this pair pins the constructor read (`stores.dart:34`) that a
-    // real device performs at startup. Neither case asserts the default, which is the S3-sequenced decision.
+    // real device performs at startup. The default became a decided value, so it gets its own case below; the
+    // pane's read of that field is pinned by the wiring group above, and those two together cover the whole
+    // startup chain without any case needing to re-initialise `AppServices`.
     test('a stored true is read back as true', () async {
       SharedPreferences.setMockInitialValues(<String, Object>{
         'ccloud.liveMultiSource': true,
@@ -363,6 +367,83 @@ void main() {
       });
       final SharedPreferences fresh = await SharedPreferences.getInstance();
       expect(AppSettings(fresh).liveMultiSource, isFalse);
+    });
+
+    test('a device that never touched the setting reads the flag as on', () async {
+      // The owner's ruling, pinned at the one line that implements it (`stores.dart:34`). The key is absent
+      // until the user acts, so this fallback IS the default every fresh install gets. Reverting it to
+      // `?? false` reddens this case and no other, which is what turns "on by default" from a comment into a
+      // tested property.
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      final SharedPreferences fresh = await SharedPreferences.getInstance();
+      expect(fresh.containsKey('ccloud.liveMultiSource'), isFalse,
+          reason: 'a fresh device wrote nothing, so the fallback alone decides the behaviour');
+      expect(AppSettings(fresh).liveMultiSource, isTrue,
+          reason: 'multi-source is on by default and remains user-disableable');
+    });
+
+    test('reset() restores the flag to the shipped default and persists it', () async {
+      // «بازنشانی تنظیمات» promises defaults. If `reset()` still wrote `false` after the flip, the app would
+      // claim it restored defaults while leaving the user on a value the app never defaults to — and the next
+      // launch would disagree with this one, because the setter persists.
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        'ccloud.liveMultiSource': false,
+      });
+      final SharedPreferences fresh = await SharedPreferences.getInstance();
+      final AppSettings settings = AppSettings(fresh);
+      expect(settings.liveMultiSource, isFalse, reason: 'the user did disable it');
+
+      await settings.reset();
+
+      expect(settings.liveMultiSource, isTrue,
+          reason: 'restoring defaults means the shipped default, not the inverse of the user choice');
+      expect(fresh.getBool('ccloud.liveMultiSource'), isTrue,
+          reason: 'and the next launch must agree with this one');
+    });
+  });
+
+  group('disabling the flag removes nothing', () {
+    // Mission §3: "Disabling must not delete playlists, channels, sources or preferences." Snapshotting every
+    // key rather than a chosen few means a future preference added to `AppSettings` is covered by this case
+    // without editing it, and a toggle that started clearing data would have to clear one of these keys to
+    // fail here.
+    test('turning the flag off changes only the flag', () async {
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        'ccloud.liveMultiSource': true,
+        'ccloud.appearance': 'light',
+        'ccloud.favorites': <String>['{"id":"irib1"}'],
+        'ccloud.history': <String>['{"id":"irib1","episodes":[]}'],
+        LiveCatalogStore.storageKey: '{"schemaVersion":1,"playlists":[],"members":[]}',
+      });
+      final SharedPreferences fresh = await SharedPreferences.getInstance();
+      final AppSettings settings = AppSettings(fresh);
+      final Map<String, Object?> before = <String, Object?>{
+        for (final String key in fresh.getKeys()) key: fresh.get(key),
+      };
+      expect(before.containsKey(LiveCatalogStore.storageKey), isTrue,
+          reason: 'the device really does hold a stored catalog before the toggle');
+
+      await settings.setLiveMultiSource(false);
+
+      final Map<String, Object?> after = <String, Object?>{
+        for (final String key in fresh.getKeys()) key: fresh.get(key),
+      };
+      expect(after.keys.toSet(), before.keys.toSet(),
+          reason: 'no key disappears when the flag goes off');
+      for (final String key in before.keys) {
+        if (key == 'ccloud.liveMultiSource') continue;
+        expect(after[key], before[key], reason: '$key survives the toggle untouched');
+      }
+      expect(after['ccloud.liveMultiSource'], isFalse,
+          reason: 'the flag is the only thing that changed');
+
+      await settings.setLiveMultiSource(true);
+      final SharedPreferences relaunched = await SharedPreferences.getInstance();
+      expect(AppSettings(relaunched).liveMultiSource, isTrue,
+          reason: 're-enabling needs no re-import: the stored document is still there to join');
+      expect(relaunched.getString(LiveCatalogStore.storageKey),
+          before[LiveCatalogStore.storageKey],
+          reason: 'and it is still the same bytes');
     });
   });
 }

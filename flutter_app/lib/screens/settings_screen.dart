@@ -223,11 +223,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   // B4-3 S2: the multi-source live list. There is no live-specific section on this screen, so the
                   // row joins «محتوا», where the other two list-shaping switches already live, and its subtitle
                   // states the scope the code actually enforces (`live_multi_source.dart` gates on `IR`).
+                  //
+                  // The second sentence is the §31 default-on consequence: the row now reads `on` on a device that
+                  // never touched it, so the copy has to answer the question that only an on-by-default switch
+                  // raises — «اگر خاموشش کنم چیزی پاک می‌شود؟». The answer is a promise the wrapper's design makes
+                  // structurally (`live_multi_source.dart` D2: it returns views and never reaches `save()` or
+                  // `clear()`) and that `test/live_channels_pane_test.dart` ("disabling the flag removes nothing")
+                  // pins, so this line states tested behaviour rather than intent.
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
                     title: const Text('فهرست چندمنبعی شبکه‌های زنده'),
                     subtitle: const Text(
-                      'شبکه‌های پلی‌لیست‌های ذخیره‌شده هم به فهرست افزوده می‌شوند؛ فقط در صفحهٔ تلویزیون زنده و فقط برای ایران',
+                      'شبکه‌های پلی‌لیست‌های ذخیره‌شده هم به فهرست افزوده می‌شوند؛ فقط در صفحهٔ تلویزیون زنده و فقط برای ایران. خاموش‌کردن فقط نمایش فهرست را عوض می‌کند و پلی‌لیست‌ها، شبکه‌ها یا منبع‌های ذخیره‌شده را پاک نمی‌کند',
                     ),
                     value: settings.liveMultiSource,
                     onChanged: settings.setLiveMultiSource,
