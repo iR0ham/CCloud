@@ -2840,8 +2840,11 @@ no LEDGER entry was added. Plan §37 carries the mechanism, the table and the pr
   screens. Call site `webos_app/app/js/screens/live.js:95-104` inside the existing success branch, so the composed
   array becomes `allChannels` and the note paragraph (`#live-note`, `.about-note`) is painted by one `paintNote()`
   that both branches call; the catch clears `allChannels`, `sourceNote` and `credentialNote` before it paints the
-  error view. Flag default `liveMultiSource: true` at `webos_app/app/js/store.js:39` (the owner's 2026-11-29
-  ruling, restored by `reset`), one `toggleRow` at `screens/settings.js:21` using the existing re-read-after-write
+  error view. Flag default `liveMultiSource: true` at `webos_app/app/js/store.js:39` — this bullet originally read
+  "(the owner's 2026-11-29 ruling, restored by `reset`)", and that attribution was false: see the dated
+  2026-11-29 TASK #67 addendum at the end of this file, which records the default as a team leader decision
+  awaiting owner ratification, restored by `reset`. One `toggleRow` at `screens/settings.js:21` using the existing
+  re-read-after-write
   idiom, title and subtitle taken from `settings_screen.dart:235-237`. Suite
   `Tests/webos/live_multi_source.test.js` (852 lines, 24 cases) and one `EXPECTED_FILES` entry at
   `language_ceiling.test.js:204`. Numstat for the commit:
@@ -2910,3 +2913,65 @@ no LEDGER entry was added. Plan §37 carries the mechanism, the table and the pr
   wiring, no fixture case added or edited, no CSS edited, F-3 recorded rather than implemented, and
   `live_source_composer.js`'s now-stale "no screen imports this file yet" comments were left alone with §37.6 as
   the pointer. Verdict unchanged: **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
+
+## 2026-11-29 (full-stack engineer, task #67) - the task #66 round closes: three documentary repairs, and the hosted record for `45ad3b2`
+
+Documentation only, on the head the previous entry pushed. No source line, no test condition, no fixture, no
+workflow, no version file moved; the `798` floor stayed where it is and no tag, release, publish or install ran.
+Local work was the two `node --test` re-probes this entry cites, labelled LOCAL, because the PM authorized a
+probe where literal text was needed - GitHub-hosted runners stay the record.
+
+- **The gate came before the commit.** `Build all platforms` `46238003196` was still in flight when this task
+  arrived, and that branch has `cancel-in-progress: true`: pushing would have destroyed the Windows installer and
+  Android evidence for `45ad3b2`, which is a standing acceptance requirement of the mission and is not re-cheap.
+  Nothing was committed or pushed until the run reached `completed/success` (watched to terminal, no local build
+  workload). It did, with all eight jobs terminal, and `Quality` `46238003152` and `CI` `46238003150` likewise.
+- **Repair 1 - `M31` was recorded as one red and observed as two.** §37.4's row said `fail` 1, `A8`; the mutation
+  injects `'secretStorageUnavailable'`, which is also the literal `A12`'s no-literal scan forbids, so the ceiling
+  case reddened with it. §37.10.1 carries the fresh LOCAL transcript (`tests 24 | pass 22 | fail 2`, revert
+  `b80698667e8c` EQUAL, re-run `24 | 24 | 0`), names the shared lever with `M6` - which therefore does not
+  uniquely prove the literal rule either - and fixes what `M31` uniquely proves: the user-visible sentence
+  (`A8` alone asserts the note gained no payload), not the file-level literal ban. `M30`, re-probed beside it at
+  `pass 23 | fail 1`, is the control that shows the extra red comes from the refusal literal and not from a
+  longer line. The original row is untouched; the row's last cell now points at the correction.
+- **Repair 2 - the false provenance, which is the one that mattered.** Six committed places said the webOS flag
+  ships ON *because the owner ruled that on 2026-11-29*: `webos_app/app/js/store.js:36-38`,
+  `Tests/webos/live_multi_source.test.js:710`, `Tests/webos/live_multi_source.test.js:721` ("the ruling only half
+  implemented"), plan §37.2 item 2, plan §37.4's `M24` quote - and the previous entry in this log, which is where
+  the claim originated. What the owner actually approved is the mission's "Multi-source toggle - Enabled by
+  default", which §31 implemented on **Flutter** and only Flutter; the 2026-11-24 mandate defines scope, not
+  defaults, and neither document names webOS. Reading the flag ON at `store.js:39` was the team leader's call in
+  the task #66 brief. All six sites now say so: the comment and the two assertion *messages* were reworded, the
+  log's bullet quotes its own superseded words, and §37.10.2 records the decision, its rationale (parity with the
+  approved Flutter default), its status as a leader call awaiting owner ratification, and the reversal -
+  `store.js:39` → `liveMultiSource: false`, one line, because `DEFAULTS` is the only reader and `reset()` restores
+  from it. No assertion condition, no regex, no test count moved: the slice suite is still 24 cases
+  (`ℹ tests 24 | pass 24 | fail 0` LOCAL) and the bundle still 229 (`ℹ tests 229 | pass 229 | fail 0` LOCAL).
+  `M24` was then re-probed at the new string and still reddens exactly one case, so the mechanism survived the
+  wording - transcript in §37.10.2, with the revert done from a backup copy because the file carried a repair of
+  its own: the first attempt used `git restore`, which swept that repair away, and it was re-applied and verified
+  (`store.js:39` still holds `liveMultiSource: true`, 225 lines, `wc -l` equal to `git show HEAD:…`). Checked and
+  left alone: the task #66 section of `OVERNIGHT_EXECUTION_STATE.md` states the default without naming a decider,
+  `live_source_composer.js:32`'s owner-decision sentence is about F-b record overwriting, and §31 was always
+  correctly attributed.
+- **Repair 3 - the hosted record for `45ad3b2` is closed in §37.10.3**, with the three run ids, the job ids and the
+  printed literals: webOS `# tests 229 / # pass 229 / # fail 0 / # cancelled 0 / # skipped 0`
+  (job `141268212738`), `typecheck OK (53 files)` + `==> live foundation assertions: 798 (floor 798)` +
+  `live foundation OK` (job `141268212696`), Flutter `No issues found! (ran in 13.0s)` +
+  `🎉 276 tests passed, 1 skipped.` (job `141268212802`), `Live API verification` `completed/skipped`
+  (job `141268213554`), the macOS build's 4 standing skipped steps 11/13/15/16 (job `141268213056`), the Android
+  counts `No issues found! (ran in 11.1s)`, `🎉 276 tests passed, 1 skipped.`,
+  `✓ Built build/app/outputs/flutter-apk/app-release.apk (107.0MB)`,
+  `✓ Built build/app/outputs/bundle/release/app-release.aab (79.2MB)`,
+  `APK/AAB legal assertions passed: 14 files per package`, `APK/AAB assertions passed.`, and
+  `Artifact release-Android-2.0.0-22 … Final size is 126538032 bytes. Artifact ID is 15299839966`
+  (job `141268213239`), plus the Windows installer proof block verbatim from job `141269721351` - `Installed to:`,
+  the `Add/Remove Programs entry:`, `Started ccloud.exe as PID 7384`, the two `OK:` lines and
+  `Artifact windows-installer-smoke-evidence … 614599 bytes … ID is 15299889888`. The webOS `205 → 229` delta
+  matched this slice's own prediction; the researcher's earlier `+12` estimate was superseded by the delivered
+  suite, and that supersession is now stated rather than implied.
+- **What is still NOT VERIFIED after this entry.** Device behaviour on webOS and Android TV, the rendered note at
+  1280×720 and its effect on the fold, real `localStorage` quota behaviour, macOS signing, notarization and UI
+  smoke (four skipped steps), and every release gate. This entry changes no verdict: **DEVELOPMENT BUILDS
+  VERIFIED — RELEASE BLOCKED.**
+

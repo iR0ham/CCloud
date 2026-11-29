@@ -69,6 +69,19 @@ dated evidence below is a ledger and must not be restated as history that did no
   of this task, so none of the four has been seen by any hosted run yet. Task #66's single authorized push
   carries the whole range `af7180f..<new head>`; the hosted numbers it must print are in the dated section
   below, and the closure of that round belongs to the next ledger commit.
+  **Superseded 2026-11-29 (task #67, the current state):** that push happened and landed as `45ad3b2` (one
+  fast-forward, `af7180f..45ad3b2`, six paths), and its hosted round is now closed rather than predicted -
+  `Quality` `46238003152` / `CI` `46238003150` / `Build all platforms` `46238003196` all `completed/success`,
+  attempt 1, with webOS `# tests 229 / # pass 229 / # fail 0 / # cancelled 0 / # skipped 0` exactly as §37.8
+  predicted and the installer proof intact. The numbers, the job ids and the Windows/Android literals are in
+  plan §37.10.3. Task #67 then repaired three documentary defects in that round and nothing else: `M31` had been
+  recorded as one red when it reddened two (§37.10.1), five committed places attributed the webOS default-ON to
+  an owner ruling that only ever named the Flutter toggle (§37.10.2), and the head's hosted record had not been
+  written back. This ledger commit is that repair; the range is `45ad3b2..<this head>`, one fast-forward push,
+  and the new head's webOS bundle must still print `# tests 229 / # pass 229 / # fail 0` because no case,
+  condition or fixture moved - only two assertion *messages* and two comments. The closure of that round belongs
+  to the next ledger commit, not to this one.
+
 - `main`: `6dfd925095b0090b623443f396388fd4d552db63` — untouched, never developed on.
 - Worktree: leader-authored slices keep running in isolated git worktrees because member agents share the primary
   checkout at `/Users/roham/Documents/CCloudMac`. `#55` used `/private/tmp/ccloud-pm-toggle`
@@ -1246,3 +1259,55 @@ comment-only area this task was told not to edit, so a follow-up should reword t
 exact next action is the single fast-forward push of `af7180f..<this head>`, then watch Quality, CI and Build to
 terminal status and append the literal hosted lines to `EXECUTION_LOG.md`, plan §37 and this file as the next
 ledger commit. Verdict unchanged: **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
+
+## 2026-11-29 (full-stack engineer, task #67) - the task #66 round is closed, and three of its own claims are corrected
+
+`45ad3b2` reached the remote as one fast-forward push and its hosted round came back green: `Quality`
+`46238003152`, `CI` `46238003150`, `Build all platforms` `46238003196`, all `completed/success` attempt 1, every
+job terminal, and the webOS runner printing `# tests 229 / # pass 229 / # fail 0 / # cancelled 0 / # skipped 0` -
+the literal figure §37.8 predicted from `221 − 1 + 9`. That evidence is written up once, in plan §37.10.3, with the
+job ids and the printed lines: the Swift floor, the Flutter analyze/test counts, the Android `107.0MB` APK and
+`79.2MB` AAB with `APK/AAB legal assertions passed: 14 files per package`, the macOS build's four standing skipped
+steps 11/13/15/16, `Live API verification` `completed/skipped`, and the Windows installer proof block
+(`Installed to:`, the `Add/Remove Programs entry:`, `Started ccloud.exe as PID 7384`, both `OK:` lines, artifact
+`windows-installer-smoke-evidence` at `614599` bytes / id `15299889888`). **No push was made while that Build run
+was in flight**, because `cancel-in-progress: true` on this branch would have cancelled it and destroyed the
+installer and Android evidence for the head - the run was watched to terminal first, with no local build workload
+standing in for it.
+
+Three documentary defects in the pushed §37 are repaired here, and none of them was found by the slice that made
+them:
+
+- **`M31` was under-recorded (§37.10.1).** The table cell says one red; the mutation reddened two, because
+  injecting `'secretStorageUnavailable'` into the count line also trips `A12`'s no-literal scan - the same lever
+  `M6` uses, which means neither row uniquely proves the literal rule. What `M31` does prove alone is that the
+  sentence the viewer reads stays the module's own fixed copy with no payload (`A8`). Fresh LOCAL transcript
+  (`tests 24 | pass 22 | fail 2`, revert `b80698667e8c` EQUAL, re-run `24 | 24 | 0`), with `M30` beside it at
+  `pass 23 | fail 1` as the control. The original row stays and points at the correction.
+- **The webOS default-ON was attributed to the owner (§37.10.2) - and no such owner ruling about webOS
+  exists.** The owner's 2026-11-29
+  ruling (mission §3, "Multi-source toggle - Enabled by default") was implemented by §31 on **Flutter**; the
+  2026-11-24 mandate defines scope, not defaults, and neither text names webOS. Reading `liveMultiSource: true` at
+  `store.js:39` was the team leader's call in the task #66 brief, marked reversible there and committed as if it
+  were a ruling. Six sites carried that claim - `store.js:36-38`,
+  `Tests/webos/live_multi_source.test.js:710` and `:721`, plan §37.2 item 2, plan §37.4's `M24` quote, and the
+  task #66 entry in `EXECUTION_LOG.md` where the claim originated - and all six are corrected. The test edits are
+  *message strings only*: no
+  condition, no regex, no case added or removed, so the suite is still 24 here and 229 hosted (both re-measured,
+  LOCAL, `24 | 24 | 0` and `229 | 229 | 0`). Reversal stays one line - `store.js:39` → `false` - because `DEFAULTS`
+  is the only reader and `reset()` restores from it. **The default now reads as a leader decision awaiting owner
+  ratification, and the owner has not been asked.**
+- **The head's hosted record is written back** (§37.10.3), including the statement that the delivered `+24`
+  superseded the researcher's earlier `+12` estimate for this slice.
+
+One method lesson, recorded because it cost a repair: falsification re-probes must not use `git restore` on a file
+that already carries an uncommitted fix of its own. The first `M24` probe restored `store.js` from `HEAD` and
+silently discarded the provenance comment repair; it was re-applied and verified (`:39` holds
+`liveMultiSource: true`, 225 lines, matching `git show HEAD:…`), and the re-run used a backup copy with a sha1
+comparison instead (`7e7785500ed4` EQUAL both directions, then `24 | 24 | 0`).
+
+**Still NOT VERIFIED, unchanged by this entry:** webOS and Android TV device behaviour, the rendered note at
+1280×720 and whether it pushes the grid below the fold, real `localStorage` quota, macOS signing, notarization and
+UI smoke, and every release gate. Item #57's write side (an import/save UI) remains open, and the four stale
+citations in `live_source_composer.js` / `live_source_composer.test.js` of §37.6 remain a comment-only follow-up.
+Verdict unchanged: **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**

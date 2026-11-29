@@ -2342,8 +2342,11 @@ new one, and the write door the prerequisite said did not exist still does not.
 1. Iran gate and flag gate short-circuit before storage is touched: `:133-135` returns before `var seam = …` at
    `:137`, so an off flag or a non-Iranian pane performs no read at all. `A1`/`A2` assert a load counter that
    never moved; `M1` and `M28` redden them.
-2. The flag ships ON (`store.js:39`, `liveMultiSource: true`), which is the owner's ruling of 2026-11-29, and
-   `reset` restores it because it lives in `DEFAULTS`.
+2. The flag ships ON (`store.js:39`, `liveMultiSource: true`), and `reset` restores it because it lives in
+   `DEFAULTS`. **Corrected in place 2026-11-29 (TASK #67, §37.10.2):** this item read "which is the owner's
+   ruling of 2026-11-29", and that attribution was false. §31's owner ruling is the Flutter toggle; extending
+   the default to webOS was the team leader's call in the task #66 brief, and it awaits owner ratification.
+   §37.10.2 carries the decision, and the `M24` row below keeps its copy of the old words as evidence.
 3. Three stages, message only when degraded: `STAGE_OFF`/`STAGE_JOINED`/`STAGE_DEGRADED` at `:45-47`,
    `view()` at `:107-117` defaulting `message` to null, and only the five degraded returns (`:144`, `:152`,
    `:160`, `:164`, `:172`) pass a sentence - the off return at `:134` and the joined return at `:175` pass null.
@@ -2415,14 +2418,14 @@ run, the file reverted with `git restore`, and the revert proven by
 | M21 | the success path never paints the note | `screens/live.js` | 1 | `live.js runs the wrapper in the success path and clears both note fields in its catch` | `AssertionError: the success repaint and the error path are its two callers` | EQUAL / green |
 | M22 | the flag stops being read at call time | `screens/live.js` | 2 | `live.js runs the wrapper in the success path and clears both note fields in its catch`<br>`the flag ships on and the settings screen can turn it back off` | `AssertionError: the flag is read at call time` | EQUAL / green |
 | M23 | the note paragraph moves after the grid | `screens/live.js` | 1 | `live.js runs the wrapper in the success path and clears both note fields in its catch` | `AssertionError: the paragraph sits between the search bar and the grid` | EQUAL / green |
-| M24 | the toggle ships off | `store.js` | 1 | `the flag ships on and the settings screen can turn it back off` | `AssertionError: D1 as the owner ruled on 2026-11-29: default on` | EQUAL / green |
+| M24 | the toggle ships off | `store.js` | 1 | `the flag ships on and the settings screen can turn it back off` | `AssertionError: D1 as the owner ruled on 2026-11-29: default on` | EQUAL / green<br>**the quoted message is the pre-TASK-#67 assertion text, kept byte-for-byte as the observed record; that provenance was false and §37.10.2 replaces it. Re-probed after the string repair in §37.10.2.** |
 | M25 | the settings row points at another key | `screens/settings.js` | 1 | `the flag ships on and the settings screen can turn it back off` | `AssertionError: one row for one key, so two switches cannot disagree` | EQUAL / green |
 | M26 | the module is not loaded by the page | `index.html` | 1 | `index.html registers the wrapper after the modules it calls and before the screens` | `AssertionError: live_multi_source.js is never loaded by index.html, so the device cannot use it` | EQUAL / green |
 | M27 | the ceiling walk stops naming the module | `language_ceiling.test.js` | 1 | `A12 the new module and the patched screen are clean under the ceiling union without a LEDGER entry` | `AssertionError: the ceiling walk does not name the new module yet` | EQUAL / green |
 | M28 | the gate keeps the flag test but drops the Iran clause | `live_multi_source.js:133` | 2 | `A2 a non-Iran country hands back the caller list untouched and reaches no storage`<br>`A11 every path that adds nothing returns the caller array itself` | `AssertionError: GB is not the Iranian pane` | EQUAL / green |
 | M29 | the shared fixture holds 8 cases, then 10, instead of nine | scratch-tree copy of `composer_cases.json` | 2 / 1 | `the fixture this suite sweeps is still the nine shared cases`<br>`the count sums only refusals, so a fold-gap diagnostic never inflates it` | `AssertionError: the shared fixture no longer carries the fold-gap-diagnostic case this suite reads` then `AssertionError: this suite's sweep is defined by that number` | the repository fixture was never written (still 9 cases, clean porcelain)<br>re-run green |
 | M30 | a row name reaches the count line | `live_multi_source.js:115` | 1 | `A8 the count line counts withheld addresses and carries no address text` | `AssertionError: the view's line is the module's own sentence` | EQUAL / green |
-| M31 | the count line quotes the refusal code | `live_multi_source.js:115` | 1 | `A8 the count line counts withheld addresses and carries no address text` | `AssertionError: the view's line is the module's own sentence` | EQUAL / green |
+| M31 | the count line quotes the refusal code | `live_multi_source.js:115` | 1 | `A8 the count line counts withheld addresses and carries no address text` | `AssertionError: the view's line is the module's own sentence` | EQUAL / green<br>**the `fail` and `cases` cells are wrong - corrected in §37.10.1** |
 
 `M19` and `M27` were re-run against the **committed** ceiling suite rather than only against this slice's copy of
 its rules, because that suite is the CI tripwire: `Date.now(` in the wrapper reddens
@@ -2488,3 +2491,137 @@ to move.
 **37.9 Non-goals kept.** No import UI, no catalog save, no success toast for a save with no call site, no Swift
 wiring, no fixture case added or edited, no CSS file touched, no `app.css` change, and F-3 is recorded rather
 than implemented. Verdict unchanged: **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
+
+**37.10 Dated corrections to §37 - TASK #67, 2026-11-29.** Append-only: §37.1-§37.9 keep what was written at
+`45ad3b2`. Three places gained a marker and nothing else - §37.2 item 2, the `M24` row, the `M31` row - because
+each had to stop reading as a live claim, and each keeps its original words as the record of what was claimed.
+Two of these defects were mine and were not caught by my own sweep; the third is the hosted record being closed.
+
+**37.10.1 `M31` reddened two cases, not one.** The row records `fail` 1 and only `A8`; the observed result was two
+reds. Re-probed on this head after the §37.10.2 string repair, LOCAL (`node --test
+Tests/webos/live_multi_source.test.js` - the hosted runner stays the record):
+
+```
+### M31 the count line quotes the refusal code (TASK #67 re-probe)
+  file        : webos_app/app/js/live_multi_source.js
+  summary     : tests 24 | pass 22 | fail 2
+  red case    : ✖ A8 the count line counts withheld addresses and carries no address text (0.941625ms)
+  red case    : ✖ A12 the new module and the patched screen are clean under the ceiling union without a LEDGER entry (1.54075ms)
+  first       : AssertionError [ERR_ASSERTION]: the view's line is the module's own sentence
+  revert      : hash-object b80698667e8c == rev-parse HEAD b80698667e8c -> EQUAL
+  green again : tests 24 | pass 24 | fail 0
+
+### M30 a row name reaches the count line (control)
+  summary     : tests 24 | pass 23 | fail 1
+  red case    : ✖ A8 the count line counts withheld addresses and carries no address text (0.92575ms)
+```
+
+The cause is an overlap the row never stated: `A12` is the same no-literal scan `M6` reddens, and the injected text
+in `M31` is that very literal (`credentialNote(count) + 'secretStorageUnavailable'`), so quoting the code inside
+the count line trips the ceiling suite as well as the disclosure case. That cuts both ways, and the honest form is
+in the table twice rather than once: `M6` does not uniquely prove the literal rule either, because `M31` reaches
+`A12` by the identical lever. What `M31` proves **uniquely** is the user-visible half - only `A8` asserts that the
+sentence the viewer reads is still the module's own fixed copy and gained no payload, which is the F-a disclosure
+property this row was written for. What it does not prove on its own is that the code stays out of the file;
+`M6`/`A12` hold that, and `M30` in the same run - `pass 23 | fail 1`, `A8` only - shows the extra red comes from
+injecting the refusal literal specifically, not from lengthening the line. So `M31`'s independent value is the
+user-visible sentence, not the literal rule.
+
+**37.10.2 The webOS default-ON is a team leader decision, not an owner ruling.** Six committed places - §37.2 item
+2, the `M24` row, `Tests/webos/live_multi_source.test.js:710` and `:721`, the comment at
+`webos_app/app/js/store.js:36-38`, and the task #66 entry in `EXECUTION_LOG.md` - stated that the flag ships ON
+*because the owner ruled that on 2026-11-29*. The attribution was false.
+
+- **What the owner did decide** (§31, quoting the overnight mission document §3 under "OWNER-APPROVED DECISIONS →
+  Multi-source toggle"): "Enabled by default. User can disable it. Disabling must not delete playlists, channels,
+  sources or preferences. Preserve existing single-source functionality. Persist the setting using the existing
+  architecture." §31 implemented that sentence on **Flutter** - `flutter_app/lib/core/stores.dart:34` and the
+  `reset()` line at `:123` - and its evidence chain is all Flutter.
+- **What was never decided**: that the same default belongs to `webos_app`. The mission line names a product
+  feature, not a list of ports; neither it nor §31 mentions webOS, and the 2026-11-24 mandate that opened this
+  work defines scope, not defaults. Reading `liveMultiSource: true` at `store.js:39` was **the team leader's**
+  decision, made in the task #66 brief, with the stated reasoning that one product should not start two ways on
+  two screens when the Flutter default was already approved. The brief marked it explicitly reversible; §37 then
+  recorded it as an owner ruling, and that is the error being repaired here.
+- **Status: a leader decision awaiting owner ratification.** Reversal is one line - `store.js:39`,
+  `liveMultiSource: true` → `false`. Nothing else has to move: `DEFAULTS` is the single source
+  (`store.js:41` merges it into the loaded settings, `reset()` at `:77` restores from it), `screens/settings.js:21`
+  keeps its row either way, and the one case that reddens is
+  `the flag ships on and the settings screen can turn it back off` - the intended cost, not collateral.
+- **Sites repaired**: `webos_app/app/js/store.js:36-38` (three comment lines in, three out, so `:39` - the anchor
+  §37.2 and the log both cite - does not move); `Tests/webos/live_multi_source.test.js:710` and `:721` (message
+  strings only: the condition, the `/toggleRow\([^)]*'liveMultiSource'/` regex and the 24-case count are
+  untouched); §37.2 item 2 and the `M24` row here; and `EXECUTION_LOG.md`'s task #66 entry, where the claim entered
+  the record - six sites in all. Checked and
+  **not** false: the task #66 section of `OVERNIGHT_EXECUTION_STATE.md` states the default without naming a decider
+  (the sentence beginning "The flag `liveMultiSource` defaults to `true` in `store.js:39`", cited by wording rather
+  than line number because that file grows by dated addendum);
+  `live_source_composer.js:32` speaks of an owner decision about *record overwriting* (F-b), not this default, and
+  that file is outside this task's scope. The other "owner ruling" sentences the grep found - plan §31 and its
+  summary heading, the task #55 sections of `OVERNIGHT_EXECUTION_STATE.md`, and `EXECUTION_LOG.md`'s task #55
+  should-fix entry - all name `ccloud.liveMultiSource` on **Flutter** with `stores.dart:34` beside them, so they
+  were correct as written and stay.
+
+`M24` re-probed at the repaired string, LOCAL, with the revert done from a backup copy instead of
+`git restore` so the working-tree repairs in the same file were not swept away:
+
+```
+--- RED ---   (store.js:39 `liveMultiSource: true` → `false`)
+✖ the flag ships on and the settings screen can turn it back off (0.340167ms)
+ℹ tests 24
+ℹ pass 23
+ℹ fail 1
+  AssertionError [ERR_ASSERTION]: default on is a team leader decision of 2026-11-29 awaiting owner ratification, not an owner ruling
+--- REVERT ---
+restore-from-backup sha1 7e7785500ed4 == pre-mutation sha1 7e7785500ed4 -> EQUAL
+--- GREEN AGAIN ---
+ℹ tests 24
+ℹ pass 24
+ℹ fail 0
+ℹ cancelled 0
+```
+
+One case, `store.js`, the toggle's own assertion: the row's mechanism survived the wording change, and only the
+quoted sentence differs - which is what the acceptance asked for. The `M24` row keeps its original quote
+byte-for-byte as the observation it was, with this bullet as its correction.
+
+**37.10.3 The hosted record for `45ad3b2`, closed.** §37.8 predicted; the runner answered. All three workflows at
+`45ad3b28213bb96968e9901c1c1cd869f6a380bb` are `completed/success`, attempt 1: `Quality` `46238003152`,
+`CI` `46238003150`, `Build all platforms` `46238003196`. The prediction held literally, so §36.9's `205` and this
+slice's `205 → 229` are both discharged; the researcher's earlier `+12` estimate for this slice is superseded by
+the delivered suite, which added 24 static cases (`221 − 1 + 9 = 229`). **All nineteen jobs across the three runs
+are terminal** - the six `Quality` jobs `141268212628` Repository hygiene, `141268212750` Required NOTICE files,
+`141268212791` Workflow lint, `141268212792` Secret scan, `141268212819` Version consistency,
+`141268212827` Dependency vulnerability scan, and `CI`'s `141268212480` Version and canonical metadata, are all
+`completed/success`; the rows below carry the literals for the remaining twelve.
+
+| job | id | literal printed on the runner |
+| --- | --- | --- |
+| webOS static JS/JSON/service validation (CI) | `141268212738` | `# tests 229` / `# pass 229` / `# fail 0` / `# cancelled 0` / `# skipped 0` |
+| macOS arm64 typecheck (CI) | `141268212696` | `typecheck OK (53 files)`<br>`==> live foundation assertions: 798 (floor 798)`<br>`live foundation OK` |
+| Flutter analyze and tests (CI) | `141268212802` | `No issues found! (ran in 13.0s)`<br>`🎉 276 tests passed, 1 skipped.`<br>`⏭️ …/flutter_app/test/platform_identity_test.dart: this macOS host produces the macOS label through the real path (skipped)` |
+| Live API verification (CI) | `141268213554` | `completed/skipped` (unchanged standing state) |
+| macos / macOS arm64 build | `141268213056` | `completed/success` with skipped steps 11 `Sign and notarize with Developer ID`, 13 `Remove temporary signing keychain`, 15 `Hosted UI smoke and snapshots (mandatory when enabled)`, 16 `Upload UI evidence` |
+| windows / Dart analyze | `141268213133` | `No issues found! (ran in 16.6s)` |
+| webos / webOS IPK | `141268213173` | `0e4195e4b5a970638a58bcd4fa5f5dff4a110ce39904660f9d595af2e5a1fb33  CCloud-webOS-2.0.0-22.ipk`<br>`Artifact release-webOS-2.0.0-22 has been successfully uploaded! Final size is 1415954 bytes. Artifact ID is 15300509277` |
+| windows / Windows release build | `141268213180` | `CCloud-Windows-2.0.0-22-setup.exe` + `.sha256`<br>`Artifact release-Windows-2.0.0-22 has been successfully uploaded! Final size is 61078968 bytes. Artifact ID is 15299774953` |
+| android / Android/TV universal APK + AAB | `141268213239` | `No issues found! (ran in 11.1s)`<br>`🎉 276 tests passed, 1 skipped.`<br>`✓ Built build/app/outputs/flutter-apk/app-release.apk (107.0MB)`<br>`✓ Built build/app/outputs/bundle/release/app-release.aab (79.2MB)`<br>`ok: APK badging contains package: name='com.ccloud.ccloud' versionCode='22' versionName='2.0.0'`<br>`APK/AAB legal assertions passed: 14 files per package`<br>`APK/AAB assertions passed.`<br>`Artifact release-Android-2.0.0-22 has been successfully uploaded! Final size is 126538032 bytes. Artifact ID is 15299839966` |
+| windows / Windows installer install + smoke test | `141269721351` | installer proof below |
+| windows / Windows runtime smoke test | `141269721399` | `completed/success` |
+| windows / Windows compatibility package (Skia) | `141269721401` | `completed/success` |
+
+The installer proof block, verbatim from job `141269721351` - the standing acceptance requirement for the Windows
+port, and the reason no push was allowed while `46238003196` was in flight:
+
+```
+Installed to: C:\Program Files\CCloud
+Add/Remove Programs entry: name=[CCloud 2.0.0 (build 22)] version=[2.0.0] location=[C:\Program Files\CCloud\] key=HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{5A1C0F5E-7E42-4C61-9B7D-2F0C9E4B8A31}_is1
+Started ccloud.exe as PID 7384
+OK: ccloud.exe started, owns a visible window titled CCloud, and stayed alive.
+OK: setup.exe installed CCloud and the installed binary passed the launch smoke test.
+Artifact windows-installer-smoke-evidence has been successfully uploaded! Final size is 614599 bytes. Artifact ID is 15299889888
+```
+
+Nothing in this section changes a floor, a skip, or a verdict: `MIN_ASSERTIONS` is still `798`, the macOS signing
+and UI-smoke steps are still the same four skipped steps, and the release gates stay shut.
+

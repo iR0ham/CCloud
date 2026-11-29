@@ -33,9 +33,9 @@
     appearance: 'dark', fontScale: 1.0, preferredQuality: 'auto',
     autoPlayBest: true, autoPlayNextEpisode: true,
     hideRegionalOrigins: false, hideAnime: false,
-    // Multi-source live rows (task #66): the owner's ruling on 2026-11-29 is that a feature the user
-    // has never been asked about must not start switched off, so the read-through runs by default and
-    // `reset` above restores that default along with the other settings.
+    // Multi-source live rows (task #66): the default is on because of the team leader's 2026-11-29 call, which is
+    // parity with the owner-approved Flutter default (§31) and not a ruling that names webOS - it awaits owner
+    // ratification, and reversing it is one line: `false` below, which `reset` above then restores too.
     liveMultiSource: true
   };
   var settings = Object.assign({}, DEFAULTS, CC.store.get('settings', {}));

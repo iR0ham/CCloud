@@ -707,7 +707,7 @@ test('the flag ships on and the settings screen can turn it back off', function 
   const from = store.indexOf('var DEFAULTS = {');
   assert.notEqual(from, -1, 'store.js no longer declares its defaults where this check reads them');
   const defaults = store.slice(from, store.indexOf('};', from));
-  assert.notEqual(defaults.indexOf('liveMultiSource: true'), -1, 'D1 as the owner ruled on 2026-11-29: default on');
+  assert.notEqual(defaults.indexOf('liveMultiSource: true'), -1, 'default on is a team leader decision of 2026-11-29 awaiting owner ratification, not an owner ruling');
 
   const settings = fs.readFileSync(path.join(JS_DIR, 'screens', 'settings.js'), 'utf8');
   assert.notEqual(settings.indexOf("toggleRow('"), -1, 'the settings screen no longer builds toggles');
@@ -718,7 +718,7 @@ test('the flag ships on and the settings screen can turn it back off', function 
   );
   assert.ok(
     /toggleRow\([^)]*'liveMultiSource'/.test(settings),
-    'a default-on feature the user cannot disable is the ruling only half implemented'
+    'a default-on feature the user cannot disable is the decision only half implemented'
   );
 
   const live = fs.readFileSync(path.join(JS_DIR, LIVE_SCREEN), 'utf8');
