@@ -241,9 +241,18 @@ class _LiveScreenState extends State<LiveScreen> {
 }
 
 class _ChannelsPane extends StatefulWidget {
-  const _ChannelsPane({super.key, required this.country});
+  const _ChannelsPane({
+    super.key,
+    required this.country,
+    this.channelsLoader,
+  });
 
   final LiveTvCountry country;
+
+  /// Row source for this pane. Null is the production path, `LiveCatalog.instance.channels`;
+  /// `LiveChannelsScreen` forwards its own [LiveChannelsScreen.channelsLoader] here so the pane
+  /// can be mounted without a network in `test/live_channels_pane_test.dart`.
+  final Future<List<LiveTvChannel>> Function({bool force})? channelsLoader;
 
   @override
   State<_ChannelsPane> createState() => _ChannelsPaneState();
@@ -306,10 +315,13 @@ class _ChannelsPaneState extends State<_ChannelsPane> {
       // The merged Iran list also reads the playlist TTL caches; a forced
       // reload has to drop those first or it would rebuild from stale data.
       if (force) LiveCatalog.instance.clearCache();
-      final channels = await LiveCatalog.instance.channels(
-        widget.country,
-        force: force,
-      );
+      final loader = widget.channelsLoader;
+      final channels = loader == null
+          ? await LiveCatalog.instance.channels(
+              widget.country,
+              force: force,
+            )
+          : await loader(force: force);
       if (!mounted) return;
       // D3 places the join here — after `_iranCache` is filled, outside it — so the cache
       // keeps holding the pure network list and a composed list can never be re-merged on
@@ -473,9 +485,19 @@ class _ChannelsPaneState extends State<_ChannelsPane> {
 }
 
 class LiveChannelsScreen extends StatelessWidget {
-  const LiveChannelsScreen({super.key, required this.country});
+  const LiveChannelsScreen({
+    super.key,
+    required this.country,
+    this.channelsLoader,
+  });
 
   final LiveTvCountry country;
+
+  /// Test seam for the repository's first widget tests (`test/live_channels_pane_test.dart`): the
+  /// row source the pane reads. Left null everywhere in the app, which keeps the production path
+  /// (`LiveCatalog.instance.channels`) and the network behaviour of every shipped screen untouched.
+  @visibleForTesting
+  final Future<List<LiveTvChannel>> Function({bool force})? channelsLoader;
 
   @override
   Widget build(BuildContext context) {
@@ -492,7 +514,10 @@ class LiveChannelsScreen extends StatelessWidget {
           ),
         ),
       ),
-      body: _ChannelsPane(country: country),
+      body: _ChannelsPane(
+        country: country,
+        channelsLoader: channelsLoader,
+      ),
     );
   }
 }
