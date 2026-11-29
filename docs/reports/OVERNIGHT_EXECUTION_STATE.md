@@ -1142,7 +1142,9 @@ pane-suite anchors that shifted +58.
 `git merge-base --is-ancestor` true against `0b31e31` - and then removed with plain `git worktree remove`; neither
 needed `--force`, so no untracked file was discarded, and about 238 MB of regenerable `flutter_app/build/` cache
 went with them. `git worktree list` now shows exactly the primary checkout at `af7180f` and
-`/private/tmp/ccloud-pm-webos-writes` at `24d4b74`. The branches `pm/toggle-default` and `pm/webos-write-guards`
+`/private/tmp/ccloud-pm-webos-writes`, which holds the two unpushed ledger commits and therefore **fails this
+section's own removal test** - `4815366` is not an ancestor of the pushed head - so it stays for the next task to
+ff, push and remove. The branches `pm/toggle-default` and `pm/webos-write-guards`
 were not deleted, and no other member's work was touched.
 
 **Retracted mid-task (see §36.8).** A read-only D3/B1 probe against the manual-source-reload question ran against
