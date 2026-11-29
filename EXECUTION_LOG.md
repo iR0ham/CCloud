@@ -2485,3 +2485,151 @@ sequencing rationale, anchor table, observed-RED table and the four user-visible
   (NOT VERIFIED), real Android `SharedPreferences` behaviour, and the longer subtitle's rendering on a small phone
   or a TV focus row. No version, tag, signing, notarization, packaging, installation on the owner's running app, or
   publication. Verdict unchanged: DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.
+
+## 2026-11-29 (project manager, leader-implemented) — overnight task #60: a webOS device that refuses a write can no longer be lied to
+
+Delegation to the member reviewer was refused again this turn (`COLLABORATION_MCP_TEAM_LEADER_REQUIRED`, a host
+per-turn shape refusal rather than a bad member id), so this slice is leader-implemented and leader-verified in a
+git worktree at `/private/tmp/ccloud-pm-webos-writes`, branch base `f034bc2`. The independent review that does
+exist for the neighbouring slice is an independent local review, not the Team Code Reviewer's verdict.
+
+- Defect: `webos_app/app/js/util.js:50` was `try { localStorage.setItem(...) } catch (e) {}`. `CC.store.set`
+  could not answer "did the bytes land?", and `store.js` mutated its in-memory arrays and fired change listeners
+  first (`store.js:21`, `:57`, `:85`). On a TV that refuses a write - quota, private mode, a full partition - the
+  favourites list, the history list and the settings therefore *looked* saved until the next launch resurrected
+  them. Probe before the fix: after a refused favourite add, `CC.favorites.count()` was `1` while the stored bytes
+  were `undefined`. That is silent user-data loss, which the standing rule forbids.
+- Fix, in the port's existing vocabulary (the same read-back discipline the S3 catalog seam uses):
+  `CC.store.set` now returns `true` only when a read-back gives exactly the text it sent, and `false` for every
+  other outcome including an unserialisable value. `store.js` gained `persist(key, value)` plus a
+  `CC.writes` recorder, and every store now builds a *candidate* array, asks the device, and adopts it only on
+  `true` (`commitFav`, `commitHist`, `CC.settings.set`/`reset`); a refusal restores the previous value, re-applies
+  the appearance so the theme attribute describes what is actually stored, and fires no listener.
+  `CC.favorites.toggle` answers "is it a favourite now?" rather than "did I add it", so the rolled-back state is
+  automatically what the row renders. `CC.ui.toastWriteFault()` owns the single Persian disclosure
+  (`این تغییر روی دستگاه ذخیره نشد؛ مقادیر به حالت قبل برگشتند`), and the three screens with explicit write
+  actions ask it before claiming success; the settings chips, toggles and font scale re-read
+  `CC.settings.get(...)` instead of trusting the click.
+- Deliberately not done: no byte ceiling invented for `ccloud.favorites` or `ccloud.history`. The owner's rule was
+  "Measure worst-case catalog sizes before selecting the final limit", and no such measurement exists for those
+  documents, so picking a number would be an invention. Nothing evicts another key to make room, and nothing
+  clears a corrupt document.
+- Tests: `Tests/webos/store_writes.test.js`, 19 cases, four pinned properties (seam tells the truth; state tracks
+  storage; a refusal costs nothing that was already there; the fault is disclosed and describes only the most
+  recent attempt). Full webOS family: `node --test Tests/webos/` → `tests 203 / pass 203 / fail 0`, i.e. the
+  family went 184 → 203. `node --check` clean on all seven touched JS files.
+- Observed falsifiability (seven named mutations, each applied to a scratch copy of `util.js`/`store.js`, run,
+  then restored; baseline and restored runs both `19/19`):
+  - MU1 seam answers nothing (the pre-fix `catch (e) {}`) → 9 red, all four seam cases plus the successful-toggle,
+    progress, history-clear, recorder and trimming cases.
+  - MU2 seam skips the read-back proof → 1 red: `a write that stores different bytes than it was sent is not
+    trusted`.
+  - MU3 writer evicts another key to make room → 3 red, including `a refused favourites write leaves every other
+    stored key byte-identical`.
+  - MU4 favourites mutate before they ask → 3 red (phantom add, phantom removal, byte-identity).
+  - MU5 history mutates before it asks → 3 red (phantom record, phantom progress, phantom clear).
+  - MU6 settings keep an edit a refusal undid → 2 red (value rollback, applied font scale).
+  - MU7 a fault stays recorded after a later success → 1 red: `the write recorder describes only the most recent
+    attempt`.
+  MU3 first reported *nothing* red, and the reason was in the harness rather than the code: the storage double
+  refused `removeItem` whenever `refuseWrites` was set, so an evicting writer was unobservable. A full device
+  still deletes - that asymmetry is exactly what makes eviction a real failure mode - so the double now keeps
+  `refuseWrites` and `refuseRemoval` separate. Splitting them is what turned the no-eviction assertion from
+  decoration into a net.
+- Not covered, and not claimed: the quota a real webOS TV grants (NOT VERIFIED - nothing here runs on a device,
+  an emulator or the TV browser), whether the disclosure toast actually renders on a 1280x720 focus row, and
+  whether `player.js`'s per-tick `CC.history.record` behaves acceptably when a device begins refusing mid-session
+  (progress rolls back silently by design, because no claim was made to the viewer). Swift, Dart, fixtures and
+  CI files are untouched by this slice, so the 796 floor and the shared composer fixture are unchanged here.
+- No version, tag, signing, notarization, packaging, installation on the owner's running app, or publication.
+
+## 2026-11-29 (project manager, leader-implemented) — overnight task #61 consumed: the `:1833` flake is per-build encoder key order, and the Swift encoder is now canonical
+
+The Researcher returned a read-only root-cause brief for the intermittent `Tests/live-foundation/main.swift:1833`
+failure. Its conclusions are adopted, with the leader's own re-verification of the two load-bearing claims
+(`makeEncoder()` set only `dateEncodingStrategy`; `:1833` was a plain `String ==`), and two of my own earlier
+statements are hereby corrected in the record rather than rewritten above them.
+
+- Root cause, as established: Swift's `JSONEncoder` keyed-container order is seeded per compilation, so the
+  emitted bytes of an unchanged `LiveCatalogState` are not a function of the document. The variance is
+  **per-build, not per-process**: one of four pristine compiles failed 40/40 launches at `:1833` and passed 10/10
+  under `SWIFT_DETERMINISTIC_HASHING=1`, while `run.sh` - which recompiles into `mktemp -d` on every invocation -
+  passed 12/12. That is why the earlier "fails per-process, roughly 5 of 15" characterization - written into
+  plan-ledger §30.6 and the `2449c4f` checkpoint refresh of `docs/reports/OVERNIGHT_EXECUTION_STATE.md` - was
+  wrong: it counted five different binaries as five launches of one. Those texts stay as written; this is the
+  dated correction. Instrumentation
+  also flips the outcome here, which is why the previous first-difference probe never fired; the environment
+  switch is the trustworthy lever.
+- Refuted alternatives, recorded so nobody re-chases them: no `findChannelCandidate` state mutation (value
+  parameters, no `inout`, a top-level `let` of value types at `main.swift:1774`), no encoder memo table, no
+  connection to the S3 gates (that block is at `main.swift:2548-2671`, after `:1833`, and a failing run prints no
+  `assertions:` line at all). The document has exactly one dictionary-shaped field,
+  `logicalIdByMemberId: [String: String]`; `sourcePolicy.backoffMs` is `[Int]` and the arrays encode in fixed
+  order.
+- Blast radius: `:1833` was the only order-sensitive check in the harness; every other encoded-text use is
+  `.contains(...)` or `decoded(...) == state`. The S3 ceiling is denominated in UTF-8 byte counts and
+  permutation preserves length, so every size figure from tasks #53 and #58 stands, and no committed cross-port
+  claim is falsified (`LiveTVCatalogCodec.swift:25-28` already rules that ports compare parsed values, never raw
+  text; Dart `jsonEncode` and `JSON.stringify` are insertion-ordered).
+- Implemented remedy (one line of production, plus the harness saying what it means):
+  `LiveTVCatalogCodec.makeEncoder()` now sets `outputFormatting = [.sortedKeys]`, the same choice
+  `DownloadsStore.swift:71` already makes. No migration: readers address keys by name and the byte count is
+  unchanged; the cost is that Swift's key order now differs from Dart/JS insertion order, which the contract
+  already disclaims. The `:1833` block keeps its byte comparison - which that change makes honest - and adds a
+  decoded-value equality and a UTF-8 length equality, so the check fails for content rather than layout.
+- Observed evidence (local, session-authorized):
+  - `bash Tests/live-foundation/run.sh` → `assertions: 798`, `==> live foundation assertions: 798 (floor 798)`,
+    `live foundation OK`. The floor was raised 796 → 798 from the runner's own printed count, with the same
+    provenance caveat as the 765 and 796 entries (the hosted macOS job for this commit closes it).
+  - Closure probe on the flake itself: five independent compiles of the fixed source, ten launches of each
+    binary → **50/50 pass**, plus a 10/10 control under `SWIFT_DETERMINISTIC_HASHING=1`. The pre-fix baseline for
+    comparison is the Researcher's one pathological build at 40/40 failures. Five builds is a small sample
+    against a one-in-four rate, so this is strong indication rather than proof; the hosted runner is the record.
+  - `./scripts/typecheck.sh` → `typecheck OK (53 files)`.
+  - Falsifiability of the two new harness checks: labelled honestly. A lossy-encoder mutation (drop
+    `logicalIdByMemberId` at encode time) reddens the harness at `main.swift:673`, long before this block, so the
+    new value- and length-equality checks inherit their net from an earlier assertion instead of having been
+    observed failing on their own. They are regression guards against a future encoder that changes layout but
+    not content, not independently proven traps.
+- Still unexplained, and left open deliberately: why precisely one of four pre-fix compiles was pathological
+  (which optimizer decision alters the encoder's internal box history) would need a `-g` build plus `lldb`, and
+  hosted `macos-15` behaviour under the old code is known only indirectly through three green runs at `a0c27ae`.
+  Neither question changes what the fix does.
+- Verification state for this slice: `bash Tests/live-foundation/run.sh` and `./scripts/typecheck.sh` as above.
+  `Sources/` and `Tests/live-foundation/` are the only Swift-side files this changes; `flutter_app/` and
+  `webos_app/` do not read these bytes, so no cross-port file moves here.
+
+## 2026-11-29 (project manager, leader-implemented) — overnight task #55's review should-fixes closed: stale toggle prose and the oversized-catalogue disclosure pins
+
+The independent local review of `8a4e289` (an independent local read, not the Team Code Reviewer's verdict - the
+member delegation was refused again) returned two should-fixes and one nice-to-have. Both should-fixes are closed
+here, in the same push, so the tree does not carry a claim the record has already superseded.
+
+- The wrapper suite's header still said `D1 — off is the default`, which plan §31 made history the moment the
+  owner's ruling landed. It now reads as a past-tense decision and points at where the shipped default is
+  actually pinned (`test/live_channels_pane_test.dart`, the construction group at the end) rather than at a file
+  that does not contain that assertion.
+- The oversized-catalogue disclosure comment in `flutter_app/lib/core/live_multi_source.dart` claimed that a
+  rewording "on either side" fails the test. Three probes on scratch copies disproved half of that sentence, so
+  the test now pins the constants instead of a copy of one - `view.message == liveCatalogOversizedMessage`, the
+  exact user-visible bytes, and that the sentence is not the seam's log string - and the comment states what the
+  probes showed. Observed: rewording the wrapper's sentence → 1 of 18 red (`+5 -1`, `Differ at offset` on the
+  sentence); the store emitting a `corrupt` verdict that stops naming the size reason → the same single case red,
+  falling back to the generic line; rewording the seam's `oversizedDocumentMessage` → **nothing red**, because
+  both sides of that comparison are the same symbol - which is exactly why comparing it as a symbol is the honest
+  pin and copying it into the test would not be. The library comment now says that plainly, so the next reader is
+  not told the test traps something it does not trap.
+- The nice-to-have from that review (seeding the pane test's `:412-447` block with a playlist-bearing document
+  instead of a cached handle) is left open and listed as open in §34 rather than silently dropped.
+- Verification state: `flutter test` → `+274 All tests passed`; `flutter analyze` → `No issues found!` once the
+  `assets/legal/` staging step that CI runs first is executed locally (the three un-staged warnings are expected
+  noise, not a regression). Runtime on any device is NOT VERIFIED; no version, tag, signing, notarization,
+  packaging, installation or publication.
+
+## 2026-11-29 (project manager) — full-suite state at the head carrying the three slices above
+
+`node --test Tests/webos/` → `tests 203 / pass 203 / fail 0`; `bash Tests/live-foundation/run.sh` →
+`assertions: 798 (floor 798)`, `live foundation OK`; `./scripts/typecheck.sh` → `typecheck OK (53 files)`;
+`flutter test` → `+274 All tests passed`; `flutter analyze` → `No issues found!`; `node --check` clean on the
+seven touched JS files. All of it local under the session's suspension of the local-run ban, so every line is
+"Tested locally only" until the hosted trio at the pushed head reports otherwise.

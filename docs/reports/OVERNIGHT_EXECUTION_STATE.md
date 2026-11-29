@@ -10,10 +10,11 @@ dated evidence below is a ledger and must not be restated as history that did no
 - HEAD and pushed remote branch head were both
   `3001cfa2029dbd02336a8aa82f00840b66a79e22` when the previous sentence was written; that was true at
   the time and is superseded here. As of this refresh, `git ls-remote origin ci/github-first-foundation` returned
-  `586aa23d7e73991e77b56556b8b4fbf6d5f2ded6` (the engineer's docs-only commit closing the S3 hosted evidence, whose
-  three runs `46222133708`/`46222133711`/`46222133758` completed success), and this session's head is the code
-  commit `8a4e289` plus the ledger docs commit carrying this refresh — so on resume, re-run `git ls-remote` rather
-  than trusting any head written here.
+  `586aa23d7e73991e77b56556b8b4fbf6d5f2ded6`; then `f034bc268a295bdb6f8790bd2ac87099d43cf70c` was pushed and its
+  three runs (`46223267542` Quality / `46223267634` CI / `46223267574` Build all platforms) all completed success,
+  which is §31's toggle slice closed on hosted. As of this refresh the remote is still `f034bc2`, and this session's
+  new head is the three slices #60/#61/#55-should-fixes plus the ledger docs commit carrying this section — so on
+  resume, re-run `git ls-remote` rather than trusting any head written here.
 - Commit order on the branch, continuing the previous list at `3001cfa`: `1c1c7c1` (B2-J ledger) →
   `985dea1`…`df8aa20` (**B3-D/B3-S/B3-J**: logical channel resolution on all three ports, the
   Swift argument-order fix `3767d3b`, the two hosted-caught suite corrections `522b49b`, the Swift
@@ -31,15 +32,18 @@ dated evidence below is a ledger and must not be restated as history that did no
   `sole-credential-url`, the flag-wiring and empty-join falsifiability gaps closed, floor
   733→765) → `d9dd2b9` (§26.4 resolved, F-b's ledger) → `2449c4f` + `a0c27ae` (**overnight task #54**: the S3
   shared 512 KiB catalog ceiling on all three ports, `MIN_ASSERTIONS` 765→796, hosted-green at `a0c27ae` with the
-  floor confirmed by the hosted macOS job) → `586aa23` (S3 hosted evidence closed) → `8a4e289` + the ledger docs
-  commit of this refresh (**overnight task #55 / plan §31**: `ccloud.liveMultiSource` default ON, the non-destructive
-  disable pinned by three new Flutter cases).
+  floor confirmed by the hosted macOS job) → `586aa23` (S3 hosted evidence closed) → `8a4e289` + `f034bc2`
+  (**overnight task #55 / plan §31**: `ccloud.liveMultiSource` default ON, the non-destructive disable pinned by
+  three new Flutter cases; hosted-green at `f034bc2`) → the three slices and the ledger docs commit of this refresh
+  (**overnight tasks #60 and #61 plus plan §34**: webOS writes proven by read-back with `node --test Tests/webos/`
+  184→203, the Swift catalog encoder canonicalised with `MIN_ASSERTIONS` 796→798, and the two review should-fixes
+  from the local review of `8a4e289` closed).
 - `main`: `6dfd925095b0090b623443f396388fd4d552db63` — untouched, never developed on.
-- Worktree: the primary checkout at `/Users/roham/Documents/CCloudMac` is clean. Task #55 ran in an isolated
-  worktree, `/private/tmp/ccloud-pm-toggle` on branch `pm/toggle-default`, because a read-only member was working in
-  the primary checkout at the time; it was rebased onto `586aa23` before pushing, so no member's uncommitted work
-  was ever exposed to another member's restore. That worktree is the branch's live workspace until this slice's
-  hosted runs settle.
+- Worktree: leader-authored slices keep running in isolated git worktrees because member agents share the primary
+  checkout at `/Users/roham/Documents/CCloudMac`. `#55` used `/private/tmp/ccloud-pm-toggle`
+  (`pm/toggle-default`, rebased onto `586aa23`, merged as `8a4e289`/`f034bc2`); `#60`, `#61` and `§34` used
+  `/private/tmp/ccloud-pm-webos-writes` branched from `f034bc2`. No member's uncommitted work was ever exposed to
+  another member's restore, and the primary checkout stayed clean throughout.
 - Open pull requests: none. Release tags: none (`v2.0.0` was never tagged).
 - Canonical identity: version `2.0.0`, global build `22` (Android `versionCode 22`).
   The next release identity (expected `2.1.0` + build `23`) is still an undecided task.
@@ -248,6 +252,23 @@ Local at the same bytes ("tested locally only", NOT device acceptance): `flutter
 10 new); `node --test Tests/webos/` → `# tests 179 / # pass 179 / # fail 0` plus `typecheck OK (53
 files)`; `bash Tests/live-foundation/run.sh` → `assertions: 765 / ==> live foundation assertions:
 765 (floor 765) / live foundation OK`.
+
+### At `f034bc2` (overnight task #55 / plan §31: the owner's default-ON toggle ruling)
+
+| Workflow | Run | Result |
+| --- | --- | --- |
+| Quality | `46223267542` | **success** — six jobs, all completed/success (Workflow lint `141222506476`, Required NOTICE files `141222506632`, Dependency vulnerability scan `141222506642`, Repository hygiene `141222506651`, Version consistency `141222506725`, Secret scan `141222506730`) |
+| CI | `46223267634` | **success** — `macOS arm64 typecheck` `141222507151` prints `typecheck OK (53 files)` and `==> live foundation assertions: 796 (floor 796)`; `webOS static JS/JSON/service validation` `141222506956` prints `# tests 184 / # pass 184 / # fail 0`; `Flutter analyze and tests` `141222507087` prints `No issues found!` and `🎉 273 tests passed, 1 skipped.`; `Live API verification` `141222508509` is completed/**skipped**, which is the intended behaviour off pull-request events |
+| Build all platforms | `46223267574` | **success** — `windows / Windows release build` `141222507312`, `macos / macOS arm64 build` `141222507513`, `webos / webOS IPK` `141222507522`, `windows / Dart analyze` `141222507590`, `android / Android/TV universal APK + AAB` `141222507621`, plus the four Windows proof jobs `141223866571` install + smoke, `141223866595` runtime smoke, `141223866640` compatibility package (Skia) |
+
+**Why these three numbers matter for the next slice.** The hosted counts at this head are the baselines the pushed
+#60/#61 slices must move: webOS `184 → 203` (nineteen new write-proof cases), Swift assertions `796 → 798` (the
+floor in `Tests/live-foundation/run.sh` was raised from the runner's own printed count, and the hosted job is what
+closes that provenance note), Flutter `273 passed, 1 skipped` unchanged in count because §34 touched only a comment
+and three assertions inside existing cases. The single hosted skip is
+`platform_identity_test.dart: this macOS host produces the macOS label through the real path`, which is skipped on
+the `ubuntu-latest` runner and therefore does run locally on this Mac - that is the whole difference between hosted
+`273 passed, 1 skipped` and local `+274 All tests passed`. Both describe a 274-case suite.
 
 ### Earlier heads, for continuity
 
@@ -895,3 +916,54 @@ oversized stored catalog discloses «بزرگ‌تر از حد مجاز» on a f
 `channelsLoader == null` being exercised only by reading, and §18.5's built-in-row fold asymmetry all remain open
 exactly as §30.6/§30.8 recorded them. Runtime on Android, TV, Windows, webOS or Mac is NOT VERIFIED.
 Verdict unchanged: **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
+
+## 2026-11-29 (project manager, leader-implemented) — checkpoint refresh for the `#60` / `#61` / `§34` slices
+
+**This section replaces the "current" state lines of every section above it.** Text above stays as written; only
+the pointers move.
+
+**State.** Remote head `f034bc268a295bdb6f8790bd2ac87099d43cf70c`, all three of its runs completed success (see the
+`f034bc2` hosted ledger above). Nothing was in flight when this slice was prepared, which is what made a single
+push safe under `cancel-in-progress: true`; on resume, re-run `git ls-remote` and `gh run list` before pushing
+anything else. `main` untouched; version `2.0.0` / global build `22` unchanged; no tag, no pull request, nothing
+installed on the owner's running app.
+
+**Completed since the last refresh (`f034bc2`).** Three slices, landed as three code commits on
+`/private/tmp/ccloud-pm-webos-writes` branched from `f034bc2`, plus this ledger commit:
+- **#60**, `14ffb1e` — webOS store writes are proven by read-back; a refused write costs nothing that was
+  already stored. Contract, files, nineteen cases, seven observed mutations: plan §32, `EXECUTION_LOG.md` task #60.
+- **#61**, `0d938b0` — the `:1833` flake is per-*build* `JSONEncoder` key order; `makeEncoder()` is now `[.sortedKeys]` and the
+  harness check compares value and UTF-8 length as well as bytes. `MIN_ASSERTIONS` 796 → 798. Root cause, refuted
+  alternatives, blast radius, 50/50 closure probe: plan §33, `EXECUTION_LOG.md` task #61. This section also
+  **corrects** §30.6 and the `2449c4f` refresh, which called the flake per-process; those texts stay, the correction
+  is dated here.
+- **#55 should-fixes (§34)**, `9602901` — the stale "off is the default" header in `live_multi_source_test.dart` and the
+  half-true falsifiability claim in `live_multi_source.dart`, both closed against three observed probes. Plan §34.
+
+**Authorization shape.** Unchanged from the previous refresh: the mission suspended the local-run ban for this
+session only, so `node --test`, `bash Tests/live-foundation/run.sh`, `flutter test`, `flutter analyze`,
+`./scripts/typecheck.sh` all ran here and every figure is "Tested locally only". Closed gates stayed closed: no
+signing, notarization, packaging, publication, deployment, version or tag change, no touch of the installed Mac
+app. The webOS delegation was refused again (`COLLABORATION_MCP_TEAM_LEADER_REQUIRED`), which is why #60 is
+leader-implemented; the review #55 consumed is an independent local review, not the Team Code Reviewer's verdict.
+
+**Current task.** Push the four commits, then watch Quality / CI / Build all platforms at the new head and confirm
+the hosted numbers move exactly as predicted: webOS `# tests 203 / # pass 203 / # fail 0`, Swift
+`==> live foundation assertions: 798 (floor 798)`, `typecheck OK (53 files)`, Flutter unchanged at
+`273 tests passed, 1 skipped`. If the hosted macOS job prints a different assertion count than 798, the floor entry
+in `Tests/live-foundation/run.sh` gets a dated correction rather than a silent edit.
+
+**Next after that, in mission priority order.** §26.4's remaining seam, then #57's cross-port wiring (the pane test
+seeding item from §34.4 belongs there), then the playlist-manager UI and URL budget; Phase C failover and the
+subtitle phases follow only behind verified shared contracts. #56's scoped review must now cover
+`c798b59..HEAD`, i.e. S3, the toggle flip and these three slices - the member route keeps being refused per turn,
+so the honest fallback remains a read-only local pass, labelled as such.
+
+**Open observations carried forward, unchanged except where noted.** The 512 KiB ceiling's data-policy consequence
+(a large stored import is refused by default with a Persian sentence) is an owner decision item, not a defect. The
+longer Persian settings subtitle has never been rendered on a device. §18.5's built-in-row fold asymmetry, the
+uncapped synchronous decode and the read-only `channelsLoader == null` path remain open as recorded. New from #60:
+`player.js`'s per-tick `CC.history.record` now rolls progress back silently on a device that starts refusing
+mid-session - by design, because no claim is made to the viewer - and that behaviour is untested on hardware.
+Runtime on Android, TV, Windows, webOS or Mac is NOT VERIFIED. Verdict unchanged:
+**DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
