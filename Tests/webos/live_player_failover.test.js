@@ -198,7 +198,7 @@ function parseInto(root, html, dom) {
       selfClosing = true;
     }
     const name = /^([A-Za-z][-\w]*)/.exec(inner);
-    const e = dom.createElement(name ? name[1] : 'div');
+    const e = dom.document.createElement(name ? name[1] : 'div');
     const after = name ? inner.slice(name[1].length) : inner;
     const attrRe = /([-\w:@]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'))?/g;
     let m;

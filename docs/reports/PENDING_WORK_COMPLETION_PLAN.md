@@ -4943,3 +4943,93 @@ rather than on the player, and the failure messages are written to say which sta
 fail. Everything about a real webOS device remains exactly as §54.8 states it: no TV, no emulator, no hardware
 pipeline, no measured failover time, no continuity claim across a real segment boundary. **DEVELOPMENT BUILDS VERIFIED
 — RELEASE BLOCKED** stands unchanged.
+
+## 56. TASK #94 (2026-11-29, settle): the hosted round comes back RED on its own harness, the census arithmetic was exact, and the ladder assertions have still never run
+
+This section is the record of what the runner printed for `09c26e5`, of the one defect that produced every RED, and of
+the correction that is committed but deliberately **not pushed** — §1's authorization carried exactly one push and it
+is spent. Nothing in §55 is rewritten or deleted; §55 stays as the prediction it was at push time, and the
+prediction-versus-actual comparison lives here.
+
+**56.1 The round, and the gate that was read before it.** One fast-forward push `149a0e2..09c26e5` on
+`ci/github-first-foundation`, three commits: `f3759b6` (the §53 settle correction, numstat 48/0 + 2/2 + 28/0 + 92/0),
+`1353b47` (P2, numstat 4/4 + 899/0 + 92/18), `09c26e5` (§54/§55 ledgers, numstat 63/0 + 59/0 + 178/0). Pre-push
+readings matched the brief exactly: dev head `149a0e2ef2b9e2518eadde195a828c2f671c8caa`, `main`
+`6dfd925095b0090b623443f396388fd4d552db63`, ancestry a fast-forward, the three prior runs terminal. Post-push:
+dev `09c26e5f0de4b16fc40d0e0823fbd3bfe3a10eb3`, `main` byte-unchanged at the same SHA. No release, tag, signing,
+install, or `main` movement. Working tree was clean at the push.
+
+**56.2 Predicted versus printed, for every census.**
+
+| Census | §55.7 predicted | `09c26e5` printed | Verdict |
+| --- | --- | --- | --- |
+| webOS count | `# tests 260` | `1..260`, `# tests 260` | exact |
+| webOS outcome | `# pass 260 / # fail 0` | `# pass 247 / # fail 13` | **wrong** |
+| webOS other | `# suites 0 / # skipped 0` | `# suites 0 / # cancelled 0 / # skipped 0 / # todo 0` | exact |
+| Swift harness | `==> live foundation assertions: 890 (floor 833)` | identical | exact, floor untouched |
+| Swift typecheck | `typecheck OK (54 files)` | identical | exact |
+| Flutter analyze | clean | `No issues found! (ran in 17.0s)` | exact |
+| Flutter tests | `🎉 285 tests passed, 1 skipped.` | identical, the skip still the macOS-host identity case | exact |
+| Registration | automatic, directory-scanned | the thirteen sites are `not ok 154`-`166` with no suite-list edit | exact |
+| Quality | green | run `46301688755` completed success, six jobs | exact |
+| Build | eight jobs green | run `46301688762` completed **failure**, one job down and three skipped | **wrong, not from this diff** |
+
+The arithmetic result is the useful half of the bad news: 260 printed means the count model in §55.7 (236 top-level
+`test(` sites + 11 loop iterations + 13 new sites) is confirmed against the runner, not just against my own grep.
+247 passing equals the entire pre-existing suite, which is the hosted proof that P2 broke nothing that was already
+green, and `ok 79 - the cap is the row’s distinct address count, never a fixed number` is the hosted proof that
+`f3759b6` fixed the §53 RED rather than re-labelled it. `# fail 13` is exactly, and only, the new file.
+
+**56.3 One defect, thirteen aborts.** Every failing case carries the identical error and the identical stack:
+`TypeError: dom.createElement is not a function` at `live_player_failover.test.js:201` inside `parseInto`, called
+from the `innerHTML` setter at `:248`, called from `player.js`’s own `build()` at template line `:27`, reached from
+`openLive`/`openVod`. No assertion in any of the thirteen cases was ever reached. The cause is in the test seam, not
+in the player: `makeElement`’s third parameter is the DOM **wrapper** — the same object `:295` reads as
+`dom.document.activeElement` — but `parseInto` treated it as a document and called `dom.createElement`. The suite
+boots cleanly and the overlay object exists; only the first nested tag inside the overlay’s `innerHTML` throws, and
+`player.js` writes twenty-odd nested tags there before `open()` returns.
+
+**56.4 The correction.** `:201` now calls `dom.document.createElement(...)`, which makes the parameter mean one
+thing through the whole seam. Numstat `1/1`: one line changed, no line added or removed, so the file is still 899
+lines with thirteen `test(` sites and §55’s census arithmetic and file citations stay true. `node --check` passes —
+**LOCAL, syntax only**, and no suite was run locally, per the GitHub-only mandate. It is committed on top of
+`09c26e5` and left unpushed; `cancel-in-progress` plus the `ci.yml:39-41` concurrency key make a second push this
+round an evidence-destroying act, not a verification step.
+
+**56.5 What the fix does not buy, stated plainly.** Because all thirteen cases died at the same first statement, the
+assertion chains themselves have never executed anywhere — not locally, not hosted. What exists for them is a static
+re-audit, recorded so the next reviewer can attack it rather than trust it: the ladder sequences in cases 1-7 against
+`attemptOrderOf`’s documented anchor-then-row-order output; case 8’s `deepEqual(scheduled(), [4000])` against
+`showControls()`’s clear-then-schedule ordering and `close()`’s 30 ms focus restore; case 9’s `calls.load === 3`
+against the build/advance/teardown loads; case 13’s listener-order reasoning, where `seekOnce` is registered during
+`loadMedia` at `:79` **before** the metadata binding at `:90`, and both are then guarded by
+`P.currentSource === source` at `:110` and `:285`; the `ERR_NO_ALT`/`ERR_WITH_ALT` transcriptions against
+`player.js:304-310`; and `selectorParts`’ coverage of every selector `player.js` actually queries. That is reasoning,
+not evidence. **The thirteen cases stay NOT VERIFIED until a hosted run says otherwise.**
+
+**56.6 The Windows job fell over upstream, not here.** `windows / Windows release build` failed during CMake
+configure inside the `media_kit` Windows video-libs plugin: the archive it downloads at configure time failed the
+plugin’s own integrity check, so `flutter build` stopped with “Unable to generate build files”. Nothing in the pushed
+range touches that layer — `git diff --name-only 149a0e2..09c26e5` is six files, all under `Tests/webos/`,
+`webos_app/app/js/` and `docs/reports/`/`EXECUTION_LOG.md`, with no Dart, `pubspec`, CMake, workflow or dependency
+file — and the same job was green at `149a0e2`, `72e4c1e` and `21f5626`. Three downstream windows jobs were skipped
+with it, so **the installer install-and-launch proof did not run for this head**; the proof itself is untouched and
+this is a hole in the evidence for `09c26e5`, not a regression of it. The right next step is a hosted re-run of the
+failed job on the same SHA, which needs no push and spends none of the round’s authorization; the ban on local
+Flutter/Windows work still applies.
+
+**56.7 Next-round prediction, exactly.** With only §56.4 landed, the webOS counter block should print
+`# tests 260`, `# suites 0`, `# pass 260`, `# fail 0`, `# cancelled 0`, `# skipped 0`, `# todo 0`. The discriminating
+signal is the *shape* of any remaining RED: a harness seam still wrong fails with a `TypeError` naming
+`live_player_failover.test.js`, while a real defect in the ladder fails on an assertion message that quotes the DOM
+state it found through `visibleDump`, redacted to counts. Swift stays
+`typecheck OK (54 files)` and `==> live foundation assertions: 890 (floor 833)`, Flutter stays
+`🎉 285 tests passed, 1 skipped.`, and Quality stays six green jobs, because none of those layers is touched by the
+correction. The windows build is not predicted: it needs its own re-run before it has anything to say.
+
+**56.8 Standing state after the settle.** `main` is byte-untouched. No floor, pin, `MIN_ASSERTIONS`, `LEDGER` or
+`EXPECTED_FILES` entry was moved at any point in this round, and no existing test was skipped, weakened or deleted.
+No subtitle code was written; §54 remains decisions only. The webOS failover slice is **implemented and statically
+reviewed, with its acceptance evidence still open**, and no device, emulator or TV-browser claim is made anywhere in
+it. **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED** stands, now with the additional honest qualifier that the P2
+test evidence is RED-until-rerun rather than green.

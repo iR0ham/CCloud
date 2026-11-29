@@ -1911,3 +1911,36 @@ Plan §40 carries the argument; this is the checkpoint. Head at assignment `5ff6
   Local execution was `node --check` on the two JavaScript files only — **LOCAL, syntax only** — and the fake DOM is a
   tokenizer, not a browser, so a hosted RED may be the harness rather than the player. No TV, emulator or hardware
   pipeline is implicated in any claim here. Verdict unchanged: **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
+
+## task #94 settle (2026-11-29) - the census arithmetic reproduced exactly, thirteen cases went RED on one harness TypeError, and the correction waits unpushed for the next round
+
+- **Hosted outcome.** Quality `46301688755` success; CI `46301688734` failure with `1..260`, `# tests 260`,
+  `# pass 247`, `# fail 13`, `# cancelled 0`, `# skipped 0`, `# todo 0`; Build `46301688762` failure. Dev head
+  `09c26e5f0de4b16fc40d0e0823fbd3bfe3a10eb3`, `main` still `6dfd925095b0090b623443f396388fd4d552db63`. No second push,
+  no amend, no squash of `f3759b6`.
+- **Exact predictions.** The `# tests 260` count (236 static + 11 fixture iterations + 13 new) reproduced, with
+  automatic directory-scanned registration. `# pass 247` is the entire pre-existing suite green, so P2 broke nothing
+  already passing; `ok 79` confirms the §53 cap-case fix is real. `typecheck OK (54 files)`,
+  `==> live foundation assertions: 890 (floor 833)`, `No issues found!`, `🎉 285 tests passed, 1 skipped.` all printed
+  as predicted.
+- **One defect, thirteen aborts.** Every RED is `TypeError: dom.createElement is not a function` at
+  `live_player_failover.test.js:201` (`parseInto`) called from the `innerHTML` setter at `:248` through
+  `player.js:27`’s overlay template. `makeElement`’s third parameter is the DOM wrapper (`:295` reads
+  `dom.document.activeElement`), but the tokenizer used it as a document. Nothing reached an assertion.
+- **Correction.** `:201` → `dom.document.createElement(...)`; numstat `1/1`, line-neutral, file still 899 lines and
+  thirteen sites so §55 stays citable. `node --check` OK — **LOCAL, syntax only**. Committed above `09c26e5`, left
+  unpushed because the round’s one push is spent and a second push under `cancel-in-progress` destroys the evidence.
+- **Not to be read as green.** The thirteen assertion chains have never executed anywhere; what exists is a static
+  re-audit of the queue sequences, the timer-ledger arithmetic (`[4000]` mid-pass, `[30]` after `close()`),
+  `calls.load === 3`, the `seekOnce`-before-metadata listener order guarded by `P.currentSource === source` at
+  `:110`/`:285`, the byte transcriptions of `player.js:304-310`, and `selectorParts` coverage. P2’s test evidence is
+  RED-pending-rerun, and every device claim stays exactly as §54.8 states it: none.
+- **Windows fell over upstream.** The release build stopped in the `media_kit` Windows video-libs plugin when the
+  archive it downloads failed the plugin’s integrity check (“Unable to generate build files”). Six files changed in
+  `149a0e2..09c26e5`, all webOS tests/runtime-plus-ledgers: no Dart, `pubspec`, CMake, workflow or dependency file, and
+  the job was green at `149a0e2`, `72e4c1e`, `21f5626`. Three downstream windows jobs were skipped, so this head has no
+  installer install-and-launch proof; re-run the failed job on the same SHA — no push needed.
+- **Next round, predicted.** `# tests 260 / # pass 260 / # fail 0 / # skipped 0`, and the RED *shape* is the
+  discriminator: a `TypeError` naming the test file means the seam, an assertion quoting `visibleDump` means the
+  player. Swift/Flutter/Quality unchanged; the windows build needs its own re-run before it can be predicted.
+  Verdict: **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
