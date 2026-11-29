@@ -544,6 +544,61 @@ window.CC = window.CC || {};
     issueSecretRefusal: ISSUE_SECRET_REFUSAL,
     issueFoldGap: ISSUE_FOLD_GAP,
     issueCredentialExcluded: ISSUE_CREDENTIAL_EXCLUDED,
-    compose: compose
+    compose: compose,
+    attemptOrderOf: attemptOrderOf
   };
+
+  /**
+   * Attempt order for one row: the anchor first, then every other address the row lists, in array order.
+   *
+   * P1 lands the rule and no wiring: nothing calls this yet — `js/player.js` reads no `streams` field at all — so
+   * `Tests/webos/live_attempt_order.test.js` is the only consumer and playback on a real device stays unverified.
+   * The rule is deliberately NOT the Swift or Dart ordering. `Sources/Player/PlaybackController.swift:212-221`
+   * puts a saved preference first and pushes unhealthy addresses last through `LinkHealth`, and
+   * `flutter_app/lib/screens/player_screen.dart:282-305` rotates over preference plus health the same way. webOS
+   * has neither substrate and the owner closed that request on 2026-11-29, so this orders by position alone: no
+   * health input, no preference input, no clock, no storage, no DOM, no network.
+   *
+   * `anchor` takes what a caller already holds — an index into the row's own array, or a stream value. An anchor
+   * the row does not list is ignored rather than honoured, because inventing an address the row never carried is
+   * not something a display helper may do, and an unresolvable anchor leaves the array order intact. Dedupe is
+   * exact-string, which is narrower than `unionRow`'s canonical comparison above: an anchored row keeps its own
+   * stream text by design, so two spellings of one origin may legitimately both be tried. Repeated identical
+   * strings are the one shape that is provably waste — `api.js:329` builds the list by mapping, trimming and
+   * filtering without deduplicating, and the union concatenates contributed addresses onto the anchor's own list
+   * — so a document that repeats an address yields a row that repeats it. An empty cell is not an attempt either
+   * and is dropped for the same reason.
+   *
+   * The result is therefore a permutation of the row's distinct non-empty addresses, so its length is that count
+   * and never a fixed cap: no number is added to this file or to the shared vocabulary. The returned array is
+   * always fresh — the list is rebuilt rather than reordered in place, so the caller's row and array survive the
+   * call — and degenerate input (missing, non-array, empty, single-element, a row with no primary) answers with a
+   * safe list instead of throwing.
+   */
+  function attemptOrderOf(streams, anchor) {
+    var values = stringList(streams);
+    var start = null;
+    var i;
+    if (typeof anchor === 'number') {
+      if (typeof values[anchor] === 'string' && values[anchor].trim() !== '') start = values[anchor];
+    } else if (typeof anchor === 'string' && anchor.trim() !== '') {
+      for (i = 0; i < values.length; i++) {
+        if (values[i] === anchor) start = anchor;
+      }
+    }
+
+    var order = [];
+    var seen = {};
+    if (start !== null) {
+      order.push(start);
+      seen[start] = true;
+    }
+    for (i = 0; i < values.length; i++) {
+      var url = values[i];
+      if (url.trim() === '' || hasOwn(seen, url)) continue;
+      seen[url] = true;
+      order.push(url);
+    }
+    return order;
+  }
 })();

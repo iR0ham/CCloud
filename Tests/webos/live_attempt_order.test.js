@@ -1,0 +1,316 @@
+/* Task #85 P1 acceptance: the webOS per-row attempt-order helper.
+ *
+ * `live_source_composer.js` joins every contributed address into `row.streams`, and §49.2 recorded that nothing on
+ * webOS reads that list: `grep -n streams webos_app/app/js/player.js` is 0 hits and both entry points hand the player
+ * the single `primaryStream`. P1 lands the ordering rule the playback slice (P2) will need, with no wiring — this
+ * suite is the helper's only consumer, so the evidence here is logic-level and says nothing about a TV playing
+ * anything. That is the same shape as the `14ffb1e` write-proof precedent: the rule is provable before it is called.
+ *
+ * The rule is deliberately NOT the Swift or Dart ordering, and that asymmetry is the point of testing it in a
+ * webOS-local suite instead of a twelfth shared fixture case (the leader's refinement of 2026-11-29, recorded in
+ * plan §50.3): `Sources/Player/PlaybackController.swift:212-221` puts a saved preference first and pushes unhealthy
+ * addresses last through `LinkHealth`, and `flutter_app/lib/screens/player_screen.dart:282-305` rotates over
+ * preference plus health. webOS has neither substrate, and the owner closed that request on 2026-11-29, so
+ * `attemptOrderOf` orders by position only.
+ *
+ * The modules boot into a sealed scope exactly as `Tests/webos/live_source_composer.test.js:97-137` does it, through
+ * the same `MODULES` list in `index.html` order (`:44-53`), so the helper is exercised on the shipping module and not
+ * on a paraphrase of it. (`Tests/webos/transport.test.js:76-93` is the `vm.runInNewContext` form of the same idea;
+ * this suite uses the loader its own module's existing suite uses.) `vm.runInNewContext` aside, everything asserted
+ * is Node-level: no webOS device, emulator or TV browser is involved, and none is claimed.
+ *
+ * Falsifiability, per group, argued from source (the GitHub-only mandate means no mutation run happens here — the
+ * reasoning is recorded instead of observed):
+ *  * drop the anchor move and cases 2, 3 and 10 answer in array order, which their assertions reject;
+ *  * dedupe after placing the anchor instead of resolving the anchor against the caller's array moves case 4;
+ *  * delete the dedupe and case 5 returns a repeated address;
+ *  * add a fixed cap and case 6 stops returning the distinct count;
+ *  * honour an anchor the row does not carry and case 7 gains an address that no row listed;
+ *  * let degenerate input throw, or let an empty cell through, and case 8 fails;
+ *  * return the caller's array, or reorder it in place, and case 9 fails on identity and on the preserved copy;
+ *  * read a health, preference or clock input, or take a third parameter, and case 11 fails on `Function.length`
+ *    and on the parameter list it pins.
+ */
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const test = require('node:test');
+
+const ROOT = path.resolve(__dirname, '../..');
+const JS_DIR = path.join(ROOT, 'webos_app', 'app', 'js');
+const MODULE = 'live_source_composer.js';
+
+// Identical to `Tests/webos/live_source_composer.test.js:44-53`: a device that boots one of these suites boots the
+// same stack in the same order, so a helper proven here is proven in the module the TV actually loads.
+const MODULES = [
+  'util.js',
+  'playlist_contracts.js',
+  'playlist_parser.js',
+  'channel_identity.js',
+  'unified_catalog.js',
+  'builtin_catalog_adapter.js',
+  'live_catalog_store.js',
+  MODULE
+];
+
+const SEALED_GLOBALS = [
+  'window',
+  'localStorage',
+  'sessionStorage',
+  'indexedDB',
+  'document',
+  'navigator',
+  'location',
+  'fetch',
+  'XMLHttpRequest',
+  'WebSocket',
+  'TextEncoder',
+  'URL',
+  'URLSearchParams',
+  'require',
+  'process',
+  'Buffer',
+  'global',
+  'globalThis'
+];
+
+function fakeStorage() {
+  const data = {};
+  return {
+    data: data,
+    getItem: function (key) {
+      return Object.prototype.hasOwnProperty.call(data, key) ? data[key] : null;
+    },
+    setItem: function (key, value) {
+      data[key] = String(value);
+    },
+    removeItem: function (key) {
+      delete data[key];
+    }
+  };
+}
+
+function loadInto(scope, storage, moduleName) {
+  const file = path.join(JS_DIR, moduleName);
+  assert.ok(fs.existsSync(file), moduleName + ' is missing; task #85 P1 owns no other file');
+  const source = fs.readFileSync(file, 'utf8');
+  const body = '"use strict";\nvar CC = window.CC = window.CC || {};\n' + source;
+  const factory = Function.apply(null, SEALED_GLOBALS.concat([body]));
+  const values = SEALED_GLOBALS.map(function (key) {
+    if (key === 'window') return scope;
+    if (key === 'localStorage') return storage;
+    return undefined;
+  });
+  try {
+    factory.apply(null, values);
+  } catch (error) {
+    assert.fail(moduleName + ' could not be evaluated inertly: ' + error.message);
+  }
+  return scope;
+}
+
+// Each test boots its own device: a fresh sealed scope over a fresh storage double, so no case can inherit another
+// case's module state — which matters here because the whole claim is that the helper keeps no state of its own.
+function boot() {
+  const storage = fakeStorage();
+  const scope = {};
+  for (const name of MODULES) loadInto(scope, storage, name);
+  assert.ok(scope.CC, 'the modules attached no CC namespace to window');
+  const composer = scope.CC.liveSourceComposer;
+  assert.ok(composer, 'the composer never attached itself');
+  assert.equal(typeof composer.attemptOrderOf, 'function', 'the composer exports no attemptOrderOf()');
+  return { CC: scope.CC, composer: composer, order: composer.attemptOrderOf };
+}
+
+test('the composer exports the attempt order next to the compose it belongs to', function () {
+  const device = boot();
+  assert.equal(typeof device.composer.attemptOrderOf, 'function', 'the helper is not a function');
+  assert.equal(typeof device.composer.compose, 'function', 'adding a key must not displace the joined list');
+  assert.notEqual(device.composer.attemptOrderOf, device.composer.compose, 'two names, two jobs');
+});
+
+test('an index anchor leads the list and the rest keeps array order', function () {
+  const device = boot();
+  const streams = ['https://cdn.example/a.m3u8', 'https://cdn.example/b.m3u8', 'https://cdn.example/c.m3u8'];
+  assert.deepEqual(
+    device.order(streams, 1),
+    [streams[1], streams[0], streams[2]],
+    'the second address is tried first, then the rest in the order the row lists them'
+  );
+  assert.deepEqual(device.order(streams, 0), streams, 'an index of zero is already the array order');
+  assert.deepEqual(
+    device.order(streams, 2),
+    [streams[2], streams[0], streams[1]],
+    'and the last address leads without the tail being reversed'
+  );
+});
+
+test('a stream value anchors the same way an index does', function () {
+  const device = boot();
+  const streams = ['https://cdn.example/a.m3u8', 'https://cdn.example/b.m3u8', 'https://cdn.example/c.m3u8'];
+  assert.deepEqual(
+    device.order(streams, streams[2]),
+    [streams[2], streams[0], streams[1]],
+    'the caller may hand the address it is playing instead of its position'
+  );
+  assert.deepEqual(device.order(streams, streams[0]), streams, 'anchoring the first entry changes nothing');
+});
+
+test('an index addresses the caller array, not a list the helper shortened first', function () {
+  const device = boot();
+  const streams = [
+    'https://cdn.example/a.m3u8',
+    'https://cdn.example/a.m3u8',
+    'https://cdn.example/b.m3u8'
+  ];
+  assert.deepEqual(
+    device.order(streams, 2),
+    [streams[2], streams[0]],
+    'index 2 is the third address the row carries; shortening the list before indexing would answer with index 2 ' +
+      'missing and lead with the duplicate instead'
+  );
+});
+
+test('identical addresses are tried once, at their first position', function () {
+  const device = boot();
+  const streams = [
+    'https://cdn.example/a.m3u8',
+    'https://cdn.example/b.m3u8',
+    'https://cdn.example/a.m3u8',
+    'https://cdn.example/c.m3u8',
+    'https://cdn.example/b.m3u8'
+  ];
+  assert.deepEqual(
+    device.order(streams, 0),
+    [streams[0], streams[1], streams[3]],
+    'the repeated halves disappear and the surviving order is first-occurrence order'
+  );
+  assert.deepEqual(
+    device.order(streams, 2),
+    device.order(streams, 0),
+    'anchoring the second copy of the same address is the same attempt order, not a different one'
+  );
+});
+
+test('the cap is the row’s distinct address count, never a fixed number', function () {
+  const device = boot();
+  const many = [];
+  for (let i = 0; i < 30; i++) many.push('https://cdn.example/n' + i + '.m3u8');
+  for (let d = 0; d < 6; d++) many.push(many[d]);
+  const out = device.order(many, 0);
+  assert.equal(out.length, 30, 'thirty distinct addresses buy thirty attempts, so no constant is hiding here');
+  assert.equal(new Set(out).size, out.length, 'and nothing repeated itself into the list');
+  assert.deepEqual(out.slice(0, 7), many.slice(0, 7), 'the tail keeps array order behind the anchor');
+  assert.deepEqual(out.slice(7), many.slice(7), 'and so does the long tail behind it');
+
+  const one = device.order(['https://cdn.example/solo.m3u8'], 0);
+  assert.deepEqual(one, ['https://cdn.example/solo.m3u8'], 'a single row still answers with one attempt');
+});
+
+test('an anchor the row does not carry is ignored rather than invented', function () {
+  const device = boot();
+  const streams = ['https://cdn.example/a.m3u8', 'https://cdn.example/b.m3u8'];
+  assert.deepEqual(device.order(streams, 'https://cdn.example/absent.m3u8'), streams,
+    'a value the row never listed must not become an attempt');
+  assert.deepEqual(device.order(streams, 99), streams, 'an index past the end is no anchor');
+  assert.deepEqual(device.order(streams, -1), streams, 'and neither is a negative one');
+  assert.deepEqual(device.order(streams, 1.5), streams, 'a fractional index names no address');
+  assert.deepEqual(device.order(streams, NaN), streams, 'NaN is not a position');
+  assert.equal(device.order(streams, 'https://cdn.example/absent.m3u8').length, 2, 'no address was added');
+});
+
+test('degenerate input answers with a safe list instead of throwing', function () {
+  const device = boot();
+  const order = device.order;
+  assert.deepEqual(order(undefined, 0), [], 'no list is no attempts');
+  assert.deepEqual(order(null, 0), [], 'and a null list is the same answer');
+  assert.deepEqual(order('https://cdn.example/a.m3u8', 0), [], 'a bare string is not a streams array');
+  assert.deepEqual(order({}, 0), [], 'an object is not a streams array');
+  assert.deepEqual(order([], 0), [], 'an empty array is empty, not undefined');
+  assert.deepEqual(order(['a', null, 7, undefined, 'b'], 0), ['a', 'b'], 'non-string entries name no address');
+  assert.deepEqual(order([' ', '', 'a'], 0), ['a'], 'an empty cell is not an attempt');
+  assert.deepEqual(order(['', 'a'], ''), ['a'], 'and an empty anchor is not one either');
+  assert.deepEqual(order(['a', 'b'], undefined), ['a', 'b'], 'a missing anchor leaves the array order');
+  assert.deepEqual(order(['a', 'b'], true), ['a', 'b'], 'a boolean is not an anchor');
+  assert.deepEqual(order(['a', 'b'], { url: 'a' }), ['a', 'b'], 'an object is not an anchor');
+  assert.deepEqual(order([null, null], 0), [], 'a row of nothing usable is an empty list, not an error');
+});
+
+test('the caller array and the row that holds it survive the call', function () {
+  const device = boot();
+  const streams = ['https://cdn.example/a.m3u8', 'https://cdn.example/b.m3u8', 'https://cdn.example/a.m3u8'];
+  const before = streams.slice();
+  const out = device.order(streams, 1);
+  assert.notEqual(out, streams, 'the helper hands back a fresh array, never the caller’s');
+  assert.deepEqual(streams, before, 'and the caller’s array is untouched, in place and in order');
+  out.push('https://cdn.example/extra.m3u8');
+  assert.equal(streams.length, 3, 'writing to the result cannot reach the row that produced it');
+  assert.equal(device.order(streams, 1).length, 2, 'the next call still sees the row it was given');
+});
+
+test('a composed row’s own stream list is what the helper orders', function () {
+  const device = boot();
+  // `compose` with no stored state is the identity path, so these are `api.js`-shaped rows arriving unchanged — and
+  // `api.js:329` builds `streams` by mapping, trimming and filtering without deduplicating. Duplicates therefore
+  // reach the helper from production data, not from a fixture invented to need them.
+  const rows = [
+    {
+      nanoid: 'n1',
+      name: 'one',
+      streams: ['https://cdn.example/a.mp4', 'https://cdn.example/a.mp4', 'https://cdn.example/b.m3u8'],
+      languages: [],
+      country: 'IR',
+      isGeoBlocked: false,
+      stringId: 'n1',
+      primaryStream: 'https://cdn.example/a.mp4',
+      languageLabel: 'نامشخص'
+    },
+    {
+      nanoid: 'n2',
+      name: 'two',
+      streams: ['', 'https://cdn.example/c.m3u8'],
+      languages: [],
+      country: 'IR',
+      isGeoBlocked: false,
+      stringId: 'n2',
+      primaryStream: '',
+      languageLabel: 'نامشخص'
+    }
+  ];
+  const composed = device.composer.compose({ channels: rows, state: null });
+  assert.equal(composed.rows.length, 2, 'the identity path hands both rows back, which is what this case feeds on');
+
+  const first = composed.rows[0];
+  const order = device.order(first.streams, first.primaryStream);
+  assert.deepEqual(order, [first.streams[0], first.streams[2]],
+    'the row’s primary leads and the duplicate of it is not a second attempt');
+  assert.deepEqual(first.streams, ['https://cdn.example/a.mp4', 'https://cdn.example/a.mp4', 'https://cdn.example/b.m3u8'],
+    'and composing plus ordering left the row’s own list exactly as the fetch built it');
+
+  const second = composed.rows[1];
+  assert.deepEqual(device.order(second.streams, second.primaryStream), [second.streams[1]],
+    'a row with no usable primary and an empty cell still answers: its one real address, and nothing invented');
+});
+
+test('the helper consumes only the row list and the anchor, and takes nothing else', function () {
+  const device = boot();
+  assert.equal(device.composer.attemptOrderOf.length, 2,
+    'two parameters: the address list and the start anchor — a third input would be health, preference or a clock');
+  const source = fs.readFileSync(path.join(JS_DIR, MODULE), 'utf8');
+  const from = source.indexOf('function attemptOrderOf(');
+  assert.notEqual(from, -1, 'the helper is no longer in the module this suite boots');
+  assert.equal(source.indexOf('function attemptOrderOf(', from + 1), -1,
+    'one definition, or this scrape has no anchor');
+  const params = /^\s*function attemptOrderOf\(([^)]*)\)/.exec(source.slice(from))[1];
+  assert.equal(params.replace(/\s+/g, ''), 'streams,anchor',
+    'the names are the contract: a row’s stream list and one anchor, in that order');
+  const body = source.slice(from, source.indexOf('\n  }', from) + 4);
+  assert.ok(body.length > 0 && body.indexOf('streams') !== -1 && body.indexOf('anchor') !== -1,
+    'the pinned definition is the one whose body this scrape read');
+  for (const forbidden of ['LinkHealth', 'preference', 'Date', 'store', 'fetch', 'document', 'setTimeout']) {
+    assert.equal(body.indexOf(forbidden), -1, 'the helper must not reach for ' + forbidden);
+  }
+  assert.deepEqual(device.order(['a', 'b'], 1), ['b', 'a'], 'and the pinned shape is the shape that answers');
+});

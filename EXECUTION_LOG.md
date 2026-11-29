@@ -3621,3 +3621,49 @@ behavior, sentence, digit or setting changed - observability only, and the recor
   changed by this commit. Nothing was built or run locally for P0 — the only commands were `git`, `grep`, `awk` and
   `gh api` reads. Verdict unchanged: **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
 
+## 2026-11-29 (full-stack engineer, task #85 P1) - the webOS per-row attempt-order helper lands with test-only evidence, deliberately not the Swift or Dart ordering
+
+- **What landed.** `webos_app/app/js/live_source_composer.js` exports `attemptOrderOf(streams, anchor)`: the key at
+  `:548` inside the export literal that still begins at `:541`, the declaration at `:578-603` below it, reached
+  through function-declaration hoisting so `:519-540` stays byte-identical and the `:522-538` citation in
+  `Tests/webos/live_multi_source.test.js:454` needs no edit. 549 → 604 lines, no pre-existing line moves. The
+  citation sweep `grep -rhno "live_source_composer\.js:[0-9]+(-[0-9]+)?" Tests .github docs scripts` returns
+  `:6 :32 :82 :83 :85 :87 :338 :434-435 :439 :522-538 :532` and nothing at or above `:541`, which is the proof that no
+  pin had to shift. Plan §51.1.
+- **The rule.** Anchor first, then the remaining addresses in array order; each distinct address at most once by
+  exact string; empty cells are not attempts; an anchor the row does not list is ignored rather than invented;
+  degenerate input returns a safe list instead of throwing; the result is always a fresh array; the length is the
+  row's distinct non-empty count, so no cap constant exists. Duplicates are producible from real data —
+  `api.js:329` maps/trims/filters without deduping and `unionRow` concatenates at `:434` — which is why dedupe is in
+  the contract at all, and why it is deliberately narrower than `unionRow`'s canonical comparison. Plan §51.2.
+- **Deliberately NOT Swift/Dart ordering, per the owner's instruction.** `PlaybackController.swift:212-221` and
+  `player_screen.dart:282-305` reorder by saved preference and by `LinkHealth`; webOS has neither substrate and the
+  owner closed the request to build one on 2026-11-29, so this helper is position-only and will disagree with the
+  other ports for the same row whenever health or preference data exists. That asymmetry is the intended end state,
+  and it is why the rule is tested in a webOS-local suite. Plan §51.3.
+- **Leader's bounds respected.** No twelfth `Tests/fixtures/live-composer/composer_cases.json` case: the fixture stays
+  at eleven and its guard at `Tests/webos/live_source_composer.test.js:818-824` is untouched, so the six shared-fixture
+  pins a parity case would have moved stay put. No `LEDGER` row was added to
+  `Tests/webos/language_ceiling.test.js` and none was needed — `live_source_composer.js` has no LEDGER row and the
+  helper uses no host API and no banned construct, so the brief's stop-and-report branch never fired. No Swift source,
+  so the compile list at `Tests/live-foundation/run.sh:93-113` and `MIN_ASSERTIONS` 833 at `:85` are unchanged; no
+  floor moves, because a floor moves only to a hosted-printed figure. Plan §51.3.
+- **Suite and census.** New `Tests/webos/live_attempt_order.test.js`: eleven top-level `test(` declarations, no
+  `describe`, no loop-generated cases, so the webOS job's `# tests` should move 236 → **247** with `# suites 0`
+  unchanged. Zero registration, because `ci.yml:178` runs `node --test Tests/webos/`; the ceiling walk
+  (`language_ceiling.test.js:330-343`) covers `webos_app/app/js` only, so `EXPECTED_FILES` (26) cannot move, and
+  `CEILING_SUITES` (`:238-244`) lists only suites that publish probe lists, which this one does not. The loader is the
+  composer suite's own seam (`live_source_composer.test.js:97-137`: same eight modules in `index.html` order, same
+  eighteen sealed globals, fresh scope per test), and one case feeds the helper a real `compose` identity-path row
+  rather than a hand-made object. Plan §51.4.
+- **Falsifiability without a mutant run, and what stays unverified.** Each group names the production change that
+  would redden it: no anchor move (cases 2, 3, 10), dedupe before index resolution (4), no dedupe (5), a fixed cap
+  (6), honouring an unlisted anchor (7), throwing or keeping an empty cell (8), aliasing or in-place reorder (9), a
+  third parameter or a health/preference/clock read (11). Local commands were `git`, `grep`, `sed` and `node --check`
+  on both files — the last **LOCAL and syntax-only**, executing no assertion, so the suite's runtime verdict is **NOT
+  VERIFIED** until the hosted job prints it. The helper has no call site: `grep -n streams` returns 0 hits in both
+  `js/player.js` and `js/screens/live.js` at this head, so **nothing is claimed about playback on any device, emulator
+  or TV browser** — the `14ffb1e` write-proof shape. Plan §51.5. Verdict unchanged:
+  **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
+
+

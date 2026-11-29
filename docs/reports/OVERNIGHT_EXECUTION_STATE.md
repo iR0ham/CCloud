@@ -1781,3 +1781,24 @@ Plan §40 carries the argument; this is the checkpoint. Head at assignment `5ff6
   notarized, installed or launched. P0 changes only these three ledgers. Verdict unchanged:
   **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
 
+## task #85 P1 (2026-11-29) - webOS attempt-order helper landed, unconsumed, and deliberately not the other ports' rule
+
+- **Landed.** `CC.liveSourceComposer.attemptOrderOf(streams, anchor)` in `webos_app/app/js/live_source_composer.js`
+  (key `:548`, declaration `:578-603` reached by hoisting so the export literal at `:541` and the cited `:522-538`
+  region stay intact; 549 → 604 lines, no line renumbered). Anchor first, then array order; distinct by exact string;
+  empty cells dropped; unresolvable anchor ignored rather than honoured; degenerate input returns a safe list; fresh
+  array out; length is the row's distinct count, so there is no cap constant. Plan §51.1-§51.2.
+- **Cross-port status, stated as a decision and not an oversight:** this is **not** the Swift or Dart ordering.
+  `PlaybackController.swift:212-221` and `player_screen.dart:282-305` reorder by preference plus `LinkHealth`, which
+  webOS does not have and, per the owner's item 2 of 2026-11-29, is not wanted there. The ports now differ on purpose;
+  closing that gap is nobody's owed item. Plan §51.3.
+- **Test evidence shape:** new `Tests/webos/live_attempt_order.test.js`, eleven flat cases on the composer suite's
+  sealed loader, predicted hosted census `# tests 236 → 247` with `# suites 0` unchanged, zero registration because
+  `ci.yml:178` is directory-style. No twelfth shared-fixture case (leader's item 3), no LEDGER row, no new floor, no
+  Swift source, no compile-list change. Plan §51.4.
+- **Open and unchanged:** the helper has no call site — `grep -n streams` is 0 hits in `js/player.js` and
+  `js/screens/live.js` — so §49.2's (a)/(b) playback gaps stay exactly as open; wiring is P2. Local work was reads plus
+  `node --check` (syntax only), so this suite's runtime result is **NOT VERIFIED** until the hosted job prints it, and
+  no device behavior of any kind is claimed from it.
+
+

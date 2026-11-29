@@ -4494,3 +4494,98 @@ the direction of narrower claims:
 (not-needed, closed). The owner's item 1 makes the webOS toggle default settled, so the only toggle work left is the
 expression itself (§52). Item 3 bounds how P1 may be tested. §49.2's (a)/(b) playback gaps stay open and are the subject
 of §51, which lands a helper with no call site: nothing about playback changes in this round.
+
+---
+
+## 51. TASK #85 P1 (2026-11-29): the webOS per-row attempt-order helper lands with test-only evidence, and the owner's item 2 decides what it may not read
+
+**51.1 What landed, and how the cited region stayed whole.**
+`webos_app/app/js/live_source_composer.js` gains one export, `attemptOrderOf(streams, anchor)`. The key
+`attemptOrderOf: attemptOrderOf` sits at `:548` inside the export literal that still begins at `:541`, and the
+declaration itself is at `:578-603`, i.e. *below* the literal that names it. That ordering is deliberate:
+function-declaration hoisting inside the module IIFE is what lets the export reference a body written after it, which
+is what keeps `:519-540` byte-identical and the `live_source_composer.js:522-538` citation in
+`Tests/webos/live_multi_source.test.js:454` valid without an edit. The file grows 549 → 604 lines and no pre-existing
+line changes number. The membership proof is the citation sweep itself: `grep -rhno
+"live_source_composer\.js:[0-9]+(-[0-9]+)?" Tests .github docs scripts` returns
+`:6 :32 :82 :83 :85 :87 :338 :434-435 :439 :522-538 :532` and nothing at or above `:541`, so no citation had to shift
+and none was left pointing at a moved line.
+
+**51.2 The contract, stated as the helper enforces it.**
+It consumes exactly one row's `streams` array and one explicit start anchor, which may be an index into that array or
+a stream value — nothing else. No health input, no preference input, no network, no DOM, no timer, no persisted key;
+`Function.length === 2` and the parameter list `streams,anchor` are pinned by the suite rather than left to the
+doc comment. The rules, each with the source fact that motivated it:
+* *anchor first, then the remaining addresses in array order.* Position is the only signal webOS has.
+* *the anchor index addresses the caller's array, not a list shortened first.* Resolving after dedupe would make a
+  row's third address unaddressable whenever the first two were the same string, which is a real row shape (§51.2
+  next bullet).
+* *each distinct address at most once, by exact string.* Duplicates are producible, not hypothetical:
+  `webos_app/app/js/api.js:329` builds `urls` with `.map(String/trim).filter(length)` and no dedupe pass, and
+  `unionRow` concatenates contributed addresses onto the anchor's own list at
+  `live_source_composer.js:434` (`existing.concat(extra)`). Exact-string dedupe is deliberately **narrower** than
+  `unionRow`'s canonical comparison above it: two spellings of one origin may legitimately both be tried, because an
+  anchored row keeps its own stream text by design.
+* *an empty cell is not an attempt.* `streams: [""]` reaches the composer from real documents, and
+  `js/player.js` assigns `primaryStream` straight to `src`, so an empty winner would be a blank player.
+* *an anchor the row does not list is ignored, never invented* — absent value, out-of-range, negative, fractional or
+  `NaN` index, empty or whitespace-only string, non-string/non-number type all leave the array order intact. An
+  ordering helper that synthesises an address is not a display helper.
+* *degenerate input answers with a safe list.* Missing, `null`, non-array → `[]`; empty → `[]`; single → that one
+  address; non-string members dropped; no primary is just the no-anchor case. Nothing throws.
+* *the result is fresh.* The list is rebuilt, never reordered in place, so the caller's row and array survive the call
+  and the returned array aliases nothing.
+* *the cap is the row's own distinct count.* Length equals the number of distinct non-empty addresses; no magic number
+  entered this file, and no shared constant was added anywhere.
+
+**51.3 Deliberately NOT the Swift or Dart ordering — and what that bought and cost.**
+`Sources/Player/PlaybackController.swift:212-221` puts a saved preference first and pushes unhealthy addresses last
+through `LinkHealth`; `flutter_app/lib/screens/player_screen.dart:282-305` rotates over preference plus health the
+same way. Neither substrate exists on webOS, and the owner closed the request to build one on 2026-11-29 (§50.3
+item 2, not-needed). So `attemptOrderOf` is a position-only ordering that will disagree with the other two ports for
+the same row whenever health or preference data is present, and that disagreement is the intended end state of this
+round rather than a defect to reconcile later. It is also why the rule is tested in a webOS-local suite: the leader's
+refinement (item 3) forbade a twelfth `Tests/fixtures/live-composer/composer_cases.json` case precisely because a
+shared case asserts a cross-port parity that no longer exists. The fixture therefore stays at eleven cases and its
+guard at `Tests/webos/live_source_composer.test.js:818-824` is untouched, and the six shared-fixture pins that a
+parity case would have moved stay put. Second consequence worth recording: `live_source_composer.js` carries **no**
+LEDGER row and none was added. The helper reaches only for `stringList`, `hasOwn`, `Array.isArray`, `typeof`,
+`String.prototype.trim` and `Array.prototype.push`, none of which is a host API or a banned construct, so the brief's
+"stop and report instead of editing the LEDGER" branch never triggered. Third: no Swift source was added, so the
+explicit compile list at `Tests/live-foundation/run.sh:93-113` is unchanged and `MIN_ASSERTIONS` at `:85` stays 833 —
+no floor moves in this round, and floors move only to a figure a hosted runner printed.
+
+**51.4 The suite, its seam, and the census it adds.**
+`Tests/webos/live_attempt_order.test.js` is new: eleven top-level `test(` declarations, no `describe`, no
+loop-generated cases, so the arithmetic is exact — the webOS job's `# tests` line moves 236 → **247**, `# suites`
+stays 0, and `# pass` should read 247 with `# fail 0`. Registration is zero work because
+`.github/workflows/ci.yml:178` runs the directory form `node --test Tests/webos/`; that is also why no workflow,
+runner list or manifest was touched. Two non-registration invariants were checked rather than assumed: the ceiling
+suite's walk at `Tests/webos/language_ceiling.test.js:330-343` enumerates `webos_app/app/js` only, so a new file
+under `Tests` cannot move `EXPECTED_FILES` (26) nor the `ALREADY_GATED.length < walked.length` claim at `:353-356`;
+and `CEILING_SUITES` at `:238-244` lists the five suites that publish their own probe lists for the strictness union
+at `:468-501` — this suite publishes none, so adding it there would be a false claim, and leaving it out costs
+nothing. The loader is cloned from `Tests/webos/live_source_composer.test.js:97-137` verbatim in shape: the same
+eight-module list in `index.html` order, the same eighteen sealed globals, the same `"use strict"; var CC = window.CC
+= window.CC || {}` shim, each test booting its own scope and its own storage double so no case can inherit another
+case's module state. One case goes through the real `compose` identity path (`state: null`, which returns the
+caller's array at `live_source_composer.js:501`) instead of a hand-made object, so the helper is proven on the row
+shape the composer actually emits, duplicates and empty cells included.
+
+**51.5 Falsifiability, and the limits of this section.**
+No mutant was run, because the GitHub-only mandate forbids a local test workload, so each group states the production
+change that would redden it and that reasoning is the record:
+dropping the anchor move reddens cases 2, 3 and 10; deduping before resolving the index moves case 4; deleting the
+dedupe leaves case 5 a repeated address; introducing a fixed cap stops case 6 returning the distinct count; honouring
+an unlisted anchor gives case 7 an address no row carried; letting degenerate input throw, or letting an empty cell
+through, fails case 8; returning the caller's array, or sorting it in place, fails case 9 on identity and on the
+preserved copy; and reading a health, preference or clock input, or taking a third parameter, fails case 11 on
+`Function.length` and on the pinned parameter list. Local commands for this commit were `git`, `grep`, `sed` and
+`node --check` on both files — the last disclosed as **LOCAL and syntax-only**: it executes no assertion, so the
+suite's runtime verdict is **NOT VERIFIED** until the hosted job prints it, and §51.4's 247 is the number that run is
+checked against. What this section explicitly does not claim: the helper has no call site. `grep -n streams
+webos_app/app/js/player.js` and `grep -n streams webos_app/app/js/screens/live.js` both return zero hits at this
+head, and both entry points hand the player a single `primaryStream`, so wiring is P2. Nothing here says a TV,
+emulator or browser changed what it tries, in what order, or how fast it recovers — playback behavior is **NOT
+VERIFIED by design**, which is the `14ffb1e` write-proof shape: the rule is provable before it is called.
+
