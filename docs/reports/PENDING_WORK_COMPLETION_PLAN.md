@@ -1630,3 +1630,91 @@ waits on the owner's substrate brief; §29 chooses no limits and touches no ceil
 multi-source default flip (owner-approved) stays gated on that same ceiling contract; this slice records it as
 approved-and-pending, asserts no default anywhere, and changes no default. **verdict unchanged: DEVELOPMENT
 BUILDS VERIFIED — RELEASE BLOCKED.**
+
+## 30. Dated implementation — 2026-11-29 (overnight task #54: S3, the shared 512 KiB catalog ceiling, lands on all three ports with observed-RED falsifiability)
+
+**30.1 The contract.** One number, one unit, one place: `liveCatalogMaxDocumentBytes = 524288` UTF-8 **bytes of the
+encoded document** (never characters), enforced at the store seam only — a write gate in `save` after encode and
+before any write (existing `refused`, bytes untouched), a read gate in `load` after the raw text is in hand and
+before decode/migrate (existing `corrupt`, bytes untouched). No sixth verdict; read ceiling == write ceiling;
+never truncate. The shared fixture `Tests/fixtures/live-composer/store_limits.json` (`liveCatalogMaxDocumentBytes:
+524288`, `constant`, `unit`, `mirroredLiterals`) is the single source each suite asserts against; import ceilings
+are untouched. The fixed diagnostic both gates emit is one string on all ports (`oversizedDocumentMessage` /
+`MESSAGE_OVERSIZE`): `"live catalog document exceeds the storage size limit"` — no number, no key, no document
+text.
+
+**30.2 Per-port seams (file:line).** Dart `flutter_app/lib/core/live_catalog_store.dart` — constant :97, message
+:104, read gate :137, write gate :192, D1 branch :212–228. webOS `webos_app/app/js/live_catalog_store.js` —
+`MAX_DOCUMENT_BYTES` :52, `MESSAGE_OVERSIZE` :58, pure-ES2017 `utf8ByteLength` :69 (surrogate pair 4, lone
+surrogate 3, 1/2/3-byte branches; `TextEncoder` is absent on webOS 4/Chromium 68 and sealed by the harness), read
+gate :171, write gate :205, `maxDocumentBytes` export :238. Swift `Sources/Core/LiveCatalogStore.swift` — constant
+:71, message :77, read gate :127, write gate :157 (`Data.count`, the unit by construction). Flutter wrapper
+disclosure: `live_multi_source.dart:51` `liveCatalogOversizedMessage` (fixed Persian sentence), selected at :175
+by constant-to-constant comparison with `LiveCatalogStore.oversizedDocumentMessage` — never by parsing the
+outcome's message. The multi-source default is untouched everywhere.
+
+**30.3 The D1 decision (PM-decided, recorded 2026-11-29).** When the storage re-sync that would verify a write
+cannot run, the verdict stays `saved` carrying `unverifiedSaveMessage` ("live catalog saved without a storage
+read-back") — the honest pair "written, unverified" — and the symmetric `clear` case stays `absent` carrying
+`unverifiedClearMessage`. Reporting `refused` there would be an equally false claim (Android documents
+`commit()` returning `false` after a write that landed), and the old spelling `landed = resynced ? … : true`
+asserted a comparison that never ran. Pinned by Dart
+`'a save whose verification cannot run is saved, disclosed, and the catalog still loads'`, which asserts verdict
+`saved` AND the disclosure AND that the existing catalog still loads through the same instance.
+
+**30.4 The write-gate disclosure deferral.** The wrapper's size sentence is the read-path disclosure; a dedicated
+user-facing sentence for a *write* refused for size is deferred under §29.3's precedent — a disclosure lands when
+a user path can produce the state. The seam still refuses non-destructively (pinned below), so no data can be
+lost in the meantime; the state a write refusal leaves (prior document intact and loadable) is the assertion,
+not a new sentence.
+
+**30.5 Mutation table — every new assertion observed RED by a named mutation first, then reverted.** Local runs,
+`flutter test` / `node --test` / `bash Tests/live-foundation/run.sh` under the session's "tested locally only"
+authorization.
+
+| Port | Mutation | Observed RED (literal failure) |
+|---|---|---|
+| Dart | ceiling `+1` | `Expected: <524289> / Actual: <524288>` in `the seam and the shared fixture agree on one number` (only that test — boundary tests derive from the constant, which is why the agreement pin exists) |
+| Dart | write gate deleted | `Expected: refused / Actual: saved` in `one byte over the ceiling is refused, writes nothing, and the prior catalog still loads` |
+| Dart | read gate moved after migrate | `Expected: corrupt / Actual: ok` in `a stored document over the ceiling is corrupt, disclosed, and left where it is` (for a *valid* padded document, relocating after migrate is observationally identical to removing it — both let decode run and both yield `ok`; one RED covers both spellings) |
+| Dart | destructive refused (`_prefs.remove`) | prior-document assertion RED: `Expected: '{"schemaVersion":1,…' / Actual: <null>` ("not an Instance of 'String'") — the full 512 KiB diff was truncated from the tool output; the recorded essence is the null actual |
+| Dart | D1 unverified→refused | `Expected: saved / Actual: refused` in both `a save whose verification cannot run…` and the pre-existing `a save whose read-back cannot run…` |
+| Dart | wrapper sentence swap | 3 REDs (generic corrupt, oversized, F-b degraded) — sentence mismatch in both directions, `Differ at offset 25` on the oversized case |
+| Dart | read gate `>=` | `Expected: ok / Actual: corrupt` in `a document exactly at the ceiling is saved and reads back ok on a fresh store` AND in the post-refusal load of `one byte over…` |
+| webOS | ceiling `+1` | agreement RED `524289 !== 524288` (`AssertionError`) |
+| webOS | gates absent (TDD RED) | `'saved' !== 'refused'` (one-over, test.js:563), `'ok' !== 'corrupt'` (planted, :588), `'saved' !== 'refused'` (multibyte one-over, :607) |
+| webOS | destructive refused (`CC.store.remove`) | prior-intact RED: 'the refusal happened before any write, so the prior document survives byte for byte' |
+| webOS | counter `return text.length` | only `the counter counts UTF-8 bytes, not characters, on multi-byte content` RED — proving why the counter exists |
+| Swift | ceiling `+1` | `FAIL (main.swift:2577): the Swift ceiling equals the shared fixture value, so a drift turns this harness red instead of writing documents the other ports cannot read` |
+| Swift | write gate deleted | `FAIL (main.swift:2641): one byte over the ceiling is refused` — 8/8 runs of a single compiled binary; the two preceding `run.sh` invocations of the same source both hit the §30.6 flake before reaching the check |
+| Swift | read gate absent (TDD RED) | `FAIL (main.swift:2668): a stored document over the ceiling is corrupt` (same relocation equivalence as the Dart row) |
+| Swift | destructive refused (`removeItem`) | `FAIL (main.swift:2646): re-reading the stored bytes after the refusal threw unexpectedly: … "The file "live_catalog.json" couldn't be opened because there is no such file."` — the data loss the check exists to catch |
+| Swift | read gate `>=` | `FAIL (main.swift:2634): the same build reads what it wrote, at the boundary itself` |
+
+**30.6 Incident — the pre-existing `:1833` flake, measured further.** `FAIL (Tests/live-foundation/main.swift:1833):
+scanning every pair for the suggestion screen cannot change stored state` is per-process non-deterministic and
+predates this slice (the check compares codec-level `encodedText` around a pure-pair-scan region; no store call
+executes before it, and this slice's store mutations cannot reach it). Full tally across this slice's ~15
+processes: 3 consecutive failures in one build, then 5 clean; a first-difference probe installed for those 5 runs
+never fired (no failing process occurred while it was installed — the probe proved nothing, and was removed);
+then 2 consecutive failures in `run.sh` during the Swift write-gate mutation, then 0/8 in an 8× loop of the same
+mutated binary. ~5 failures in ~15 processes, always at the same check, never reproducible on demand. The check
+is NOT weakened, skipped or deleted; the hosted macOS job remains the acceptance record, and a future failure
+there must be judged by its own log, not assumed to be this flake.
+
+**30.7 Verification — local (session-only) and the floor ratchet.** Final sweep on the completed working tree:
+`flutter analyze` → `No issues found! (ran in 2.8s)`; `flutter test` → `00:15 +271: All tests passed!`
+(265 baseline + 6 new: 1 D1-disclosure test, 4 seam tests, 1 wrapper test); `node --test Tests/webos/` →
+`# tests 184 / # pass 184 / # fail 0` (179 + 5 net: 6 added, the surface test rewritten in place);
+`bash Tests/live-foundation/run.sh` → `assertions: 796 / ==> live foundation assertions: 796 (floor 796) /
+live foundation OK`. `MIN_ASSERTIONS` rose 765 → 796 at `Tests/live-foundation/run.sh:66` with a dated
+provenance comment: a **local** measurement under the overnight mandate, closed by the hosted macOS job for the
+same commit — if the hosted count differs, the floor moves to that figure (the §25 rule). Also reran clean:
+`node --check webos_app/app/js/live_catalog_store.js` (via the suite's compile check) and the ES2017
+language-ceiling scan inside the webOS suite — both green within the 184.
+
+**30.8 What is NOT verified, and the exact next action.** No hosted run has seen this tree yet — the push and the
+wait for Quality / CI / Build-all-platforms are the next action and the acceptance record; runtime on any device
+(Mac app, Android, TV, webOS) is NOT VERIFIED; no signing, notarization, packaging-for-release, publication,
+version bump or tag; the multi-source default flip stays approved-and-pending and untouched, as does the
+catalog-size brief's remaining owner input. **verdict unchanged: DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**

@@ -2397,3 +2397,39 @@ and hosted stays the record. `channelsLoader == null` remains read-only-tested. 
 ceiling (task #54) waits on the owner's substrate brief; the approved multi-source default flip stays gated on
 that contract. This docs-only commit changes only the two ledger files (plus the overnight-state snapshot), so
 its own runs re-prove byte-identical code.
+
+## 2026-11-29 (full-stack engineer) — overnight task #54: S3, the shared 512 KiB catalog ceiling, lands on all three ports
+
+Baseline `d9dd2b9` on `ci/github-first-foundation`, single writer. The contract: one fixture
+(`Tests/fixtures/live-composer/store_limits.json`, `liveCatalogMaxDocumentBytes: 524288`), one constant per port
+mirroring it (`liveCatalogMaxDocumentBytes` / `MAX_DOCUMENT_BYTES`), one unit — UTF-8 bytes of the encoded
+document, never characters — and two gates at the store seam only: write gate in `save` after encode before any
+write (`refused`, bytes untouched), read gate in `load` after the raw text before decode (`corrupt`, bytes
+untouched). Five verdicts everywhere; no truncation; read ceiling == write ceiling; import ceilings untouched;
+multi-source default untouched.
+
+- Dart `flutter_app/lib/core/live_catalog_store.dart` (:97/:104/:137/:192) + D1 restructure (:212–228, decision
+  recorded in §30.3 of the plan ledger); wrapper disclosure `live_multi_source.dart:51` selected
+  constant-to-constant at :175. Tests: `live_catalog_store_test.dart` +169 (D1 + 4 seam), `live_multi_source_test.dart`
+  +82 (1 wrapper test, `_oversizedStoredText` carries all 12 member fields — the exactness assert caught a 5-byte
+  dropped-field mistake during authoring).
+- webOS `webos_app/app/js/live_catalog_store.js` (:52/:58/:69/:171/:205/:238) with a pure-ES2017 `utf8ByteLength`
+  counter (surrogate pair 4, lone surrogate 3). Tests: `Tests/webos/live_catalog_store.test.js` +6 net (`bootOnto`
+  shared-storage boot for the next-launch round trip; multibyte `گ` counter test; fixture agreement; boundary,
+  refusal and planted-corrupt round trips).
+- Swift `Sources/Core/LiveCatalogStore.swift` (:71/:77/:127/:157). Tests: `Tests/live-foundation/main.swift` S3
+  block before `// MARK: - Result` (fixture agreement, at-ceiling save+fresh-load, one-over refusal with prior
+  bytes intact and loadable, planted-oversized corrupt with bytes preserved and explicit save replaces).
+- Falsifiability: every new assertion observed RED by a named mutation first (full table with literal failure
+  text in plan-ledger §30.5; Swift mutations each observed in a run of their own, then reverted). Notable: the
+  relocation-after-migrate mutation is observationally identical to removal for a valid padded document, so one
+  RED covers both spellings; the destructive-refusal mutation RED is the file-missing error itself.
+- Pre-existing `:1833` flake measured further (plan-ledger §30.6): per-process non-determinism, ~5 failures in
+  ~15 processes, always the same check, probe never caught a failing process. Not weakened, not skipped; hosted
+  macOS job remains the acceptance record.
+- Local sweep (mission-authorized, session-only): `flutter analyze` clean; `flutter test` +271 all passed;
+  `node --test Tests/webos/` 184/184; `bash Tests/live-foundation/run.sh` 796 (floor 796). `MIN_ASSERTIONS`
+  765 → 796 with dated provenance at `run.sh:66` — a local measurement the hosted macOS job closes (§25 rule).
+- Not yet verified: hosted runs for this tree (next action: push, then wait — cancel-in-progress means the
+  verification push is serialized); device/runtime NOT VERIFIED; no signing/notarization/packaging/publication;
+  verdict unchanged: DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.

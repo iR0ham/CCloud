@@ -774,78 +774,51 @@ TV console, Windows shell or Mac GUI acceptance exists for any Phase B or B4 cod
 still have no production caller, so no user-visible Live TV behaviour has changed; release remains **BLOCKED** and
 no gate has been weakened to obtain green.
 
-## 2026-11-29 (full-stack engineer) — checkpoint refresh at `c798b59`: overnight task #59 landed under the mission's local-execution authorization
+## 2026-11-29 (full-stack engineer) — checkpoint refresh at `2449c4f`: overnight task #54 lands the S3 shared catalog ceiling on all three ports
 
 **This section replaces the "current" state lines of every section above it.** The historical text above is left as
 written, per the append-only rule; only the pointers move.
 
-**State.** Branch `ci/github-first-foundation`, local `HEAD` = remote = `c798b59900682f7e1505e7372c99a6b8f1ba61ed`
-(`git ls-remote`-confirmed), worktree clean, `main` untouched at `6dfd925095b0090b623443f396388fd4d552db63`.
-Canonical identity still `2.0.0` / global build `22`; no release tag, no open pull request. The ledger docs commit
-carrying this refresh supersedes the head value the moment it is created.
+**State.** Branch `ci/github-first-foundation`, local `HEAD` = `2449c4f` (code commit), worktree carries the three
+ledger files whose docs-only commit supersedes the head value the moment it is created; `main` untouched.
+Canonical identity still `2.0.0` / global build `22`; no release tag, no open pull request; no push yet.
 
-**Authorization shape of this slice.** The owner's overnight mission (§1) suspended the GitHub-only build ban for
-this session only, making the four local suites admissible — while §1's closures (no signing, notarization,
-publication, deployment, version/tag change) and §8's falsifiability protocol (every new assertion observed RED by
-a named mutation, literal failure text recorded) stayed binding. Local results are "tested locally only"; hosted
-runners remain the acceptance record. Mission §3 delivered the owner decisions this slice implements: F-b (never
-silently discard a credential-bearing channel; disclose a count only, never a token/host/name; never weaken URL
-validation), §26.4 (choose what preserves existing behavior), the multi-source toggle (enabled by default,
-user-disableable, disabling deletes nothing, persist via the existing architecture — the default flip itself stays
-gated on the ceiling contract), and S3's shape (never write what the same build cannot read; consistent limits;
-measure first).
+**Authorization shape of this slice.** The overnight mission (§1) again suspended the GitHub-only build ban for
+this session only; local suites ran under "tested locally only" and hosted runners remain the acceptance record.
+§8's falsifiability protocol stayed binding: every new assertion was observed RED by a named mutation first, with
+literal failure text in plan-ledger §30.5. §1's closures (no signing, notarization, publication, deployment,
+version/tag change) stayed binding, and the multi-source default flip stays approved-and-pending and untouched.
 
-**Completed since the last refresh (`0baf9bf`):** B4-3 S1 composers on three ports (`6ef1592`…`1a572c7`), the
-S1-H hardening and ceiling ratchet (`644b7d5`…`e3e4a54`), B4-3 S2's setting + fail-open join (`e7a665d`,
-`58238b9`), S2-R's F-a fix and first widget tests (`0c85d41`…`cd4780f`), and overnight task #59 (`c798b59`):
-the `sole-credential-url` case (fixture now nine cases, pinned on all three suites), F-b's count-only Persian
-disclosure on the Flutter port with Swift/webOS seam comments naming the absent call sites, the §26.4 resolution
-(both interpretations kept, now with RED-capable coverage), the flag-wiring gap closed through the real
-`AppSettings`/prefs path, and the empty-join guard labelled *analysed, not tested* with its reachability
-argument. `MIN_ASSERTIONS` rose 733 → 765 from a local measurement whose provenance the comment states
-honestly; hosted measured exactly 765, so the floor stands.
+**Completed since the last refresh (`c798b59`):** overnight task #54 — the S3 bounded catalog read/write contract
+on all three ports in one commit (`2449c4f`): shared fixture `Tests/fixtures/live-composer/store_limits.json`
+(`liveCatalogMaxDocumentBytes: 524288`), write gate in `save` after encode before any write (`refused`, bytes
+untouched), read gate in `load` before decode (`corrupt`, bytes untouched), one number and one fixed diagnostic
+per unit on Dart (`live_catalog_store.dart:97/:104/:137/:192`), webOS (`live_catalog_store.js:52/:58/:171/:205`,
+with a pure-ES2017 UTF-8 byte counter at :69), and Swift (`LiveCatalogStore.swift:71/:77/:127/:157`); the D1
+unverified-save/clear restructure on the Dart port with its disclosure test; the wrapper's fixed Persian
+oversized sentence selected constant-to-constant (`live_multi_source.dart:51/:175`); `MIN_ASSERTIONS` rose
+765 → 796 from the runner's own local count with dated provenance at `run.sh:66`.
 
-**Current task.** Task #59's W5+W6 (this ledger commit and the plan's §29) is the last work item of the
-assignment; nothing is held locally.
+**Current task.** Task #54's hosted verification is the only remaining item: push `2449c4f` plus the docs-only
+ledger commit, then wait for Quality / CI / Build all platforms (cancel-in-progress means one serialized push).
+Nothing is held locally; no device or runtime acceptance exists for anything in this slice.
 
-**CI workflow ids/results at this head.** Quality `46215178240` success; CI `46215178370` success; Build all
-platforms `46215178224` success (all eight jobs, including the Windows installer install + launch smoke).
-Job-level proof lives in the hosted-ledger subsection above and in plan §29.8.
+**CI workflow ids/results at this head.** None yet — no hosted run has seen `2449c4f`. The previous head's
+results (Quality `46215178240`, CI `46215178370`, Build all platforms `46215178224`, all success at `c798b59`)
+are the last hosted evidence on record.
 
-**Tests/analysis results.** Local (mission-authorized): analyze clean (3.0s), 265 Flutter tests all passed,
-webOS 179/179/0 with `typecheck OK (53 files)`, Swift floor 765/765 OK. Hosted: `No issues found!`,
-`🎉 264 tests passed, 1 skipped.` (265 total; the skip is the CI-only Live API step), webOS 179/179/0, floor
-765 (floor 765) — local and hosted agree on every count.
+**Tests/analysis results.** Local (mission-authorized, session-only): `flutter analyze` → `No issues found!
+(ran in 2.8s)`; `flutter test` → `00:15 +271: All tests passed!` (265 baseline + 6 new); `node --test
+Tests/webos/` → 184 tests / 184 pass / 0 fail; `bash Tests/live-foundation/run.sh` → `assertions: 796 /
+==> live foundation assertions: 796 (floor 796) / live foundation OK`. All mutations reverted; the final sweep
+ran on the reverted tree. Hosted: pending.
 
-**Open review findings.** None blocking. The last independent verdicts: ACCEPT WITH NOTES for
-`df8aa20..0baf9bf` (notes F1–F7; F1/F2 mandatory items closed inside B4-3 S1), and the S2-R-era findings closed
-at `cd4780f`. Standing open engineering observations, none review-blocking: the production
-`channelsLoader == null` branch is still exercised only by reading and the app's own runs; the decode is still
-synchronous, uncapped and un-memoized (plan §28.5's F-d contract, whose numbers are owner product decisions);
-§18.5's built-in-row fold asymmetry stays open and must be measured diagnostically, never silently normalized.
+**Open engineering observations.** The pre-existing `main.swift:1833` per-process flake measured further this
+slice: ~5 failures in ~15 processes, always the same check, never reproducible on demand, probe never caught a
+failing process; not weakened, not skipped (plan-ledger §30.6). The production `channelsLoader == null` branch
+remains exercised only by reading and the app's own runs; the decode stays synchronous, uncapped and un-memoized
+(§28.5's F-d contract, owner product decisions); §18.5's built-in-row fold asymmetry stays open.
 
-**Remaining backlog (ordered, from plan §26.5 plus the mission):** (1) S3's ceiling decision and implementation
-— **blocked on the owner's substrate brief**; no limit chosen, no ceiling code touched, and §28.5's R3
-write-side invariant ("nothing this build can store is something this build refuses to read") is the binding
-constraint. (2) The approved multi-source default flip — **gated on the same ceiling contract**; recorded as
-approved-and-pending, and no test asserts the default, so it stays free to land. (3) Swift and webOS
-multi-source call sites (production wiring of the seams; each port's F-b disclosure lands with its call site).
-(4) S3's mutation-and-persistence work (registering a playlist from the UI and persisting a catalog per port).
-(5) The URL-budget decision for merged rows. (6) The §18.5 fold gap. (7) The playlist-manager UI. (8) The two
-Flutter licence gates. (9) Phase C failover. (10) Subtitle slices D/E/F.
-
-**Exact next action.** This ledger commit is the final deliverable of the assignment: commit the three ledger
-files, push, and read its runs (they re-prove byte-identical code, as every docs-only ledger commit here has).
-The next engineering action beyond it belongs to the owner's substrate brief, which unblocks the ceiling
-contract, after which the default flip and the S3 work proceed in the order above.
-
-**Still binding:** the mission's local authorization ended with this session; GitHub-hosted runners are again
-the only execution evidence for later work, so local runtime for this session's output is "tested locally
-only"; no device, emulator, TV console, Windows shell or Mac GUI acceptance exists for any Phase B/B4 code;
-the persisted-catalog and multi-source seams still have no Swift/webOS production caller, so no user-visible
-Live TV behaviour has changed on those ports; the Flutter pane's disclosure changes user-visible behaviour only
-where a stored document exists; release remains **BLOCKED** and no gate, floor or workflow was weakened — the
-only gate touched was `MIN_ASSERTIONS`, which rose.
 
 ## How to resume after an interruption
 
