@@ -1852,3 +1852,62 @@ Plan §40 carries the argument; this is the checkpoint. Head at assignment `5ff6
 
 
 
+
+## task #94 §54 (2026-11-29) - the owner's subtitle mandate lands as recorded decisions S0–S8, with zero subtitle code
+
+- **Scope of the change: prose only.** The owner ratified the subtitle scope on 2026-11-29 and the leader relayed it as
+  S0–S8 plus two clarifications; it is written into plan §54 and this file in the same round it arrived. No parser,
+  player, UI, contract, dependency or fixture was touched for the subtitle scope — the assignment's non-goals say the
+  base is not built here, and that was honoured.
+- **What is already in the tree, measured by reading.** No `EXT-X-MEDIA` handling exists on any port (zero hits across
+  `webos_app/app/js`, `Sources`, `flutter_app/lib`); each parser records `#EXT-X-STREAM-INF` and skips the rest
+  (`playlist_parser.js:850`, `LivePlaylistParser.swift:328`, `playlist_parser.dart:261`), and the HLS
+  media-manifest refusal `if (!sawExtInf && sawStreamInf)` returns no channels with `unsupportedMediaManifest`
+  (`playlist_parser.js:892-905`, Swift `:371`, Dart `:299`). S1 narrows that refusal; it does not delete it, and a
+  subtitle address may never enter the stream lists, the primary-stream derivation, ordering, cap, count, display or
+  selection.
+- **Storage, disclosure and the one capability ledger.** S2 fixes `subtitleTracks`, `selectedSubtitleTrackId` and
+  `subtitlesEnabled` as optional camelCase keys defaulted for old documents, joining the existing channel-preference
+  record and settings registry — no new subsystem. S3 treats cue text as untrusted third-party content: never
+  persisted, never logged, never markup, with withheld material disclosed as a count-only Persian sentence using
+  Persian digits and never zero. S6's claims are bounded by `rendererCapability`, which already defaults to
+  `'Not Yet Verified'` (`playlist_parser.js:1034`, `builtin_catalog_adapter.js:147`) — so no parallel subtitle flag.
+  Clarification (a) is recorded with it: round-trip means a port-written document decodes on another port, not that a
+  track id names one track everywhere, and an unresolvable selection degrades to default or disabled.
+- **Not done, by decision.** S5's media-kit seam sits on a resolved `1.2.6` (`flutter_app/pubspec.lock`), which this
+  round did not analyse or run; S7's picker is absent from `pubspec.yaml` and stays absent until a
+  license/security/compatibility/hosted-CI review with a falsifiable contract exists. No external IPTV or third-party
+  stream was probed, and nothing here is verified behaviour. Plan §54.
+
+## task #94 P2 (2026-11-29) - `player.js` now walks its row's own address ladder instead of reloading one dead URL
+
+- **The delta is three files and one behaviour.** `webos_app/app/js/player.js` 427 → 501 lines (numstat 92/18);
+  `Tests/webos/live_player_failover.test.js` new, 899 lines, thirteen `test(` sites, no nesting, no skips;
+  `Tests/webos/live_attempt_order.test.js` rewritten four lines for four because P2 makes its "0 hits" header claim
+  false. `screens/live.js` and `live_source_composer.js` stay byte-identical, which is what keeps
+  `live_multi_source.test.js:750`'s `channels: list` pin and the composer `:522-538` citation valid; `EXPECTED_FILES`
+  is still 26, no LEDGER entry was added, and the only allowance used is the `Object.assign` that was already there.
+- **Shape, as closed by the leader.** The player derives the queue itself from
+  `CC.liveSourceComposer.attemptOrderOf(ch.streams, ch.primaryStream)`; the first entry is the address the screen
+  already picked, errors advance one step and return, and only exhaustion reaches the §53-measured static overlay.
+  Retry restarts at the anchor, `switchChannel` and `teardown` reset the queue, `hasAlt` is now remaining-queue length
+  on a live row and the old source-list answer everywhere else, and the queue never joins `P.sources`.
+- **Staleness was treated as the new risk.** A module generation counter wraps all eight media bindings, and the resume
+  and quality-switch listeners armed inside a build carry a `P.currentSource === source` identity guard — retries are
+  exactly what makes a stale callback reachable, and case 8 plus case 13 pin both directions (case 13 opens with a
+  positive control so a guard that suppressed everything would be caught).
+- **Stale prose this leaves behind, corrected in plan §55.4 rather than rewritten.** `live_source_composer.js:554-555`
+  still claims `player.js` reads no `streams` and that the helper has no caller (both false now; the file is byte-locked
+  this round, so it needs a line-neutral comment fix later — fifteen `file:line` references to it are still in use);
+  plan `:4475-4476` and this file's `:1739`/`:1799` carry the same zero-hits statement; §51.3's second collapse site at
+  `player.js:295` is now a fan-out site. Re-measured after the edits and still exact: `player.js:101`, `:203`, `:205`,
+  `:229`, and every range in `docs/audits/MULTISOURCE_SUBTITLE_ARCHITECTURE_AUDIT.md:309-320`.
+- **Two honest limits.** Failover is error-driven, so a hanging address cannot advance — no watchdog, because a
+  timeout constant would be a new number with no ceiling allowance. A duplicate `error` within one build consumes one
+  step and can never re-try a dead address; across builds the stale callback is dropped.
+- **Prediction before the push, and what stays unverified.** Expect `# tests 260`, `# pass 260`, `# fail 0`,
+  `# skipped 0` (236 static sites + 11 fixture iterations + 13 new), Swift `890 (floor 833)`,
+  `typecheck OK (54 files)`, Flutter `285 tests passed, 1 skipped`, all unchanged elsewhere; no floor or pin moved.
+  Local execution was `node --check` on the two JavaScript files only — **LOCAL, syntax only** — and the fake DOM is a
+  tokenizer, not a browser, so a hosted RED may be the harness rather than the player. No TV, emulator or hardware
+  pipeline is implicated in any claim here. Verdict unchanged: **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**

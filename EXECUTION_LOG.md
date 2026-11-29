@@ -3760,3 +3760,66 @@ behavior, sentence, digit or setting changed - observability only, and the recor
 
 
 
+
+## 2026-11-29 (full-stack engineer, task #94 §54) - the owner's subtitle mandate is recorded as S0–S8, and no caption code is written
+
+- **What was received and what was done with it.** The owner ratified the subtitle scope on 2026-11-29; the leader
+  relayed it as decisions S0 through S8 plus two clarifications. It is recorded in
+  `docs/reports/PENDING_WORK_COMPLETION_PLAN.md` §54 and `docs/reports/OVERNIGHT_EXECUTION_STATE.md` in the round it
+  arrived, and **nothing else moved**: no parser, player, UI, contract or dependency was touched for the subtitle
+  scope in this round, because the assignment lists that as a non-goal.
+- **Substrate facts checked by reading, so the decisions attach to the tree and not to a memory.**
+  `grep -rn EXT-X-MEDIA` across `webos_app/app/js`, `Sources` and `flutter_app/lib` returns zero hits, and each port's
+  comment branch records only `#EXT-X-STREAM-INF` before skipping (`playlist_parser.js:850`,
+  `LivePlaylistParser.swift:328`, `playlist_parser.dart:261`). The HLS media-manifest refusal is
+  `if (!sawExtInf && sawStreamInf)` → `format: 'hlsMediaManifest'`, no channels, issue `unsupportedMediaManifest`
+  (`playlist_parser.js:892-905`, Swift `:371`, Dart `:299`) — S1 narrows it, it does not delete it.
+  `rendererCapability` already exists as the capability ledger S6 needs: default `'Not Yet Verified'` at
+  `playlist_parser.js:1034` and `builtin_catalog_adapter.js:147`, carried at `channel_identity.js:192`, validated at
+  `playlist_contracts.js:348-350`. `flutter_app/pubspec.lock` resolves `media_kit` to `1.2.6`; `file_picker` and
+  `file_selector` are absent from `flutter_app/pubspec.yaml`, so S7's dependency review has not started.
+- **The two clarifications are load-bearing, not footnotes.** Round-trip compatibility means a document written by one
+  port decodes on another — it does not mean one track id names the same track everywhere, so each port documents its
+  own derivation and an unresolvable selection degrades to default or disabled rather than to a wrong track. And
+  there is one capability ledger, not two: no parallel subtitle capability flag may appear.
+- **Local commands and runtime status.** Reads only — `git`, `grep`, `sed`, `wc`, `od`. No test, build, renderer or
+  device was run for §54; the section is a decision record, so **NOT VERIFIED** applies to every behaviour it
+  constrains. Verdict unchanged: **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.** Plan §54.
+
+## 2026-11-29 (full-stack engineer, task #94 P2) - the webOS player fails over across its own row's ladder, with thirteen cases and one line-neutral header fix
+
+- **The delta.** `webos_app/app/js/player.js` 427 → 501 lines (numstat 92/18), `Tests/webos/live_player_failover.test.js`
+  new at 899 lines with thirteen `test(` sites, and `Tests/webos/live_attempt_order.test.js` edited four lines for four
+  so its stale "0 hits" header claim became accurate without moving any cited line. `screens/live.js` and
+  `live_source_composer.js` are untouched by design: the shape was closed by the leader as derive-the-ladder-inside-
+  the-player, which keeps `live_multi_source.test.js:750`'s `channels: list` pin and the composer's `:522-538` region
+  intact, and keeps `EXPECTED_FILES` at 26 with no LEDGER entry and no new host API.
+- **What the behaviour is.** A live build resolves its row, asks the real `attemptOrderOf(ch.streams, ch.primaryStream)`
+  for the webOS-local order, and holds the result only on `P` as a queue. Errors advance one step and return; only
+  exhaustion reaches the overlay, whose copy is byte-identical to what §53 measured. Retry restarts the pass at the
+  queue's anchor; `switchChannel` and `teardown` reset it; `hasAlt` became the remaining queue length while every
+  non-live row keeps the old "> 1 source list" answer. The queue never enters `P.sources`, so the quality menu,
+  `preferredSource`, records and progress see what they saw before.
+- **Stale callbacks were treated as the slice's own hazard, not as an existing risk.** A module generation counter
+  (`GEN`, `gen: ++GEN`) now wraps all eight media bindings, and the two listeners armed inside one build — the resume
+  seek and the quality-switch seek — carry a `P.currentSource === source` identity guard. This is mandatory here
+  because retries create the race, and case 8 (superseded build) plus case 13 (superseded load inside one build, with
+  a positive control proving the seek write is reachable) are what pin it.
+- **Falsifiability without a local run.** Every claim in plan §55.5 is argued from the source it edits: which line,
+  which case, and what that case sees if the line is deleted. The leak case is non-vacuous by construction — it hands
+  a token-bearing synthetic address to the element, asserts the element received it, then walks every created
+  element's text, attributes, style values and toasts for any marker, and reports a hit by count only, because a
+  failure message that printed the URL would be the same defect it is reporting.
+- **Two bounds, stated rather than covered.** Failover is error-driven, so an address that hangs without firing
+  `error` still cannot advance — no watchdog was added, because it would need a timeout constant the ceiling walk names
+  no allowance for. And a duplicate `error` inside one build consumes one step (which can never re-try a dead address);
+  across builds the stale callback is dropped outright.
+- **Census prediction, stated before the push.** `149a0e2` printed `# tests 247` = 236 top-level sites + 11 fixture
+  iterations of `live_source_composer.test.js:313`. Thirteen new sites, no loops: expect `# tests 260`,
+  `# pass 260`, `# fail 0`, `# skipped 0`. Swift `890 (floor 833)`, `typecheck OK (54 files)`, Flutter
+  `285 tests passed, 1 skipped` — all unchanged, because no Swift, Dart or dependency file moved. No floor or pin was
+  adjusted to buy green.
+- **Runtime status.** `node --check` on the two JavaScript files is the only local execution: **LOCAL, syntax only**.
+  No `node --test`, no emulator, no TV. The fake DOM is a tokenizer plus a property bag, so a hosted RED may land on
+  the harness instead of the player — the messages are written to name the state found. Everything about a real device
+  stays NOT VERIFIED. Verdict unchanged: **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**

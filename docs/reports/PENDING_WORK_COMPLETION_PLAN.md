@@ -4765,3 +4765,181 @@ assignment does not authorise: a second push carrying this commit, gated as usua
 unchanged except `# pass 247` and `# fail 0`.
 
 
+## 54. TASK #94 (2026-11-29): the owner's subtitle mandate arrives as S0–S8, is recorded as a decision, and lands no code
+
+**54.1 What this section is.** The owner ratified the subtitle scope on 2026-11-29 and the leader relayed it as
+decisions S0 through S8 with two clarifications. It is recorded here in the round it was received, in intent and
+wording as close as prose allows, because the alternative — holding it in a conversation that ends — is how a scope
+becomes a rumour. **No subtitle code lands in this round.** §55 is the only implementation record, and it is a
+failover record, not a caption record. Every statement below is a constraint on a future round, and none of them is
+verified behaviour.
+
+**54.2 S0 — scope.** In: embedded HLS subtitle renditions, external SRT/VTT carriage with the stream, a user-selected
+local SRT or VTT file, a persistent per-channel selection, an enable/disable control, and global subtitle preferences.
+Explicitly deferred: automatic language discovery, styling, timing offset, ASS/SSA, RTL/shaping polish, and advanced
+media handling. The deferral list is not a backlog of small fixes — it is the boundary of what "the subtitle base"
+means, and a round that crosses it is a different request.
+
+**54.3 S1 — the parser, and the refusal it must not casually delete.** `#EXT-X-MEDIA:TYPE=SUBTITLES` with its
+`URI`, `GROUP-ID`, `LANGUAGE`, `NAME`, `AUTO` and `DEFAULT` attributes is currently unrecognised on all three ports;
+`grep -rn EXT-X-MEDIA` across `webos_app/app/js`, `Sources` and `flutter_app/lib` returns zero hits, and each parser's
+comment branch records only `#EXT-X-STREAM-INF` before `continue`
+(`webos_app/app/js/playlist_parser.js:850`, `Sources/Core/LivePlaylistParser.swift:328`,
+`flutter_app/lib/core/playlist_parser.dart:261`). The existing HLS media-manifest refusal —
+`if (!sawExtInf && sawStreamInf)`, which returns `format: 'hlsMediaManifest'`, no channels, and the
+`unsupportedMediaManifest` issue at `webos_app/app/js/playlist_parser.js:892-905`, with the Swift and Dart twins at
+`:371` and `:299` — must not be removed indiscriminately. It exists because a variant manifest is not a channel list,
+and deleting it would import every segment URI as a station. S1 narrows it only as far as accepting a valid master
+that carries subtitle renditions and stream variants. The hard invariant: a subtitle address may never reach the
+general stream lists, the primary-stream derivation, ordering, the cap, the count, any display, or selection. That
+invariant is the reason S1 is a parser decision rather than a player one — a bare `.srt` or `.vtt` URL already
+survives every URL-shaped filter today, because nothing on any port distinguishes a caption file from a stream.
+
+**54.4 S2 — the persisted contract.** Canonical keys `subtitleTracks`, `selectedSubtitleTrackId`, `subtitlesEnabled`;
+camelCase; optional; defaulted when an old document lacks them; deterministic serialisation so two ports agree. The
+per-channel preference joins the existing channel-preference record and the global preference joins the existing
+settings registry — no new storage subsystem, no new key family, no parallel store.
+
+**54.5 S3 — cue text is untrusted third-party content.** Caption text arrives from a source the app does not control.
+It is never persisted, never logged, and never rendered as markup or as a diagnostic. The withheld/unavailable
+disclosure stays a count-only Persian sentence with Persian digits, and zero is never rendered — the same disclosure
+rule the multi-source work already uses for withheld addresses, extended to captions.
+
+**54.6 S4 — Swift.** Preserve subtitle streams through remux, select them through `AVPlayer`'s legible
+media-characteristic APIs, leave audio behaviour untouched, and keep a subtitle URL out of the remux and playback
+source lists entirely.
+
+**54.7 S5 — Flutter.** Manual selection, enable/disable, embedded renditions and local files, all through the existing
+media-kit seam. `flutter_app/pubspec.lock` resolves `media_kit` to `1.2.6` (`pubspec.yaml:19` constrains `^1.1.10`);
+the track-selection API that version exposes is **NOT VERIFIED** here — no Dart analysis or build ran in this round,
+and reading a lockfile is not evidence of an API.
+
+**54.8 S6 — webOS claims nothing a device has not proven.** The verification matrix the owner set is: a
+video-embedded caption, a remote SRT/VTT with and without CORS, a local file, Persian plus Arabic RTL and diacritics,
+long-stream memory, multi-hour stability, power-on/resume, teardown, and repeated channel switching. The capability
+ledger already exists and is the only one permitted: `rendererCapability` is carried per source
+(`webos_app/app/js/channel_identity.js:192`), written as `'Not Yet Verified'` by default
+(`playlist_parser.js:1034`, `builtin_catalog_adapter.js:147`) and validated in the contract
+(`playlist_contracts.js:348-350`). Raising it requires device evidence; a subtitle flag beside it would create two
+ledgers with different truths.
+
+**54.9 S7 — local files and the probes that may not happen.** A new picker dependency is admitted only after a
+license, security, compatibility and hosted-CI review, together with a falsifiable test contract; nothing unsupported
+is implemented. `file_picker` and `file_selector` are absent from `flutter_app/pubspec.yaml`, so that review has not
+started. No external IPTV source or third-party stream may be probed without explicit authorisation, raw
+credential-bearing URLs are never persisted and never revealed in UI, logs, diagnostics or analytics, no secure store
+is invented, and no cloud storage is added.
+
+**54.10 S8 — the mandate continues.** Approved content stays in the backlog; after the subtitle base lands, the rest of
+the CCloud backlog continues without a new approval gate.
+
+**54.11 The leader's two clarifications.** (a) "Cross-platform round-trip compatibility" means a document written by
+one port decodes on another. It does **not** mean one track id resolves to the same track everywhere: each port
+documents its own track-id derivation, and a selection that cannot be resolved degrades safely to the default or to
+disabled. (b) `RendererSupport` / `rendererCapability` is the single capability ledger for every subtitle claim,
+already persisted, defaulting to not-yet-verified, raised only on evidence — so there is no second subtitle capability
+flag anywhere.
+
+**54.12 Consequence for the backlog.** Subtitles are already carried in this file as plan-level phases D/E/F
+(`docs/superpowers/plans/2026-11-25-multi-source-subtitles.md`, listed at `:176`, `:237` and `:264` above) under the
+standing rule that none is marked supported without hosted or device evidence. S0–S8 do not create that plan; they
+ratify its boundary and narrow it, and the next subtitle round starts at S1 with S2's contract agreed before any UI
+reads a key and S6's matrix treated as the acceptance line rather than a wish list.
+## 55. TASK #94 P2 (2026-11-29): the webOS player now fails over across its own row's address ladder
+
+**55.1 What landed.** Three files, one behaviour. `webos_app/app/js/player.js` goes 427 → 501 lines
+(`git diff --numstat`: 92 added, 18 deleted — the 18 are the lines the edits rewrote inside existing statements, not
+removed features). `Tests/webos/live_player_failover.test.js` is new: 899 lines, thirteen `test(` sites, none nested,
+none skipped, none `.only`. `Tests/webos/live_attempt_order.test.js` keeps its 316 lines: its header claimed that
+`grep -n streams webos_app/app/js/player.js` returns 0 hits, P2 makes that claim false, and §53's own line-neutrality
+discipline is what let it be rewritten in place (four lines for four, so every citation of that file's `:58-77`,
+`:96-125` and `:197` still lands). The shape is the leader's, closed and not reopened: `player.js` derives the ladder
+itself through `CC.liveSourceComposer.attemptOrderOf(ch.streams, ch.primaryStream)`. `screens/live.js:74`/`:75` were
+not touched, so `live_multi_source.test.js:750`'s `channels: list` source pin holds, and
+`live_source_composer.js` is byte-identical, so the `:522-538` region its `:454` citation points at is undisturbed.
+
+**55.2 The contract as implemented.** A live build resolves its row from `P.opts.channels[P.opts.index]`; if a row
+exists, the composer's webOS-local order becomes a queue of plain source objects held only on `P` (`P.ladder`,
+`P.ladderPos`). The queue's first item is the address the screen already picked, so a working primary behaves exactly
+as before. A media error advances one step and returns; only exhaustion reaches the overlay. The overlay's copy is
+untouched and the alternate-quality button is now `alternativesLeft() > 0`, which is the remaining queue length on a
+live row and the old "> 1 source list" answer on every other row. Retry restarts the pass at the queue's own anchor;
+without a queue it reloads the loaded source, which is what the button meant before. `switchChannel` and `teardown`
+rebuild or destroy the queue, so no address of a previous row is ever tried again and no timer or reference survives.
+The ladder never enters `P.sources`: the quality menu, `preferredSource`, the record and progress paths see exactly
+what they saw before this slice.
+
+**55.3 The eight requirements, each against what now proves it.**
+1 — advance on error without repeating a tried address: cases 2, 3, 7. 2 — exhaustion keeps the static Persian copy
+byte-identical and no address material reaches any visible string, log or diagnostic: cases 4, 11 (a full walk over
+every element the device ever created, every attribute key and value, style value and toast, with a token-bearing
+synthetic address actually handed to the element so the scan is not vacuous). 3 — reset on `switchChannel` and on
+teardown: cases 7, 9. 4 — an ES5 generation counter guarding every asynchronous media callback: `GEN` at `:5`,
+`gen: ++GEN` at `:62`, and `liveMedia(...)` around all eight bindings at `:83-93`, plus the
+`P.currentSource === source` identity guards at `:110` and `:285` for listeners armed inside one build — cases 8, 13.
+5 — `hasAlt` as remaining-queue length: cases 3, 4, 10. 6 — §51.2 semantics stay webOS-local: the sequence is
+whatever the real helper returns (the wrapper records `{streams, anchor, out}` by identity and never paraphrases the
+rule), no new number joins the vocabulary, and no shared fixture case was added. 7 — no new runtime file and no new
+host API: `EXPECTED_FILES` is still 26, the LEDGER is untouched, and the only allowance `player.js` uses is
+`Object.assign`, which was already there. 8 — falsifiable tests in the existing directory-scanned style
+(`ci.yml:178` runs `node --test Tests/webos/`), registration-free.
+
+**55.4 Prose this slice supersedes.** Left in place, because these are records; corrected here, because they are now
+read as claims. `live_source_composer.js:554-555` says nothing calls `attemptOrderOf` and that `js/player.js` reads no
+`streams` field — both were true at P1 and are false now; the file is byte-locked in this round, so the fix is a
+line-neutral comment edit in a later one: grep counts fifteen distinct `file:line` references to that file still in
+use across these ledgers, the fixture README and two suites (`:6` through `:554-555`). §51.3's "two collapse
+sites" list is now one collapse site and one fan-out site: `screens/live.js:74` still collapses, `player.js:295`
+no longer does — its quoted `{ url: ch.primaryStream, … }` remains literally present at that line as the fallback,
+so the quotation still greps but the claim behind it is historical. §51.3's "`0 hits for `streams` in that file`" (plan `:4475-4476`) is now two
+hits: the comment at `:431` and the read at `:457`. `OVERNIGHT_EXECUTION_STATE.md:1739` and `:1799` carry the same
+zero-hits statement and are corrected by this section rather than rewritten. §51.3's `:4362` observation that webOS
+labels whichever address it plays `kind: 'hls'` is now wider — every ladder entry carries that label — and is
+harmless on this port for a reason worth recording: `loadMedia` never reads `source.kind` at all (the only `kind`
+identifiers in `player.js` are `openMenu`'s local), so it is metadata, not behaviour. Ranges cited by
+`docs/audits/MULTISOURCE_SUBTITLE_ARCHITECTURE_AUDIT.md:309-320` all still cover what they name (`24-53` markup,
+`56-63` source state — now including `gen`, `ladder`, `ladderPos`, `83-93` the eight bindings — now wrapped,
+`96-115` media loading — now with the identity guard, `236-296` menu and switching, `299-320` the error path — now
+with the advance), and `player.js:101`, `:203`, `:205` and `:229` were re-measured after the edits and are still
+exact, which is the whole reason every edit before `close()` was made line-neutral.
+
+**55.5 Falsifiability, per edit.** `:5`/`:62` generation counter and case 8: remove the counter and the replaced
+build's own `error` moves the current row off its address and leaves a second pending timer; case 8's
+`deepEqual(scheduled(), [4000])` is the discriminating half, because a leaked `close()` would still leave exactly one
+timer with a different delay. `:79` build-time ladder and cases 1, 2, 6, 10: never build a queue and the mid-pass
+advance disappears; always build one and case 6's unresolvable-index row stops matching the pre-P2 single-address
+path. `:83-93` wrapping and case 8: unwrap `error` and a stale event drives the live row; unwrap the metadata binding
+and the detached overlay's `#p-dur` stops reading `۰:۰۰`. `:110` and case 13's `moved` sub-case: delete the guard and
+a resume fraction armed for the first source is written onto the source that replaced it (the same case starts with a
+positive control that proves the write is reachable, so the assertion cannot be satisfied by a dead harness). `:285`
+and case 13's `switched` sub-case: delete it and the position armed by a superseded quality switch reappears. `:295`
+and case 7: keep the old queue across a channel change and an address of the previous row comes back. `:301` and
+case 2: move the advance after the overlay and the failure box is found `show` mid-pass. `:303` and cases 3, 4, 10:
+hard-code it and either the exhausted live row grows a quality button whose menu is empty, or the VOD row loses the
+hint it has always had. `:315` and cases 5, 6, 11: reload the current source instead of restarting the pass and the
+retry asks the address that just failed for the same answer. Case 12 pins the shape rather than a behaviour: the
+pinned region reaches the rule through exactly one namespaced call site with the row's own pair of arguments,
+reimplements nothing, and touches no clock, timer, health, preference, storage, DOM or network.
+
+**55.6 Two bounds stated instead of papered over.** Failover is error-driven: an address that hangs without firing
+`error` still cannot advance. A watchdog was not added, because it needs a timeout constant that the ceiling walk names
+no allowance for and any number chosen would silently join the shared vocabulary; the honest note is that this slice
+converts "dead address" into "recoverable" and leaves "silent address" untouched. Second: inside one build a duplicate
+`error` event consumes one ladder step — which can never re-try a dead address, since the queue only moves forward —
+and across builds `liveMedia` drops the stale callback outright. No third guard was added for a window that does not
+exist, and the play-promise `.catch` at `:106` stays the pre-existing no-op it has always been.
+
+**55.7 Prediction for the hosted round.** `149a0e2` printed `# tests 247`, which is 236 top-level `test(` sites across
+ten suites plus the eleven fixture iterations of `live_source_composer.test.js:313`'s loop. This suite adds thirteen
+sites and no loops, so the block should print `# tests 260`, `# suites 0`, `# pass 260`, `# fail 0`, `# skipped 0`.
+Swift stays `==> live foundation assertions: 890 (floor 833)` with `typecheck OK (54 files)`, Flutter stays
+`🎉 285 tests passed, 1 skipped.`, and the Build/Windows jobs are unchanged because no Swift, Dart or dependency file
+moved. No floor, pin or `MIN_ASSERTIONS` was adjusted anywhere to obtain these numbers.
+
+**55.8 NOT VERIFIED.** All thirteen cases: the suite was never executed locally, per the GitHub-only mandate; the only
+local run was `node --check` on the two JavaScript files, which is **LOCAL, syntax only**. The fake DOM is a tokenizer
+plus a property bag, so its fidelity to a Chromium-68 engine is itself unproven — a hosted RED may land on the harness
+rather than on the player, and the failure messages are written to say which state was found rather than only to
+fail. Everything about a real webOS device remains exactly as §54.8 states it: no TV, no emulator, no hardware
+pipeline, no measured failover time, no continuity claim across a real segment boundary. **DEVELOPMENT BUILDS VERIFIED
+— RELEASE BLOCKED** stands unchanged.
