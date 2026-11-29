@@ -2352,3 +2352,48 @@ carrying this entry changes only these two files, so its runs re-prove byte-iden
 package, sign, emulator or device run was performed, so every statement above rests on runner logs and the local
 runtime stays NOT VERIFIED. The pushed route's `channelsLoader == null` branch is untested. S3's mutation side stays
 unbuilt, the Swift and webOS call sites stay un-wired, and F-b stays parked for the owner.
+
+## 2026-11-29 (full-stack engineer) — overnight task #59: F-b lands as a count on three ports, the sole-credential case pins the leak boundary everywhere, §26.4's two choices are resolved (both kept), and the two falsifiability gaps close
+
+Baseline head `cd4780f` → landed `c798b59` ("feat(live): count the channels a credential refused, pin the
+sole-credential contract, and close the two falsifiability gaps", 11 files, +473/−15) on
+`ci/github-first-foundation`, pushed and `ls-remote`-confirmed. Full decision record, verbatim §26.4 quotes,
+anchor corrections and the mutation table live in the plan's new §29; this entry is the execution-side summary.
+
+**What landed.**
+- `sole-credential-url` joins the shared fixture (nine cases now), pinned by count + id array on all three
+  suites; the repo-wide "eight" references in code moved to the new truth, historical ledger prose untouched.
+- Flutter F-b: `LiveMultiSourceView.credentialRefusals` counts `secretStorageUnavailable` issues by code
+  membership; the pane shows one fixed Persian line, count only (`faDigits`), no token/host/name/codec text; the
+  note is cleared on the error path so it never sits above a view that would make it untrue. Swift
+  (`LiveSourceComposer.swift:346`) and webOS (`live_source_composer.js:85`) carry the F-b seam comment naming the
+  site instead of invented UI — no production call site exists on those ports at this head.
+- W3: the pane drives the flag through the real `AppSettings`/prefs path (off hides a stored row, toggle-on shows
+  it, corrupt bytes seeded before mount disclose nothing), and the constructor group seeds both values
+  explicitly — no assertion on the default, so the approved default flip stays free to move when the ceiling
+  contract lands.
+- W4: the empty-join guard is labelled in-comment as *analysed, not tested* — defence for an uncommitted future
+  composer, with the reachability argument and the input that would hit it named; no fixture case was invented.
+- Floor `MIN_ASSERTIONS` 733 → 765, provenance honestly labelled local in the comment; hosted measured exactly
+  765, so the floor stands.
+
+**Falsifiability (mission §8).** Every new assertion was observed RED first by a named mutation, literal failure
+text recorded; the full table (count-pin `9 !== 8` on all three ports, phantom-row, leak, count-all — including
+the honestly recorded first pass-for-the-wrong-reason, count-zero, screen-drop, hardcode-true, gate-removed) is
+plan §29.7. Tests first, then the smallest change that satisfies them.
+
+**Verification.** Local (authorized by mission §1 for this session only, "tested locally only"): `flutter
+analyze` No issues found! (3.0s); `flutter test` 00:12 +265 all passed; `node --test Tests/webos/` 179/179/0 +
+typecheck OK (53 files); `bash Tests/live-foundation/run.sh` 765/765/OK. Hosted at `c798b59` (the acceptance
+record): Quality `46215178240` success (6 jobs); CI `46215178370` success — Flutter `No issues found!` +
+`🎉 264 tests passed, 1 skipped.` (total 265 = local's 265; the one skip is the CI-skipped Live API step the
+local run exercised), webOS 179/179/0, typecheck OK (53 files), Swift floor 765 (floor 765) OK; Build all
+platforms `46215178224` success, all eight jobs success, with the Windows installer job (`141198954853`) at
+line 268 `OK: setup.exe installed CCloud and the installed binary passed the launch smoke test.` and the
+pre-existing `cnativeapi.dll` warning at line 265, the same offset as both prior jobs.
+
+**Not proven, unchanged.** No device/emulator/sign/notarize/publish run; runtime acceptance stays NOT VERIFIED
+and hosted stays the record. `channelsLoader == null` remains read-only-tested. Blockers unchanged: the catalog
+ceiling (task #54) waits on the owner's substrate brief; the approved multi-source default flip stays gated on
+that contract. This docs-only commit changes only the two ledger files (plus the overnight-state snapshot), so
+its own runs re-prove byte-identical code.

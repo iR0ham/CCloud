@@ -8,24 +8,28 @@ dated evidence below is a ledger and must not be restated as history that did no
 - Repository: `/Users/roham/Documents/CCloudMac`, remote `iR0ham/CCloud` (public).
 - Working branch: `ci/github-first-foundation`.
 - HEAD and pushed remote branch head were both
-  `41039b253da00005ba9083ce08833e7188bae32c` when the previous sentence was written; that was true at
+  `3001cfa2029dbd02336a8aa82f00840b66a79e22` when the previous sentence was written; that was true at
   the time and is superseded here. As of this refresh local `HEAD` and `git rev-parse
   origin/ci/github-first-foundation` both returned
-  `3001cfa2029dbd02336a8aa82f00840b66a79e22` — so on resume, re-run `git ls-remote` rather than
-  trusting any head written here.
-- Commit order on the branch, continuing the previous list: `cbc48ee` (three-closed-gates ledger
-  addendum) → `1382a93` (accepted re-review + hardening items) → `4c80ad3` (**H1** merged-manifest
-  binding) → `e1eb4db` (**H2** optional-touchscreen assertion) → `5a9ad4a` (**H3** provenance path
-  canonicalization) → `4570277` (B1-D fixtures + failing tests, hosted RED) → `ea28b29` (B1-D Dart
-  contracts + codec) → `eb052b2` (analyzer-clean) → `7124c28` + `41039b2` + `597b4db` (ledger, plan
-  and project-manager reconciliation) → `28019c8` (**canonical wire date form + symmetric
-  schema-version gate**) → `fcd456c` (**element-scoped touchscreen assertion + H1 observability**) →
-  `5b7df6a`…`4c98e97` (B1-S/B1-J hosted RED, the four-cause correction `43ff4bb`, the loader fix `62003ca`,
-  the license-tree hardening `1ab6f8e`, the direct interface test `d33e812`) → `e7bbe8d` → `0186c62` →
-  `09f826c` (**B2-D**: Dart parser + `stableKeyHash` + source registry, then the six analyzer-info repairs) →
-  `e2400e3` (**B2-S** Swift mirror) → `3b857ec` + `46d74e5` (ledger, plus the golden-digest transcription
-  repair) → `de61b5a` (**B2-J** webOS ES2017 port) → `3001cfa` (**B2-J review correction**: refuse an
-  authority-less base).
+  `c798b59900682f7e1505e7372c99a6b8f1ba61ed` — so on resume, re-run `git ls-remote` rather than
+  trusting any head written here. (The ledger docs commit carrying this refresh is created after
+  this sentence, so the true head is this commit plus that one.)
+- Commit order on the branch, continuing the previous list at `3001cfa`: `1c1c7c1` (B2-J ledger) →
+  `985dea1`…`df8aa20` (**B3-D/B3-S/B3-J**: logical channel resolution on all three ports, the
+  Swift argument-order fix `3767d3b`, the two hosted-caught suite corrections `522b49b`, the Swift
+  floor 150→420 `0415769`) → `45bcf65` (**B4-1** singleton seeding) → `39846d4`…`0ab9e44` (**B4-2**:
+  fail-closed catalog persistence on three ports, the webOS corrupt-boot fix `c298648`, the Swift
+  seam `61fcf2b`, the Dart seam `9f3ad2c` with its usability pins `0ab9e44`, floor 471 `0baf9bf`) →
+  `6ef1592`…`1a572c7` (**B4-3 S1**: the shared composer fixture and three composers, the
+  host-caught binding fixes `cbc04d7`/`9e3de2e`, floor 705 `2b0eb79`) → `644b7d5`…`ac3abc6`
+  (**S1-H**: verdict-bearing `clear()`, the issue-sentence/line/caller-rows pins, ceiling ratchet
+  733 `6c18b5b`, plan §24's D1–D4 decisions) → `e3e4a54` (S1-H's first hosted green) → `e7a665d` +
+  `58238b9` (**B4-3 S2**: the `ccloud.liveMultiSource` setting and the fail-open join) →
+  `0c85d41`…`cd4780f` (**S2-R**: the F-a disclosure untruth fix `bccbf81`, the repository's first
+  widget tests `635d163`, both `joined` readings named `738f425`) → `c798b59` (**overnight task
+  #59**: F-b's count disclosure on three ports, the ninth shared fixture case
+  `sole-credential-url`, the flag-wiring and empty-join falsifiability gaps closed, floor
+  733→765).
 - `main`: `6dfd925095b0090b623443f396388fd4d552db63` — untouched, never developed on.
 - Worktree: clean.
 - Open pull requests: none. Release tags: none (`v2.0.0` was never tagged).
@@ -218,6 +222,24 @@ in-repo at `Sources/Core/APIClient.swift:206`; the Dart overflow-acceptance evid
 The corrective slice (11 assertions added, none removed or relaxed) is **implemented, NOT VERIFIED** — no
 runner has executed it. Phase B still lacks a review by the team Code Reviewer: `team_delegate` refuses with
 `COLLABORATION_MCP_TEAM_LEADER_REQUIRED`, so §3's fallback read-only review applies and is labelled as such.
+
+### At `c798b59` (overnight task #59: F-b count disclosure, the ninth fixture case, two falsifiability gaps closed)
+
+This is also the first head whose local verification is admissible evidence, under the overnight
+mission's §1 authorization for this session only — the local numbers below are "tested locally
+only", and the runner numbers remain the acceptance record.
+
+| Workflow | Run | Result and specific proof |
+| --- | --- | --- |
+| Quality | `46215178240` | **success** — Workflow lint `141197541360`, Repository hygiene `141197541516`, Version consistency `141197541530`, Required NOTICE files `141197541538`, Secret scan `141197541557`, Dependency vulnerability scan `141197541735` |
+| CI | `46215178370` | **success** — Flutter job `141197541432`: `No issues found! (ran in 16.1s)` (log line 1099) and `🎉 264 tests passed, 1 skipped.` (line 1417; total 265 matches the local run's 265 passed — the one skip is the CI-skipped Live API step, which the local run exercised); webOS job `141197541606`: `# tests 179 / # pass 179 / # fail 0` (lines 1081–1084); macOS job `141197541636`: `typecheck OK (53 files)` (line 293) and `assertions: 765` / `==> live foundation assertions: 765 (floor 765)` / `live foundation OK` (lines 325–327) — the raised floor was measured hosted and matches the local measurement, so no floor move was needed |
+| Build all platforms | `46215178224` | **success**, all eight jobs success — the Windows installer job `141198954853` printed line 136 `Installer under test: …CCloud-Windows-2.0.0-22-setup.exe (26646914 bytes)`, line 265 the pre-existing `cnativeapi.dll was not loaded by the running process` warning (same offset as §28.6's job) and line 268 `OK: setup.exe installed CCloud and the installed binary passed the launch smoke test.` |
+
+Local at the same bytes ("tested locally only", NOT device acceptance): `flutter analyze` →
+`No issues found! (ran in 3.0s)`; `flutter test` → `00:12 +265: All tests passed!` (255 baseline +
+10 new); `node --test Tests/webos/` → `# tests 179 / # pass 179 / # fail 0` plus `typecheck OK (53
+files)`; `bash Tests/live-foundation/run.sh` → `assertions: 765 / ==> live foundation assertions:
+765 (floor 765) / live foundation OK`.
 
 ### Earlier heads, for continuity
 
@@ -751,6 +773,79 @@ identity evidence.
 TV console, Windows shell or Mac GUI acceptance exists for any Phase B or B4 code; the three persistence seams
 still have no production caller, so no user-visible Live TV behaviour has changed; release remains **BLOCKED** and
 no gate has been weakened to obtain green.
+
+## 2026-11-29 (full-stack engineer) — checkpoint refresh at `c798b59`: overnight task #59 landed under the mission's local-execution authorization
+
+**This section replaces the "current" state lines of every section above it.** The historical text above is left as
+written, per the append-only rule; only the pointers move.
+
+**State.** Branch `ci/github-first-foundation`, local `HEAD` = remote = `c798b59900682f7e1505e7372c99a6b8f1ba61ed`
+(`git ls-remote`-confirmed), worktree clean, `main` untouched at `6dfd925095b0090b623443f396388fd4d552db63`.
+Canonical identity still `2.0.0` / global build `22`; no release tag, no open pull request. The ledger docs commit
+carrying this refresh supersedes the head value the moment it is created.
+
+**Authorization shape of this slice.** The owner's overnight mission (§1) suspended the GitHub-only build ban for
+this session only, making the four local suites admissible — while §1's closures (no signing, notarization,
+publication, deployment, version/tag change) and §8's falsifiability protocol (every new assertion observed RED by
+a named mutation, literal failure text recorded) stayed binding. Local results are "tested locally only"; hosted
+runners remain the acceptance record. Mission §3 delivered the owner decisions this slice implements: F-b (never
+silently discard a credential-bearing channel; disclose a count only, never a token/host/name; never weaken URL
+validation), §26.4 (choose what preserves existing behavior), the multi-source toggle (enabled by default,
+user-disableable, disabling deletes nothing, persist via the existing architecture — the default flip itself stays
+gated on the ceiling contract), and S3's shape (never write what the same build cannot read; consistent limits;
+measure first).
+
+**Completed since the last refresh (`0baf9bf`):** B4-3 S1 composers on three ports (`6ef1592`…`1a572c7`), the
+S1-H hardening and ceiling ratchet (`644b7d5`…`e3e4a54`), B4-3 S2's setting + fail-open join (`e7a665d`,
+`58238b9`), S2-R's F-a fix and first widget tests (`0c85d41`…`cd4780f`), and overnight task #59 (`c798b59`):
+the `sole-credential-url` case (fixture now nine cases, pinned on all three suites), F-b's count-only Persian
+disclosure on the Flutter port with Swift/webOS seam comments naming the absent call sites, the §26.4 resolution
+(both interpretations kept, now with RED-capable coverage), the flag-wiring gap closed through the real
+`AppSettings`/prefs path, and the empty-join guard labelled *analysed, not tested* with its reachability
+argument. `MIN_ASSERTIONS` rose 733 → 765 from a local measurement whose provenance the comment states
+honestly; hosted measured exactly 765, so the floor stands.
+
+**Current task.** Task #59's W5+W6 (this ledger commit and the plan's §29) is the last work item of the
+assignment; nothing is held locally.
+
+**CI workflow ids/results at this head.** Quality `46215178240` success; CI `46215178370` success; Build all
+platforms `46215178224` success (all eight jobs, including the Windows installer install + launch smoke).
+Job-level proof lives in the hosted-ledger subsection above and in plan §29.8.
+
+**Tests/analysis results.** Local (mission-authorized): analyze clean (3.0s), 265 Flutter tests all passed,
+webOS 179/179/0 with `typecheck OK (53 files)`, Swift floor 765/765 OK. Hosted: `No issues found!`,
+`🎉 264 tests passed, 1 skipped.` (265 total; the skip is the CI-only Live API step), webOS 179/179/0, floor
+765 (floor 765) — local and hosted agree on every count.
+
+**Open review findings.** None blocking. The last independent verdicts: ACCEPT WITH NOTES for
+`df8aa20..0baf9bf` (notes F1–F7; F1/F2 mandatory items closed inside B4-3 S1), and the S2-R-era findings closed
+at `cd4780f`. Standing open engineering observations, none review-blocking: the production
+`channelsLoader == null` branch is still exercised only by reading and the app's own runs; the decode is still
+synchronous, uncapped and un-memoized (plan §28.5's F-d contract, whose numbers are owner product decisions);
+§18.5's built-in-row fold asymmetry stays open and must be measured diagnostically, never silently normalized.
+
+**Remaining backlog (ordered, from plan §26.5 plus the mission):** (1) S3's ceiling decision and implementation
+— **blocked on the owner's substrate brief**; no limit chosen, no ceiling code touched, and §28.5's R3
+write-side invariant ("nothing this build can store is something this build refuses to read") is the binding
+constraint. (2) The approved multi-source default flip — **gated on the same ceiling contract**; recorded as
+approved-and-pending, and no test asserts the default, so it stays free to land. (3) Swift and webOS
+multi-source call sites (production wiring of the seams; each port's F-b disclosure lands with its call site).
+(4) S3's mutation-and-persistence work (registering a playlist from the UI and persisting a catalog per port).
+(5) The URL-budget decision for merged rows. (6) The §18.5 fold gap. (7) The playlist-manager UI. (8) The two
+Flutter licence gates. (9) Phase C failover. (10) Subtitle slices D/E/F.
+
+**Exact next action.** This ledger commit is the final deliverable of the assignment: commit the three ledger
+files, push, and read its runs (they re-prove byte-identical code, as every docs-only ledger commit here has).
+The next engineering action beyond it belongs to the owner's substrate brief, which unblocks the ceiling
+contract, after which the default flip and the S3 work proceed in the order above.
+
+**Still binding:** the mission's local authorization ended with this session; GitHub-hosted runners are again
+the only execution evidence for later work, so local runtime for this session's output is "tested locally
+only"; no device, emulator, TV console, Windows shell or Mac GUI acceptance exists for any Phase B/B4 code;
+the persisted-catalog and multi-source seams still have no Swift/webOS production caller, so no user-visible
+Live TV behaviour has changed on those ports; the Flutter pane's disclosure changes user-visible behaviour only
+where a stored document exists; release remains **BLOCKED** and no gate, floor or workflow was weakened — the
+only gate touched was `MIN_ASSERTIONS`, which rose.
 
 ## How to resume after an interruption
 

@@ -1475,3 +1475,158 @@ owner's call, and no §26.4 wording was changed to pre-empt it. `webos_app/` and
 ports keep shipping §23's behavior. No package was added, no gate, floor or workflow changed, no test skipped or
 edited, and no local build, test, format, analyze, emulator or device run was performed. **verdict unchanged:
 DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
+
+## 29. Dated resolution — 2026-11-29 (overnight task #59: §26.4's two open choices are resolved in favor of existing behavior, F-b's disclosure lands as a count on three ports, and the two observed falsifiability gaps close)
+
+This section documents task #59 of the overnight engineering mission. The mission's §1 authorized, for this
+session only, local execution of the four suites that the standing GitHub-only mandate normally forbids; its §8
+required every new assertion to be observed RED by a named mutation before the change that satisfies it, with
+literal failure text recorded. Everything else the mission keeps closed stays closed here: no signing, no
+notarization, no publication, no version or tag change, no release-readiness claim. The slice landed on branch
+`ci/github-first-foundation` as commit `c798b59` ("feat(live): count the channels a credential refused, pin the
+sole-credential contract, and close the two falsifiability gaps", 11 files, +473/−15), pushed and confirmed via
+`git ls-remote` at `c798b59900682f7e1505e7372c99a6b8f1ba61ed`.
+
+**29.1 §26.4 resolved — both interpretations quoted exactly, both kept.** The two unresolved interpretations are
+the ones §28.3 left standing as owner-review questions. Their original wording, written at the S2 slice head
+`58238b9`, is quoted here verbatim from §26.4 (lines 1224–1231 of this file) so the decision record carries the
+source itself:
+
+> First, the plan fixes where the join runs but not what happens when the user toggles the flag while a pane is
+> open; the screen now re-applies the join from `_built` on a settings change, because otherwise a toggle would
+> silently do nothing until the next refresh — an invisible behaviour change of exactly the kind §24.3 warns
+> about. Second, `joined` is used for a document that contributed nothing (absent, empty) and `degraded` only for
+> a catalog that could not take part, because treating an inert first-run device as a failure would show a warning
+> to a user whose setup is fine. Both are call-site choices, not new decisions about the feature; if either is
+> wrong for the product, it is a small change in `live_multi_source.dart:76-139` and the tests name the branch.
+
+**Choice (1) — the screen re-applies the join from `_built` on a settings change: kept.** Rationale, by the
+owner's own decision rule ("choose the option that best preserves existing behavior, data integrity and
+architecture"): this is the behavior §26 actually shipped, and removing it would make the toggle inert until the
+next refresh — a regression, not a preservation. What this slice adds is not a code change but the falsifiability
+the task brief observed missing at the baseline `cd4780f`: hardcoding `enabled: true` at the screen's seam
+(`live_screen.dart:349` there, `:358` at `c798b59`) failed zero of the 255 baseline tests, because the wrapper's
+own `enabled` parameter was pinned while the persisted-flag → parameter step was not. The pane's widget cases now
+drive the flag through the real `AppSettings`/`SharedPreferences` path
+(`flutter_app/test/live_channels_pane_test.dart:257`, group "the persisted flag reaches the pane (the §28.5
+wiring gap)") — flag off leaves a stored row out of the visible list, toggling on through the real setter brings
+it in, and corrupt bytes seeded before mount disclose nothing while the flag is off. The choice is therefore no
+longer an untested claim about call sites; it is measured behavior with RED-capable coverage.
+
+**Choice (2) — one `joined` stage for both readings, `degraded` only for a catalog that could not take part:
+kept.** Same rationale: collapsing the readings or re-scoping `degraded` would change what a first-run device sees
+(a warning where the owner decided none belongs), which is a behavior change rather than a preservation. The
+wrapper tests now name every branch §26.4 said "the tests name": stored rows land `joined` with the caller's
+rows returned unchanged, a stored-empty document stays `joined` with `message` null, corrupt bytes are `degraded`
+with the unavailable message and with `credentialRefusals == 0` (the composer never ran, so a credential count of
+zero is the only truthful number —
+`flutter_app/test/live_multi_source_test.dart`, group "F-b: the view counts what the join withheld"), and the
+settings flag moves only through the real constructor group. No stage value, message or call-site branch moved in
+this slice.
+
+**29.2 The two anchor corrections, measured not assumed.** §26.4's "`live_multi_source.dart:76-139`" was exact
+when written: `git show 58238b9:flutter_app/lib/core/live_multi_source.dart` puts the `readLiveMultiSource`
+signature at line 76 and its closing brace at 139. Two later commits drifted it: at the assignment baseline
+`cd4780f` the span is `:91-154`, and at `c798b59` it is `:123-196`. §28.3's "`LiveMultiSourceStage`
+(`live_multi_source.dart:45-60`)" was exact at `cd4780f` and is `:61-76` at `c798b59`. The off-gate the leader's
+brief cites at `:97` was exact at `cd4780f` and is `:129` at `c798b59` (`if (!enabled || countryCode.toUpperCase()
+!= liveMultiSourceCountryCode)`). New anchors at `c798b59` for anything citing this slice below:
+`liveMultiSourceCredentialNote` :50, `LiveMultiSourceView` :84, `credentialRefusals` :106, the `credentialNote`
+getter :112–113, `readLiveMultiSource` :123–196, the W4 guard comment :170–180, the joined return carrying
+`credentialRefusals` :194, `_credentialRefusalCount` :203; `live_screen.dart`: `_credentialNote` :285, catch-block
+reset :345, assignment in `_applyMultiSource` :373, disclosure condition :444. As in §28.4, these are addenda;
+the sentences they correct stay exactly where they were written.
+
+**29.3 F-b on three ports — the owner rule and what "disclosed" means.** The owner's decision (mission §3):
+never silently discard a logical channel just because its URL carries credentials; preserve identity and metadata
+where safe; never expose tokens, passwords or signatures in logs, UI, diagnostics or analytics; do not weaken URL
+validation. The landed behavior: the composer still refuses the credential-bearing source exactly as before
+(`sensitiveQueryKeys` untouched, URL still withheld from composed rows), and the view now returns the refusal as
+data — `LiveMultiSourceView.credentialRefusals`, counted by `LiveComposerIssueCode.secretRefusal` code membership
+only, never by position or total, so a new composer diagnostic cannot leak into the count and a new *refusal*
+code can only join the filter deliberately (`_credentialRefusalCount`, `live_multi_source.dart:203`). The pane
+renders one fixed Persian sentence per read, count only: «۱ شبکه از فهرست ذخیره‌شده فقط با نشانی دارای نشان ورود
+پیدا شد و به این فهرست اضافه نشد» — digits through `faDigits`, no address, no query key, no document or codec
+text, not even the withheld channel's name; zero is never rendered. The sentence's meaning is "announced but not
+playable", and the screen keeps the note above a list the user can still play rows from — the note is cleared in
+the error path (`_credentialNote = null` in `_load`'s catch) so no line ever sits above a view that would make
+«به این فهرست اضافه نشد» untrue. Swift and webOS have no production call site for the count at this head, so both
+carry the F-b seam comment instead of invented UI: `Sources/Core/LiveSourceComposer.swift:346` and
+`webos_app/app/js/live_source_composer.js:85`, each naming where the seam must land when a call site exists and
+pinning the `sole-credential-url` leak boundary on all three ports.
+
+**29.4 The ninth shared case and the three-suite count pin.** `Tests/fixtures/live-composer/composer_cases.json`
+gains `sole-credential-url` (after `sensitive-merged-url`, before `user-only-row`): `user-only-row`'s document with
+one variable changed — the only address carries `?token=SECRETVALUE`. The channel has no built-in half to inherit
+a clean address from, so the composed list loses the channel entirely while the document keeps its member; the
+expectation pins three rows, one `secretStorageUnavailable` issue, and `neutral: true` (output element-for-element
+the input rows). Two wrong fixes each fail the case on their own: publishing the credential address fails the row
+expectation; adding an empty dead cell fails `neutral`. The count pins moved eight → nine on all three suites
+(`Tests/webos/live_source_composer.test.js` count assertion and ordered-id array; `Tests/live-foundation/main.swift`
+:2348; `flutter_app/test/live_source_composer_test.dart` :218), and a repo-wide grep for the old count found every
+remaining "eight" reference in code, each moved to the new truth — historical ledger prose (this file's earlier
+sections, `EXECUTION_LOG.md`) stays as written history.
+
+**29.5 The floor rises with real provenance.** `MIN_ASSERTIONS` moves 733 → 765
+(`Tests/live-foundation/run.sh:59`) with a dated comment recording that 765 is a *local* measurement (macOS 27.2,
+arm64) whose provenance differs from the four hosted-proven floors above it, and committing that if the hosted
+count differs, the floor moves to the hosted figure. Hosted came back exactly 765 — run `46215178370`, job
+"macOS arm64 typecheck" (id `141197541636`), lines `assertions: 765`, `==> live foundation assertions: 765 (floor
+765)`, `live foundation OK` — so the floor stands as written. The floor may only ever rise; nothing was lowered.
+
+**29.6 The two observed falsifiability gaps, closed the way the brief allowed.** W3 (the flag-wiring gap): the
+pane's two new widget cases plus the constructor group close the gap observed at the baseline, without asserting
+the default anywhere — both new constructor cases seed both values explicitly (`{'ccloud.liveMultiSource': true}`
+and `false`), so the default stays free to change when the ceiling contract lands. The corrupt-bytes case seeds
+unreadable bytes *before* mount with the flag off, so removing the off-gate (`live_multi_source.dart:129`, `:97`
+at the baseline) turns four tests red at once. W4 (the `:170-180` empty-join guard): the brief allowed a fixture
+case or a comment; the comment was chosen, because the input that would reach the branch is one no committed
+composer can produce — `_composeRows` starts its output from the caller's rows
+(`flutter_app/lib/core/live_source_composer.dart:157-162`) and only ever *adds* minted rows, and the fixture sweep
+pins the rows-never-shrink property over all nine cases, which is the tested half. The branch is now labelled
+*honest defence for an uncommitted future composer, analysed, not tested* in its comment — no longer decorated as
+if a test covered it.
+
+**29.7 The falsifiability ledger — every new assertion observed RED first, with literal text.** Local runs are
+authorized by mission §1 for this session; each mutation was applied, run, recorded, and reverted before the
+satisfying change was trusted. Literal failure texts (kept in full so the record survives the ephemeral logs):
+
+| # | Mutation (what broke on purpose) | Observed RED (literal) |
+| --- | --- | --- |
+| P | fixture case added *before* the pins moved | JS: `AssertionError [ERR_ASSERTION]: three suites are pinned by these bytes, so the count is part of the contract` (`9 !== 8`, `live_source_composer.test.js:294`); Swift: `FAIL (Tests/live-foundation/main.swift:2348): the shared composer fixture carries exactly eight cases`; Dart: `Expected: <8>` / `Actual: <9>` (`test/live_source_composer_test.dart 218:7`). The new case's own expectations passed in that same RED run on all three ports — the fixture's `expect` block matches real tri-port behavior. |
+| A | composer emits a phantom row for the refused channel | Dart: exactly one failure, `sole-credential-url` `Expected: <3>` / `Actual: <4>` (`test/live_source_composer_test.dart 271:9`); JS: `sole-credential-url: the composer returns exactly the expected number of rows`; Swift: `FAIL (Tests/live-foundation/main.swift:2392)` same text. |
+| B | credential-bearing URL leaks into the composed row | Dart: `sensitive-merged-url` expected `['https://cdn.example/irib1.m3u8']` vs actual containing `…?token=SECRETVALUE`, plus `sole-credential-url` 3 vs 4. |
+| C | count totals *all* composer issues instead of refusal codes only | first attempt (clean builtIn rows only) passed for the wrong reason — recorded inside the test's comment as evidence; after composing `built = builtIn + foldGapRows`, RED: `Expected: <0>` / `Actual: <1>` on "a fold gap is measured, not refused, and is not counted as a credential". |
+| D | `credentialRefusals` returns 0 always | three RED, including the pane widget case: `Found 0 widgets with text "۱ شبکه از فهرست ذخیره‌شده فقط با نشانی دارای نشان ورود پیدا شد و به این فهرست اضافه نشد"`. |
+| E | screen drops the note (renders nothing for it) | one RED, the same widget literal. |
+| F | hardcode `liveMultiSource` true in AppSettings | both wiring cases RED: under flag-off the stored row still present (`Found 1 widget with text "BBC Persian"`) and the corrupt-bytes pane shows a disclosure while the flag is off. |
+| G | off-gate removed (`if (false) { return … }` style) | four RED: the two wiring widget cases plus the existing D1/D4 off-path tests, with the corrupt pane asserting no disclosure and no ErrorView. |
+
+**29.8 Verification — local (mission-authorized, session-only) and hosted (the acceptance record).** Local at
+`c798b59`: `flutter analyze` → `No issues found! (ran in 3.0s)`; `flutter test` → `00:12 +265: All tests passed!`
+(255 baseline + 10 new: 1 composer-case pin, 4 wrapper tests, 5 pane tests); `node --test Tests/webos/` →
+`# tests 179 / # pass 179 / # fail 0` plus `typecheck OK (53 files)`; `bash Tests/live-foundation/run.sh` →
+`assertions: 765 / ==> live foundation assertions: 765 (floor 765) / live foundation OK`. Local results are
+"tested locally only" — never device acceptance. Hosted at `c798b59` (the authoritative record): **Quality** run
+`46215178240` success — Workflow lint, Repository hygiene, Version consistency, Required NOTICE files, Secret
+scan, Dependency vulnerability scan all success. **CI** run `46215178370` success — job "Flutter analyze and
+tests" (`141197541432`): `No issues found! (ran in 16.1s)` (log line 1099) and `🎉 264 tests passed, 1 skipped.`
+(line 1417; total 265 = the local 265, the one skip being the Live API verification step that CI skips and the
+local run exercised); job "webOS static JS/JSON/service validation" (`141197541606`): `# tests 179` / `# pass 179`
+/ `# fail 0` (log lines 1081–1084); job "macOS arm64 typecheck" (`141197541636`): `typecheck OK (53 files)`
+(line 293) and the Swift floor lines quoted in §29.5. **Build all platforms** run `46215178224` success, all
+eight jobs success — the load-bearing one is the Windows installer job (`141198954853`): line 136
+`Installer under test: …CCloud-Windows-2.0.0-22-setup.exe (26646914 bytes)`, line 265 the pre-existing
+`cnativeapi.dll was not loaded by the running process` warning at the same offset §27.3/§28.6 measured, and line
+268 `OK: setup.exe installed CCloud and the installed binary passed the launch smoke test.` — the install
+proof this port's parity story depends on is intact across the seam addition.
+
+**29.9 What this slice does not prove, and the two standing blockers.** No device, emulator, signing,
+notarization, packaging-for-release or publication step ran; runtime behavior on the owner's Mac app, on Android
+TV, on a real TV device or on webOS hardware is NOT VERIFIED, and hosted runners remain the only acceptance
+record. The production path every shipped screen takes — `channelsLoader == null` — is still exercised only by
+reading and by the app's own runs (§28.3's unchanged statement). Blocker one: the catalog-size ceiling (task #54)
+waits on the owner's substrate brief; §29 chooses no limits and touches no ceiling code. Blocker two: the
+multi-source default flip (owner-approved) stays gated on that same ceiling contract; this slice records it as
+approved-and-pending, asserts no default anywhere, and changes no default. **verdict unchanged: DEVELOPMENT
+BUILDS VERIFIED — RELEASE BLOCKED.**
