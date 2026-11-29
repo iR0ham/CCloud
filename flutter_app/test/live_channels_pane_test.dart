@@ -30,8 +30,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 //    only. The row list is test-owned so a pane test cannot depend on the IPTV upstream, on `BackendConfig`, or on
 //    the playlist TTL caches — and the *error* half of case 3 needs a load that fails on demand, which no real
 //    endpoint can be asked for deterministically.
-//  * the flag itself moves through `AppSettings.setLiveMultiSource`, the same call the settings row's `onChanged`
-//    makes (`settings_screen.dart`), so the listener path `live_screen.dart:287-291` is exercised rather than bypassed.
+//  * the flag itself moves through `AppSettings.setLiveMultiSource`, the call the settings row's `onChanged` is
+//    wired to (`settings_screen.dart:240`), so the listener path `live_screen.dart:287-291` is exercised rather than
+//    bypassed. That is a shared *mechanism*, not a test of the row: nothing in this file mounts `SettingsScreen`,
+//    so a row that stopped calling the setter would stay green here. The row's own pin is
+//    `test/settings_screen_flag_test.dart` (task #68, F1), which mounts the screen and taps the tile.
 //
 // The stored catalog is *not* injected: it is written through the real `LiveCatalogStore` under the real key, so the
 // corrupt case is the real codec refusing real bytes, and `live_screen.dart:360`'s `LiveCatalogStore(services.prefs)`
