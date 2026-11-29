@@ -1497,3 +1497,52 @@ Plan §40 carries the argument; this is the checkpoint. Head at assignment `5ff6
   with the next authorized push (single-push, cancel-in-progress - the same constraint §39.7 and §39.8 hit). `main`
   (`6dfd925`) untouched. No signing, notarization, distribution, install or launch; the owner's running app untouched.
   Verdict unchanged: **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
+
+## 2026-11-29 (full-stack engineer, task #73) - the docs-only settle push: `258236d` is now a committed hosted record, and the typecheck census grows from two to twelve
+
+- **Branch and HEAD at start.** `ci/github-first-foundation`; `git ls-remote` dev head, local `HEAD` and the delegated
+  head all `258236d029afec0653d93485d05dd7bd05c51ba3`; `git status --porcelain` empty; `main` `6dfd925095b0090b623443f396388fd4d552db63`
+  never checked out. So the recovery step found no drift to reconcile: #72's two commits (`87e6cd0`, `258236d`) are the
+  chain tip and their hosted round had already settled green before this entry began.
+- **Completed this round.** One deliverable, fully: plan §41 (`docs/reports/PENDING_WORK_COMPLETION_PLAN.md:3376-3510`)
+  records the hosted literals for `258236d` **re-read from the API at that `head_sha`**, not transcribed from the brief or
+  from the #72 report; plus one `EXECUTION_LOG.md` entry and this checkpoint. **No code, no test, no workflow, no version
+  file changed** - `git diff --numstat` is additions-only with zero deletions on all three paths, and the only names in
+  `git diff --name-only` are those three files.
+- **Current task at the moment of writing.** None in flight: the push of this docs commit is the last action of the
+  round, and its hosted round belongs to the next addendum (§41.10).
+- **Remaining backlog, unchanged in kind from §40.10.** Blocked on the leader/owner, not on engineering: the `AppPalette`
+  three-way choice (§40.4) and the ring-vs-fill question now measured at 21 of 47 sites (§40.3), which is the whole of the
+  ink/ring area's remaining work. Then the approved product backlog that this round did not touch: multi-source source
+  prioritisation, automatic resolution, verified-failure failover, retry/cooldown and diagnostics; the subtitle phases;
+  B1-S / B1-J / B2-D / B2-S / B2-J; cross-platform contract compatibility; security, provenance, legal-notice and
+  packaging gates. **No decision was made or implied here about any of them.**
+- **CI, with the new numbers.** At `258236d`: runs `46258355318` (Quality), `46258355309` (CI), `46258355324`
+  (Build all platforms), each `completed/success`, `attempt=1`; 6 Quality jobs and 5 CI jobs (Live API verification
+  `141332095306` = `completed/skipped`, by condition) and 8 Build jobs all success. The five §40.10 predictions matched:
+  `No issues found! (ran in 15.3s)`, `🎉 281 tests passed, 1 skipped.`, `==> live foundation assertions: 798 (floor 798)`,
+  `typecheck OK (53 files)`, webOS `# tests 231 / # suites 0 / # pass 231 / # fail 0 / # cancelled 0 / # skipped 0`.
+  Release identity stayed single-valued: Android `.aab`, macOS `.zip`, webOS `.ipk` and Windows `setup.exe` all at
+  `2.0.0` build `22`, and the Windows install-and-launch proof chain survived this head intact.
+- **Two findings a future round must not re-derive from a partial grep.** (1) The Swift typecheck phase is **twelve
+  diagnostics across ten positions**, not the two §40.5 counted: eight `NSImage`/`Sendable` warnings in
+  `Sources/App/Components.swift` (`12:17`, `52:70`, `52:78`, `54:13`, `54:20`, `54:40`, `67:27`, `67:32`) plus the
+  `LivePlaylistParser.swift:478:81`/`:478:95` pair, each diagnostic printed as a header line and a caret line, and the
+  parser pair again during `./build.sh` in the macOS build job. Same set at both heads, so pre-existing and out of scope -
+  but it is the baseline any Swift-side cleanup round starts from, and the `Components.swift` family is the one that says
+  "this is an error in the Swift 6 language mode". (2) The Live API verification job ids are `141310756503` at `5ff6ceb`
+  and `141332095306` at `258236d`; `1413107556503` in the brief was a fourteen-digit typo and GitHub job ids here are
+  thirteen.
+- **Tests and analysis.** None run for this round, by mandate and by design: it is docs-only, and the GitHub-only rule
+  forbids treating a local battery as the record. Everything above is hosted output.
+- **Open review findings.** None against this commit's content beyond the two ledger corrections recorded here, which are
+  additive. §41.7 keeps macOS signing/notarization and hosted UI smoke visibly blocked rather than quietly green.
+- **Blockers.** Owner decision, unchanged: §40.4 and §40.3. Structural, unchanged: one push is one hosted round on this
+  branch (`cancel-in-progress`), so a head can never carry its own literals; §41.10 states that instead of hiding it.
+  External, unchanged: no licensed Iran-covering EPG source is verified, and no live third-party probe was made.
+- **Exact next action.** Read the API at the new `head_sha` produced by this push until all three workflows are terminal
+  (`gh api "repos/iR0ham/CCloud/actions/runs?head_sha=<new head>"`), confirm the five literals are unchanged because
+  nothing executable moved, and write that into the next dated addendum (§42). Then the next *executable* slice waits on
+  the owner's §40.4/§40.3 answer; independent unblocked work is B1-S/B1-J and the B2 parser-and-registry line, which does
+  not touch the palette or the ring.
+  Verdict unchanged: **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**

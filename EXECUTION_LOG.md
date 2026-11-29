@@ -3228,3 +3228,53 @@ publish, install or launch.
   `git worktree remove` and no `--force`, after their mutated paths were restored to byte-equality and their untracked
   artifacts deleted; the probe scripts under `/tmp` were deleted too.
   Verdict unchanged: **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
+
+## 2026-11-29 (full-stack engineer, task #73) - the `258236d` hosted record is written down, and the typecheck census turns out to be twelve diagnostics
+
+Branch `ci/github-first-foundation`, delegated head `258236d029afec0653d93485d05dd7bd05c51ba3` (equal to the local
+`HEAD` and to `git ls-remote` before the edit; porcelain empty), `main` `6dfd925095b0090b623443f396388fd4d552db63`
+untouched and never checked out. This is the docs-only settle push §40.10 promised: the record for the already-pushed
+head moves from the leader's chat report into the ledger, and **no code and no test changed**. Precedent for a second
+push in one day is the #70 round (`36da957` after `809ea33`), and this round is the weaker case of it - one docs commit,
+no executable delta.
+
+- **Scope, proven rather than asserted.** `git diff --numstat 258236d..HEAD` reports `136 0` on
+  `docs/reports/PENDING_WORK_COMPLETION_PLAN.md` and one line each on `EXECUTION_LOG.md` and
+  `docs/reports/OVERNIGHT_EXECUTION_STATE.md`: additions only, **zero deletions on every path**, so §39.x and §40.x are
+  byte-identical by construction and not by promise. No path outside those three appears in `git diff --name-only`;
+  nothing under `flutter_app/`, `webos_app/`, `Sources/`, `Scripts/`, `Tests/`, `.github/`, `Legal/` or any version file
+  moved. §41 (`docs/reports/PENDING_WORK_COMPLETION_PLAN.md:3376-3510`) is the new section; §40.10's own paragraph was
+  left exactly as committed, because filling a slot from the next section is an append, not an edit.
+- **Nothing was decided here.** The `AppPalette` three-way (§40.4), the ring-vs-fill question at 21 of 47 sites (§40.3),
+  the Slice 2 palette-contrast guard, D3 and every release gate stay open for the leader/owner. This round's silence on
+  them is deliberate scope discipline, not progress.
+- **Evidence, re-read from the API at `head_sha=258236d…`.** Three runs, all terminal, all green, `attempt=1`: Quality
+  `46258355318`, CI `46258355309`, Build all platforms `46258355324`. All five §40.10 predictions matched, verbatim where
+  they were precise: `No issues found! (ran in 15.3s)`, `🎉 281 tests passed, 1 skipped.`,
+  `==> live foundation assertions: 798 (floor 798)`, `typecheck OK (53 files)`, `# tests 231 / # suites 0 / # pass 231 /
+  # fail 0 / # cancelled 0 / # skipped 0`, 8 green Build jobs, macOS skip steps 11/13/15/16 unchanged. The decisive new
+  fact is §41.4: job `141332094509` prints three `✅` lines naming
+  `flutter_app/test/ink_and_focus_ring_contract_test.dart` - all three sites executed on the runner, not just locally -
+  while `grep -c "may be invisible"` over the same log returns `0`. So the positive control proved the oracle live and
+  the negative control then proved the silence means something.
+- **Two corrections, stated loudly in §41.8 rather than smoothed over.** (1) §40.5's "two diagnostics" is right about
+  `LivePlaylistParser.swift` (`:478:81`, `:478:95`) but wrong as a census of the typecheck phase: job `141332094490`
+  prints **twelve diagnostics across ten distinct positions**, the other eight being the `NSImage`/`Sendable` family in
+  `Sources/App/Components.swift` at `12:17`, `52:70`, `52:78`, `54:13`, `54:20`, `54:40`, `67:27`, `67:32`. The identical
+  set is present at `5ff6ceb` (`141310755296`) and again inside the macOS build job `141332095236`, where the parser pair
+  is emitted a second time during `./build.sh`; each diagnostic prints as a header line plus a caret-annotation line, so
+  a naive line count gives 24. Pre-existing, untouched by this round, now counted. (2) The brief's `1413107556503` for
+  Live API verification is a mis-transcription; the API returns `141310756503` at `5ff6ceb` and `141332095306` at this
+  head, `completed/skipped` in both cases.
+- **No local run counts as evidence, and none was run.** GitHub-only mandate: no `flutter test`, `dart analyze`,
+  `swift build`, `npm test`, build, render, package, sign, install or launch was performed for this section. The
+  NOT VERIFIED list is restated in §41.9, not narrowed: any rendered pixel (no device, emulator, screenshot or owner app
+  - the ink and ring conclusions stay framework-assertion and paint-order conclusions), the light theme as experienced,
+  Android TV and webOS on hardware, macOS Developer-ID signing/notarization/hosted UI smoke, EPG programme content, and
+  every release gate.
+- **Push discipline.** `git ls-remote` before; one fast-forward push with the SHA inline from `$(git rev-parse HEAD)`;
+  `git merge-base --is-ancestor` proven against `258236d`; `git ls-remote` after; terminal status taken only from API
+  reads at the new `head_sha`, never from a notification, and no completion claim while any workflow is non-terminal.
+  §41.10 says the quiet part plainly: this head cannot carry its own hosted literals, they belong to the next dated
+  addendum, and a restated prediction is not a result. Scratch logs under `/tmp` were deleted.
+  Verdict unchanged: **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**

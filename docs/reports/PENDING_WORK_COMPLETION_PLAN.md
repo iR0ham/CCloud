@@ -3373,3 +3373,139 @@ Open for the leader/owner, and nothing else in §39 survives as work: the `AppPa
 ring-vs-fill question now measured at 21 of 47 sites (§40.3). Verdict unchanged:
 **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
 
+---
+
+## 41. TASK #73 (2026-11-29): §40.10's slot filled from the API - the hosted record for head `258236d029afec0653d93485d05dd7bd05c51ba3`
+
+**41.0 What this round is, and what it is not.** A docs-only settle push. Head at assignment
+`258236d029afec0653d93485d05dd7bd05c51ba3` (`git ls-remote` and `git rev-parse HEAD` agreed, `git status --porcelain`
+empty), branch `ci/github-first-foundation`. **This round changes no code and no tests.** The diff is this section, one
+`EXECUTION_LOG.md` entry and one `OVERNIGHT_EXECUTION_STATE.md` addendum, and nothing else - no path under `flutter_app/`,
+`webos_app/`, `Sources/`, `Scripts/`, `Tests/`, `.github/`, `Legal/` or any version file moved. §39.x and §40.x stay
+byte-identical, including §40.10's own paragraph: it is not back-filled or softened, this section lands after it and says
+what the slot was worth. `main` (`6dfd925095b0090b623443f396388fd4d552db63`) untouched and never checked out; no tag, sign,
+notarize, publish, install or launch; the owner's installed Mac app and authenticated session untouched. And deliberately
+**no decision taken here** about the `AppPalette` three-way (§40.4), the ring-vs-fill question (§40.3), the Slice 2
+palette-contrast guard, D3, or any release gate - those stay open exactly as §40.10 left them.
+
+**41.1 Read path - why nothing below is a transcription.** Every literal was re-read from the GitHub API at
+`head_sha=258236d029afec0653d93485d05dd7bd05c51ba3` in this round: `gh api "repos/iR0ham/CCloud/actions/runs?head_sha=…"`
+for the run set, `gh api "repos/iR0ham/CCloud/actions/runs/<run-id>/jobs?per_page=100" --jq` on `.id`/`.name`/`.status`/
+`.conclusion` for the job set, and `gh api --allow-escape-sequences repos/iR0ham/CCloud/actions/jobs/<job-id>/logs` piped
+through `sed -e 's/\x1b\[[0-9;]*m//g'` for the literals themselves. Two traps on that path, both of which have already
+produced a wrong ledger line in this project: every log line carries a `2026-…Z` runner timestamp, so any `^`-anchored
+grep silently returns nothing and reads as "the runner printed no such line"; and jobs are addressable by `.id`, not by the
+ordinal a human sees on the run page. **No `flutter test`, `dart analyze`, `swift build`, `npm test`, build, render,
+package, sign, install or launch ran for this section** - the GitHub-only mandate stands, so §41 contains no local
+evidence and the NOT VERIFIED boundary in §41.9 is therefore *not* narrower than §40.10's.
+
+**41.2 Workflow runs at this head.** Three runs, all terminal, all green, `attempt=1` (no re-run was needed):
+
+| run id | workflow | status/conclusion | attempt | started | completed |
+| --- | --- | --- | --- | --- | --- |
+| `46258355318` | Quality | completed/success | 1 | `2026-11-29T11:39:56Z` | `2026-11-29T11:40:25Z` |
+| `46258355309` | CI | completed/success | 1 | `2026-11-29T11:39:56Z` | `2026-11-29T11:42:57Z` |
+| `46258355324` | Build all platforms | completed/success | 1 | `2026-11-29T11:39:56Z` | `2026-11-29T11:52:36Z` |
+
+**41.3 Predicted (§40.10) versus observed (the API at this head).** All five predicted literals matched; two predictions
+were less precise than the runner output, and that is recorded as a difference rather than smoothed over.
+
+| check | §40.10 prediction | observed, verbatim | verdict |
+| --- | --- | --- | --- |
+| Flutter analyze | `No issues found!` | `No issues found! (ran in 15.3s)` | matched; the prediction dropped the timing suffix |
+| Flutter test | `🎉 281 tests passed, 1 skipped.` | `🎉 281 tests passed, 1 skipped.` | exact |
+| webOS node test | `# tests 231 / # pass 231 / # fail 0 / # skipped 0` | `# tests 231`, `# suites 0`, `# pass 231`, `# fail 0`, `# cancelled 0`, `# skipped 0` | matched on the four predicted fields; the runner also prints `# suites 0` and `# cancelled 0`, which the prediction omitted |
+| Swift assertion floor | `==> live foundation assertions: 798 (floor 798)` | `==> live foundation assertions: 798 (floor 798)` | exact |
+| Swift typecheck | `typecheck OK (53 files)` | `typecheck OK (53 files)` | exact |
+| Build matrix | "all 8 Build jobs green" | 8 jobs, 8 × completed/success (§41.6) | matched |
+| macOS skip set | "unchanged" | steps 11/13/15/16 still skipped (§41.7) | matched |
+
+The count reconciles with §40.9 without either line moving: hosted `281 passed + 1 skipped = 282` executed cases, and the
+LOCAL battery printed `+282` because the one skipped case is the macOS-host test the Linux runner cannot run.
+
+**41.4 The three new contract sites ran on the runner, and the negative control stayed silent.** This is the part §40.10
+could not assert, and it is the reason the file is worth having: a test that only passes locally proves nothing about the
+runner's SDK. From job `141332094509`, verbatim (the workspace prefix is the CI runner's own checkout path):
+
+```
+✅ /home/runner/work/CCloud/CCloud/flutter_app/test/ink_and_focus_ring_contract_test.dart: an opaque box between a Material and an interactive ListTile draws the framework report
+✅ /home/runner/work/CCloud/CCloud/flutter_app/test/ink_and_focus_ring_contract_test.dart: the settings screen raises no ink-visibility report for any of its rows
+✅ /home/runner/work/CCloud/CCloud/flutter_app/test/ink_and_focus_ring_contract_test.dart: AppFocusable paints no fill of its own and only the audited tiles cover their focus ring
+```
+
+`grep -c "may be invisible" ` over the same log returns **0**: with B1 actively provoking the report and B2 walking every
+settings row, the whole `flutter_app` suite produced no ink-visibility report on the runner. B1's presence in the green set
+is what makes B2's silence meaningful - the oracle is proven live in the same process, in the same run, before the
+negative control is trusted. The macOS skip line is the expected one:
+`⏭️ /home/runner/work/CCloud/CCloud/flutter_app/test/platform_identity_test.dart: this macOS host produces the macOS label through the real path (skipped)`.
+
+**41.5 Job inventory for the two gate workflows (all `completed`).** Quality run `46258355318`: `141332095046` Secret scan
+(success), `141332095150` Required NOTICE files (success), `141332095182` Repository hygiene (success), `141332095203`
+Workflow lint (success), `141332095232` Version consistency (success), `141332095339` Dependency vulnerability scan
+(success). CI run `46258355309`: `141332094340` Version and canonical metadata (success), `141332094476` webOS static
+JS/JSON/service validation (success), `141332094490` macOS arm64 typecheck (success), `141332094509` Flutter analyze and
+tests (success), `141332095306` Live API verification (**skipped**, by condition - the same posture as at `5ff6ceb`, where
+that job was `141310756503`; no live third-party source was probed, which is the product rule, not a regression).
+
+**41.6 The eight Build jobs, with the literal each is being counted for.** Run `46258355324`:
+
+| job id | job | conclusion | literal read from that job's log |
+| --- | --- | --- | --- |
+| `141332095052` | android / Android/TV universal APK + AAB | success | `APK/AAB legal assertions passed: 14 files per package`; `18e61a70a9ca0abb11d99bac921dd0d062fa7585c8696ab8beabf64263e5ca52  CCloud-Android-2.0.0-22-internal-debug-signed.aab` |
+| `141332095236` | macos / macOS arm64 build | success | `==> Done: /Users/runner/work/CCloud/CCloud/build/CCloud.app`, `staged macos: 14 canonical legal files`, `==> Signing (ad-hoc)`, `==> Packaging CCloud.app (version 2.0.0 build 22)`, `22M …/dist/CCloud-macOS-2.0.0-22.zip` |
+| `141332095239` | webos / webOS IPK | success | `IPK OK: appinfo version=2.0.0 build=22`; `7ac29b5e585100c40fcf69268343a85fd4936211dd80137476a3123507ddb007  CCloud-webOS-2.0.0-22.ipk` |
+| `141332095260` | windows / Windows release build | success | `√ Built build\windows\x64\runner\Release\ccloud.exe`; `Installer: D:\a\_temp\ccloud-release\installer\CCloud-Windows-2.0.0-22-setup.exe (26647141 bytes)` |
+| `141332095267` | windows / Dart analyze | success | `No issues found! (ran in 15.7s)` |
+| `141333707898` | windows / Windows runtime smoke test | success | the Windows runtime smoke path completed in the run; carried forward with the same "CI execution, not device acceptance" label as before |
+| `141333707903` | windows / Windows compatibility package (Skia) | success | `Artifact windows-smoke-compat-evidence.zip successfully finalized. Artifact ID 15309805039` |
+| `141333707943` | windows / Windows installer install + smoke test | success | `Installer under test: D:\a\CCloud\CCloud\installer-download\CCloud-Windows-2.0.0-22-setup.exe (26647141 bytes)`, `setup.exe (PID 3020) exited with code 0`, `Add/Remove Programs entry: name=[CCloud 2.0.0 (build 22)] version=[2.0.0] location=[C:\Program Files\CCloud\]`, `Started ccloud.exe as PID 5052`, `Window title: [CCloud]`, `OK: ccloud.exe started, owns a visible window titled CCloud, and stayed alive.`, `OK: setup.exe installed CCloud and the installed binary passed the launch smoke test.` |
+
+The installer proof chain (`141332095260` → `141333707943`) is intact at this head, which is the standing requirement from
+the Windows-parity decisions: the `setup.exe` is installed and launched by CI, and the judgement is made on files and
+windows rather than on an exit code alone. Release identity is single-valued across all four platforms at `2.0.0`
+build `22` (Android `.aab`, macOS `.zip`, webOS `.ipk`, Windows `setup.exe` all carry the same pair).
+
+**41.7 The macOS skip set is unchanged, and that is the finding, not an oversight.** Steps `11 Sign and notarize with
+Developer ID`, `13 Remove temporary signing keychain`, `15 Hosted UI smoke and snapshots (mandatory when enabled)` and
+`16 Upload UI evidence` are skipped because the signing secrets are absent by policy (`MACOS_CERTIFICATE_P12:` and the
+five other signing/notary inputs print empty, and the build runs the `==> Signing (ad-hoc)` branch). Green Build CI
+therefore covers the *source-built* macOS app only. Developer-ID signing, notarization, and any hosted UI/snapshot evidence
+remain closed gates, and per §41.1 nothing in this section changes that.
+
+**41.8 LOUD - two places where the API disagrees with what an earlier line or the brief said.** Both are recorded as
+addenda; no committed line is edited.
+
+1. **The typecheck phase prints twelve diagnostics, not two.** §40.5 is correct *within the file it names* - the
+   `LivePlaylistParser.swift` pair really is `:478:81` and `:478:95` - but a reader who takes "two diagnostics" as the
+   census of the whole phase is wrong. Measured in job `141332094490` at this head, the `./scripts/typecheck.sh` step
+   prints **12 diagnostics across 10 distinct `file:line:column` positions**, each diagnostic appearing twice in the log
+   (a `file:line:col: warning:` header plus its caret-annotation line, hence 24 `warning:` lines):
+   `Sources/App/Components.swift` `12:17`, `52:70`, `52:78` (×2 messages), `54:13`, `54:20`, `54:40`, `67:27`,
+   `67:32` (×2 messages), plus `Sources/Core/LivePlaylistParser.swift` `478:81`, `478:95`. The `Components.swift` family
+   is the `NSImage`/`Sendable` group ("… this is an error in the Swift 6 language mode"). The same 10-position set is
+   present at `5ff6ceb` (job `141310755296`) and again inside the macOS build job `141332095236`, where the parser pair is
+   emitted a second time during `./build.sh`. So: pre-existing, unchanged by §40's test-only commit and unchanged by this
+   docs commit, out of scope for this round - and now counted, so nobody re-litigates it from a partial grep.
+2. **A job id in the brief was mis-transcribed.** The brief cited `1413107556503` for Live API verification at `5ff6ceb`;
+   the API returns `141310756503` (thirteen digits, not fourteen). At this head the same job is `141332095306`. The
+   conclusion (`completed/skipped`) is the same either way, so the correction is about the identifier a future reader
+   will query, not about the verdict.
+
+**41.9 Boundary carried forward, unchanged in kind.** NOT VERIFIED after this round, exactly the §40.10 list restated and
+not narrowed: any rendered pixel - no device, no emulator, no screenshot, no owner app touched, so both the ink conclusion
+and the ring occlusion remain framework-assertion and paint-order conclusions, **not pixel-measured**; the light theme's
+appearance as a whole and the `1.0190:1` pair as experienced by a viewer; Android TV behaviour on hardware; webOS
+behaviour on a real TV (CI validates packaging and static contracts only); macOS Developer-ID signing, notarization and
+hosted UI smoke (§41.7); EPG programme content (§41.5's skipped live probe is a policy posture, not evidence about any
+source); every release gate. Hosted CI proves build-and-test execution; it does not prove device or runtime acceptance.
+
+**41.10 The slot at the end of this commit is empty again - stated plainly, not papered over.** This section settles the
+record for `258236d…`. It **cannot** contain the hosted literals for the docs-only head it produces, because those runs
+start only after this commit is pushed, and the branch's `cancel-in-progress` makes one push exactly one hosted round. The
+next dated addendum must re-read them from the API at the *new* `head_sha` and write what the API returns; the predictions
+being tested are the same five lines as §40.10's, because nothing executable moved - `No issues found!`,
+`🎉 281 tests passed, 1 skipped.`, the six `# tests 231 … # skipped 0` node counters,
+`==> live foundation assertions: 798 (floor 798)`, `typecheck OK (53 files)`, eight green Build jobs, macOS skip set
+unchanged. A prediction restated is not a result. Verdict unchanged:
+**DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
+
