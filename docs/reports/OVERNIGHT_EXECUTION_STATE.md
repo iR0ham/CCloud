@@ -1658,3 +1658,48 @@ Plan §40 carries the argument; this is the checkpoint. Head at assignment `5ff6
   `AppPalette` three-way (§40.4), ring-vs-fill (§40.3), the Slice 2 contrast guard, D3, and every release gate.
   Verdict unchanged: **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
 
+## 2026-11-29 (full-stack engineer, task #79) - the `b5f4ef4` record is committed from the API, the webOS contract layer grows two cases, and the multi-source gap is re-diagnosed as a writer gap
+
+- **Round closed before this entry, then one push after it.** `b5f4ef4` is fully terminal: Quality `46272763868`,
+  CI `46272763870` and `Build all platforms` `46272763860` are all `completed/success`, with the build run's eight jobs
+  individually `completed/success` (§44.2). The five literal families are quoted with run and job ids in §44.3 and matched
+  every prediction, including the installer job `141378871422` that installs and launches the produced `setup.exe`. No
+  green claim was made from a non-terminal status, and the push waited for that read.
+- **What task #79 adds.** Two webOS contract cases and four ledger sections, nothing else: no production module, no
+  fixture, no workflow, no Swift or Dart file, no macOS UI. R1 (`Tests/webos/live_multi_source.test.js:863-931`) makes the
+  wrapper's statelessness a tested contract - five reads of one input from one device, changing the flag, then the flag
+  back, then the stored bytes and then those bytes back, so `joined` → `off` → `joined` → `degraded` → `joined` all come
+  from one boot, with the screen's own `enabled` operand scraped from `screens/live.js:95-99` so the case tracks the
+  shipped call site rather than a copy of it.
+  R2 (`Tests/webos/store_writes.test.js:544-590`) makes the settings broadcast a fact about storage: `get` and
+  `CC.writes.last()` are read from inside the callback, which is the only place where a fire ordered before `persist`
+  (`store.js:72`, `:82`) can be distinguished from the shipped order.
+- **The correction that changes what is actually owed.** §37.5 and §38.11 assumed webOS had no settings-change subscriber
+  and therefore warned about a stale toggle. Both halves are wrong: the mechanism exists (`onChange` at `store.js:85`,
+  fired at `:72`/`:82`) with zero *settings* registrants, and staleness was never reachable because `nav.js:13`/`:17` and
+  `app.js:43` clear and re-render the whole screen on every route entry while `live.js:97` re-reads the flag at call time.
+  The gap is a **writer** gap: `CC.liveCatalogStore.save` has no production caller (`live_catalog_store.js:194`, exported
+  `:252`; `hasStored` `:239`/`:254`; `KEY = 'liveCatalog'` at `:38` touched only inside the seam), so ON and OFF render
+  byte-identical live screens today and will keep doing so until Import owns a write. That is §46, and it reorders the
+  remaining work: the next valuable webOS slice is the write verdict, not a subscriber.
+- **Review disposition, recorded not rewritten.** Task #77 came back **ACCEPT WITH NOTES**; §45 lists each note against
+  the tree as re-measured today (`:818-819`/`:821` for the required-id list, `:547-571` for the mirror case, `:269`/`:278`
+  for the export pin, B-slice aggregate `15` paths / `553` insertions / `41` deletions, tenth fixture case
+  `sole-secret-ref-source`). Two of the reviewer's own counts were off by grouping (§42.9.5, §42.10's "four test files" =
+  five) and are corrected in §45 rather than by editing §42, which stays as written. One requested repair was already
+  landed at `24c2022` (`live_multi_source_test.dart:622` reads `_rowFor:359-361`), so no `flutter_app` edit was made.
+  F-1 (webOS tests `streamSecretRef` for truthiness at `live_source_composer.js:338` while Swift `:342` and Dart `:396`
+  test nil/null) stays open and unfixed, DEFERRED PENDING RESEARCH per §47; reachability NOT VERIFIED.
+- **Prediction for the new head, labelled.** `# tests 235 / # suites 0 / # pass 235 / # fail 0 / # cancelled 0 /
+  # skipped 0 / # todo 0` from the re-derived census `226 − 1 + 10`; `typecheck OK (54 files)`,
+  `==> live foundation assertions: 858 (floor 833)`, `No issues found!` (duration informational, never a pin) and
+  `🎉 284 tests passed, 1 skipped.` all unchanged because no compiled or analyzed line moved. The floor is deliberately
+  **not** raised to `858` here: that is a separate decision with its own provenance comment, not an automatic ratchet.
+- **NOT VERIFIED, unchanged:** no local `node --test`, `flutter test`, `flutter analyze`, `dart analyze`, `swift build`,
+  `swiftc` or `xcodebuild`; nothing built, packaged, signed, notarized, installed or launched; only a `node --check`
+  parser pass on the two edited suites, which proves nothing about their outcome; no device, emulator, screenshot or the
+  owner's installed app; `main` untouched; no tag, release, or publication. Still owed: the webOS catalog **writer**
+  (§46.4), the macOS call site plus its persistence and disclosure rulings, C-slice B4 name-fold, the `AppPalette`
+  three-way (§40.4), ring-vs-fill (§40.3), the Slice 2 contrast guard, D3, F-1's predicate decision, and every release
+  gate. Verdict unchanged: **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
+

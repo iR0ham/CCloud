@@ -3438,3 +3438,64 @@ behavior, sentence, digit or setting changed - observability only, and the recor
   or a prediction awaiting the hosted job. Verdict unchanged:
   **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
 
+## 2026-11-29 (full-stack engineer, task #79) - the `b5f4ef4` round closes from the API, two webOS contract tests get written, and §38.11's subscriber premise turns out to have been the wrong gap
+
+- **What was settled before anything was pushed.** `Build all platforms` run `46272763860` reached
+  `completed/success` with all eight jobs `completed/success`, including
+  `windows / Windows installer install + smoke test` (`141378871422`) and
+  `windows / Windows runtime smoke test` (`141378871894`) - so the installer-and-launch proof survives the A-slice
+  refactor, at build time only. Quality `46272763868` and CI `46272763870` were already green. The five literal families
+  for head `b5f4ef4` are quoted verbatim in §44.3 with their run and job ids, and they match every prediction §42.10 and
+  §43.9 made: `==> live foundation assertions: 858 (floor 833)`, `typecheck OK (54 files)`,
+  `No issues found! (ran in 15.6s)`, `🎉 284 tests passed, 1 skipped.`, and the seven webOS counters ending
+  `# tests 233 / # pass 233 / # fail 0 / # cancelled 0 / # skipped 0 / # todo 0`. Nothing was declared green from a
+  non-terminal status: the build run was re-read from `actions/runs/<id>` after the watcher's 60-minute cap expired, and
+  the push waited for that read.
+- **R1 - statelessness as a contract** (`Tests/webos/live_multi_source.test.js:863-931`, section at `:844`). Five reads of
+  one input object from one booted device, each changing exactly one thing - flag off, flag back on, the stored bytes
+  unreadable, the bytes readable again: `joined` → `off` → `joined` → `degraded` → `joined`. It fails if
+  a memo is added to the wrapper, and it fails if `screens/live.js:95-99` stops reading the setting at call time - the
+  `enabled` operand is scraped from the shipped screen with the suite's existing `scrapeReadEnabled` (`:1090-1112`) and
+  re-evaluated, so the case follows the source rather than restating it. Array identity (`strictEqual(off.rows, built)`,
+  `strictEqual(broken.rows, built)`) and the note text ride along, because "the note reflects the new state" is only
+  checkable against the same array.
+- **R2 - the settings broadcast reports storage** (`Tests/webos/store_writes.test.js:544-590`, section at `:516`). The
+  refusal half was already pinned at `:334` and the landed-favourite half at `:259`; what neither pinned is what a
+  listener may *read* while it is being told, so the case inspects `CC.settings.get(...)` and `CC.writes.last()` from
+  inside the callback. That is the only observation that separates `store.js`'s real order (`persist` → `applyAppearance`
+  → `fire`, `:72` and again at `:82` for `reset`) from the mutate-then-broadcast order the write-verdict slice deleted.
+  It also pins that a clamped ask broadcasts the stored `1.3` and not the requested `2`, that `reset` notifies a second
+  registrant, that a later refusal adds no fire and no observation of the rolled-back value, and that no
+  `removeOnChange` exists.
+- **Two premises in the assignment were stale, and both are recorded rather than acted on blindly.** (1) The §45 repair
+  list asked for `flutter_app/test/live_multi_source_test.dart:622` to change from `_rowFor:357-359` to `:359-361`; the
+  file already reads `:359-361`, landed in `24c2022`, which is an ancestor of this head. No `flutter_app` file was
+  touched - which also removes the conflict with this task's own non-goals. (2) The review brief said the settings
+  listener mechanism has zero production registrants: true for `CC.settings` (`grep -rn "settings\.onChange" webos_app/app`
+  is empty; the definition is `onChange:` at `store.js:85`), but favourites and history *are* subscribed, at
+  `screens/library.js:48` and `:57`. §46 records both, plus the consequence that matters: the toggle is not stale, it is
+  inert, because `CC.liveCatalogStore.save` has **no production caller at all** (`live_catalog_store.js:194`, exported at
+  `:252`; `hasStored` `:239`/`:254`; the key `'liveCatalog'` at `:38` is touched only inside the seam), so ON and OFF
+  render byte-identical live screens on any device the shipped app can produce.
+- **Ledger shape.** §44 (this round's record), §45 (task #77 = ACCEPT WITH NOTES, with the re-measured citation table),
+  §46 (the §37.5/§38.11 premise correction) and §47 (F-1 deferred to research, unfixed here) are appends. Deletions in
+  the three ledgers for this task's commits: **0**, proven per commit with `git diff --numstat`, reported in the final
+  answer. `Tests/webos/live_multi_source.test.js:15` ("stubs only the seam") was deliberately *not* reworded: a one-line
+  header edit would shift every line below it and break the inbound citations listed in §45.4, all of which land at or
+  below `:842` - the reason R1 was inserted at `:844`.
+- **Prediction for the single authorized push, labelled as a prediction.** webOS static declaration sites `226`
+  (`225` top-level `test(` + `1` loop site) expanding to `226 − 1 + 10 = 235`, so
+  `# tests 235 / # suites 0 / # pass 235 / # fail 0 / # cancelled 0 / # skipped 0 / # todo 0`. Unchanged by design:
+  `typecheck OK (54 files)`, `==> live foundation assertions: 858 (floor 833)`,
+  `No issues found!`, `🎉 284 tests passed, 1 skipped.` - no Swift, Dart, fixture or production JS line moved. A lockstep
+  sweep for count literals (`233`, `231`, `224`, `# tests`) across `docs/`, `.github/` and `Tests/` found only dated
+  historical prose and unrelated numbers; no workflow or assertion depends on the webOS total, and `ci.yml:178` globs
+  `Tests/webos/`, so no workflow edit was needed or made.
+- **NOT VERIFIED, unchanged and not narrowed:** no local `node --test`, `flutter test`, `flutter analyze`, `dart analyze`,
+  `swift build`, `swiftc` or `xcodebuild` was run, and nothing was built, packaged, signed, notarized, installed or
+  launched. The only local execution was a parser pass (`node --check`) on the two edited suites, which proves the files
+  are syntactically loadable and nothing about their results; the mutation-based falsifiability these suites traditionally
+  record could not be observed for either new case. No device, emulator, screenshot or the owner's installed app was
+  touched; `main` was neither checked out nor pushed; no tag, release or publication was created. Verdict unchanged:
+  **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
+

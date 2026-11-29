@@ -3969,3 +3969,220 @@ again; and every release gate — signing, notarization, the hosted UI smoke ste
 build job, distribution. None of those is closed by this section. Verdict unchanged and deliberately not extended:
 **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
 
+## 44. TASK #79 (2026-11-29): the `b5f4ef4` round reaches terminal, and two decision-free webOS contract tests move the suite 233 → 235
+
+**44.1 What is being recorded.** §43.9 left exactly one slot open — the settle — and §42.12 left one citation repair parked
+in a local commit. Both are closed above this head: `24c2022` landed the Dart comment repair and §42.12's parked prose,
+`f3c86bd` is the A-slice code, `b5f4ef4` is §43. This section records the terminal state of that round, then the two
+contract tests task #79 adds on top of it, then the review outcome of task #77 (§45), a premise correction to §37.5/§38.11
+(§46) and the disposition of F-1 (§47). Head identity was read from git, not from memory: at assignment
+`git rev-parse origin/ci/github-first-foundation` was `b5f4ef43bc33b459931be36fe599bb04eb1345b5` and local `HEAD` matched it.
+`main` (`6dfd925095b0090b623443f396388fd4d552db63`) was never fetched, checked out or pushed in this task.
+
+**44.2 The settled build run, which §43 could not write.** `Build all platforms` (run `46272763860`) is
+`completed/success`. It was still `in_progress` when task #79 was assigned, and it outlived the 60-minute watcher, so the
+terminal read came from `actions/runs/46272763860` and `…/jobs` directly rather than from a monitor event. All eight jobs
+are `completed/success`:
+
+| job id | job name | conclusion |
+| --- | --- | --- |
+| `141377137624` | `android / Android/TV universal APK + AAB` | success |
+| `141377137895` | `webos / webOS IPK` | success |
+| `141377137897` | `windows / Dart analyze` | success |
+| `141377137903` | `macos / macOS arm64 build` | success |
+| `141377137918` | `windows / Windows release build` | success |
+| `141378871422` | `windows / Windows installer install + smoke test` | success |
+| `141378871483` | `windows / Windows compatibility package (Skia)` | success |
+| `141378871894` | `windows / Windows runtime smoke test` | success |
+
+`141378871422` is the row that carries weight beyond "the build passed": it is the job that installs the produced
+`setup.exe` and launches it, so the installer proof an earlier round established survived the A-slice refactor of the
+Swift core. It is build-time evidence on a runner image. It is not device acceptance, not signing, not notarization, and
+not release readiness — §42.10's list of `skipped` macOS UI smoke steps and §43.10's gate list both still stand.
+
+**44.3 The five literal families for `b5f4ef4`, quoted from the runners.** Quality run `46272763868` and CI run
+`46272763870` are both `completed/success`.
+
+| claim | run | job | verbatim runner line(s) |
+| --- | --- | --- | --- |
+| Swift assertions vs floor | `46272763870` | `141377137268` (`macOS arm64 typecheck`) | `==> live foundation assertions: 858 (floor 833)` |
+| app-target compile census | `46272763870` | `141377137268` | `typecheck OK (54 files)` |
+| Flutter analyzer | `46272763870` | `141377137285` | `No issues found! (ran in 15.6s)` |
+| Flutter suite | `46272763870` | `141377137285` | `🎉 284 tests passed, 1 skipped.` |
+| webOS node suite | `46272763870` | `141377137055` | `# tests 233` / `# suites 0` / `# pass 233` / `# fail 0` / `# cancelled 0` / `# skipped 0` / `# todo 0` |
+
+Each prediction §42.10 and §43.9 made is matched on its own line: the Flutter total, the seven webOS counters, the
+`54 files` census the new `Sources/Core/LiveMultiSource.swift` had to raise by exactly one, and the assertion print
+against its floor. Two claims stay separate on purpose: a green `No issues found!` says nothing about the test totals,
+and `858` printed against `833` says nothing about the app target compiling.
+
+**44.4 What those numbers do not license.** The floor stays at `MIN_ASSERTIONS=833` (`Tests/live-foundation/run.sh:85`).
+`858` is a *printed* hosted number, and the rule this repository adopted is that floors move only to hosted-printed
+figures *and* only in a deliberate commit — a passing round is not an automatic ratchet, because raising the floor to the
+current count would make every future honest removal a red build. `858` is available as the candidate for such a commit;
+it is not applied here. Second, the typecheck census proves membership of the compile set, not behaviour: the harness is
+what exercises `LiveMultiSource.swift`, and the shipping macOS app still has no call site for it (§43.6, §43.10).
+
+**44.5 The two tests this task adds, both webOS-only, both with no production-code change.**
+
+- **R1 — statelessness as a contract**, `Tests/webos/live_multi_source.test.js:863-931` in the new
+  `// ---- statelessness is a contract…` section at `:844`. Five reads of the *same* input object from one booted
+  device, each changing exactly one thing — `joined` → flag off → flag back → unreadable bytes → readable bytes back:
+  `joined` → `off` → `joined` → `degraded` → `joined`. It fails if a memo is added to `live_multi_source.js` (whose read
+  path is `:129-179`, gate at `:136`, seam call at `:143`, join at `:161`), and it fails if `screens/live.js:95-99`
+  stops passing `enabled: CC.settings.get('liveMultiSource') === true` — the
+  `enabled` expression is *scraped from the shipped screen* through the existing `scrapeReadEnabled` helper
+  (`Tests/webos/live_multi_source.test.js:1090-1112`) and re-evaluated, so the test follows the source instead of
+  restating it. The array-identity assertions (`strictEqual(off.rows, built)`, `strictEqual(broken.rows, built)`) and
+  the note assertions ride along because the brief's "stages and the note reflect the new state" is only checkable that
+  way. The one flag double it needs (the module set at `:74-84` boots no `store.js`) is named, asserted-over
+  (`CC.settings` must be `undefined` before the double is installed), and documented at its use site rather than hidden.
+- **R2 — the settings broadcast reports storage, not the click**, `Tests/webos/store_writes.test.js:544-590` in the new
+  section at `:516`. `:259` already pins that a landed favourite write notifies, and `:334` already pins that a refused
+  settings change notifies nobody; neither pins *what a listener may read while it is being told*. R2 reads
+  `CC.settings.get(...)` and `CC.writes.last()` from inside the callback, which is the only place that distinguishes
+  `store.js`'s real order (`persist` → `applyAppearance` → `fire` at `:72`, and the same shape at `:82` for `reset`) from
+  the mutate-broadcast-then-ask order the write-verdict slice removed. It also pins that the clamped ask (`set('fontScale', 2)`)
+  broadcasts the stored `1.3` rather than the request, that a second registrant hears a `reset`, that a refusal inside a
+  session that already notified adds no notification and no observation of the rolled-back value, and that there is no
+  `removeOnChange` (`store.js:3-9` is push-only) — see §46 for why the last one is a documented hazard rather than a
+  hypothetical.
+
+**44.6 The count prediction for the new head, and the sweep that was done for it.** Declaration census before this task:
+`223` top-level `test(` lines + `1` loop declaration (`Tests/webos/live_source_composer.test.js:313`) = `224` static sites,
+which expands to `224 − 1 + 10 = 233` — the §42.10 arithmetic, re-derived from the tree rather than copied, and it
+reproduces the `# tests 233` line in §44.3. After R1 and R2 the census is `225 + 1 = 226` static sites (verified with
+`grep -c '^test('` per file: `channel_identity 67`, `language_ceiling 6`, `live_catalog_store 22`, `live_contracts 20`,
+`live_multi_source 27`, `live_source_composer 10`, `playlist_parser 40`, `store_writes 23`, `transport 10`), so the
+predicted literals for the new head are **`# tests 235` / `# suites 0` / `# pass 235` / `# fail 0` / `# cancelled 0` /
+`# skipped 0` / `# todo 0`**. Two top-level `test()` blocks were chosen over three because neither half is coherent on its
+own: R1's note assertions need its flag flips, and R2's refusal half needs its landed-write baseline.
+`.github/workflows/ci.yml:178` runs `node --test Tests/webos/` by glob, so no workflow edit is needed for a new case in an
+existing suite — and none was made, which keeps `.github/**` untouched.
+Sweep for count literals that must move in lockstep (`233`, `231`, `224`, `226`, `# tests`) across `docs/`, `.github/`,
+`Tests/`: every hit is either dated historical evidence in these ledgers — which are append-only, so they stay exactly as
+written — or an unrelated number (`live_screen.dart:233`, `composer_cases.json:233`, a Dart line pin). Nothing in a
+workflow, script or assertion depends on the webOS total. The only forward-looking count table row is §43.9's
+`# tests 233` prediction line, which is now settled evidence and is not edited; §44.5/§46 supersede it in date order.
+
+**44.7 Local verification actually performed, and its limits.** No build, test, analyze, render, package or sign workload
+was run locally, per the standing GitHub-only mandate. What was run: `git`/`grep`/`sed` reads, `gh api` log reads, and
+`node --check` on the two edited suite files — a parser pass that proves the files are syntactically loadable and nothing
+else. Both new cases are therefore labelled **NOT EXECUTED LOCALLY**; their pass/fail is this round's hosted
+`# tests 235 / # pass 235 / # fail 0` line or it is unknown. Falsifiability was reasoned from source, not observed: R1
+would go red on a wrapper that caches its last `load()` or that stops consulting the flag; R2 would go red if a fire
+moved ahead of `persist`, if the broadcast reported the requested rather than the clamped value, or if a refused write
+started notifying. Neither red-state was observed, because observing one requires running the suite. That is a deliberate
+divergence from this file's own tradition — `Tests/webos/live_multi_source.test.js:34-40` records literal per-mutation RED
+output from the rounds that predate the GitHub-only mandate — and it is the price of that mandate, not an omission: no
+mutation may be applied to a shipped module in this slice to prove it, and no local runner may be used.
+
+## 45. TASK #77 — independent review of the A-slice: ACCEPT WITH NOTES, plus the dated correction list for §42's citations
+
+**45.1 Verdict.** The independent review of the A-slice returned **ACCEPT WITH NOTES**: the wrapper design, the harness
+phase, the zero-behaviour-change claim and the compile-set membership were accepted, and the notes were all about prose
+citations that insertion had shifted. No production behaviour finding was raised against `f3c86bd`, and nothing in the
+notes required a code change. This is the record of those notes, re-measured against the tree at the head they were
+checked out from. §42 is a decision ledger, so it is not rewritten; the repairs are listed here, dated, and each one
+names what the earlier section claimed.
+
+**45.2 The citation repairs, measured now.**
+
+| §42 claim | what it cited | what the tree actually holds | disposition |
+| --- | --- | --- | --- |
+| §42.4 required-id list | `Tests/webos/live_multi_source.test.js:792-797` | the ten-case pin is at `:818-819` and the required-id loop is at `:821` | citation stale in §42; corrected figure is this row |
+| §42.5 webOS mirror test | `Tests/webos/live_multi_source.test.js:553-573` | the case spans `:547-571` | same |
+| §42.1 composer export pin | `Tests/webos/live_source_composer.test.js:293-307` | the export pin is the `test(` at `:269`, and the credential-excluded pin it relies on is at `:278` | same |
+| §42.12 Dart comment | `flutter_app/test/live_multi_source_test.dart:622`, `_rowFor:357-359` | the file already reads `:359-361`, and `_rowFor` is at `flutter_app/lib/core/live_source_composer.dart:359` | **already landed in `24c2022`**, which is an ancestor of `b5f4ef4`; no edit was needed here, and none was made — the assignment repeated this as open work, and that premise was stale |
+| §42.9.5 "four stale sibling citations" | four | two targets that are empty/divider lines, three convention mismatches (title-vs-line style), i.e. five observations grouped wrongly | count corrected here |
+| §42.10 "the four test files carrying the pins" | four | five: `Tests/live-foundation/main.swift`, `Tests/webos/live_multi_source.test.js`, `Tests/webos/live_source_composer.test.js`, `flutter_app/test/live_multi_source_test.dart`, `flutter_app/test/live_source_composer_test.dart` (`Tests/webos/language_ceiling.test.js` is listed separately in that sentence) | count corrected here, and it is what makes the enumeration sum to fifteen |
+| §42.10 aggregate diff | (leader's earlier figure) | `git diff --numstat a3d5af3..5573ec4` = **15 paths, 553 insertions, 41 deletions** | re-measured for this record |
+| tenth shared fixture case | — | `sole-secret-ref-source` at `Tests/fixtures/live-composer/composer_cases.json:814`, id array pinned at `Tests/webos/live_source_composer.test.js:298-309` (new id at `:308`); `sole-credential-url` is the pre-existing sixth case at `:303` | recorded so the next reader does not conflate the two credential cases |
+
+**45.3 Why these repairs live in a new section.** Every one of them is a *measurement*, taken after the fact, of what
+§42 asserted before the insertions moved. Overwriting §42 would destroy the record of what was believed and quoted at
+that round, which is the thing a reviewer needs in order to see how the drift happened. §42.9's "sixteen citations
+(actual: seventeen)" and §43's own arithmetic admission are the same failure class, and §45 restates it once more rather
+than pretending the pattern was fixed: prose that summarises a count drifts whenever the set grows under it. The
+mitigation this repository now applies, and applied in §44.6, is to re-run the census command and quote its output
+instead of editing the sentence.
+
+**45.4 One deliberate non-repair, recorded so it is not mistaken for an oversight.**
+`Tests/webos/live_multi_source.test.js:15` still says the suite "stubs only the seam", which R1 made imprecise: that case
+installs one `CC.settings` double, and it says so in the comment at `:845-862`. Rewriting the header paragraph would have
+shifted every line below it by one and broken the committed ledger citations into that file. The measured inbound set —
+`grep -rno "live_multi_source\.test\.js:[0-9]"` across `docs/`, `EXECUTION_LOG.md` and the suites — lands at `:454`,
+`:547-571`, `:710`, `:721`, `:818-819`, `:821`, plus the two stale §42 figures `:553-573` and `:792-797` that §45.2
+corrects. Every one of them is at or below `:842`, which is why R1 was inserted at `:844`: the +76-line block breaks none
+of them, and the historical citations stay exactly where their authors measured them. The header was left byte-identical
+and this paragraph is the correction. `live_multi_source.test.js:21`'s sibling claim about the DOM double
+(`store_writes.test.js:100-112`) is still accurate: R2 was appended after that file's last line, so nothing above `:514`
+moved, and the three inbound citations into `store_writes.test.js` (`:60-64`, `:100-112`, `:229`) all still land.
+
+## 46. §37.5 and §38.11 premise correction: the webOS settings subscriber mechanism exists — the gap is a writer gap
+
+**46.1 What the earlier sections assumed.** The reasoning in §37.5 and §38.11 was: webOS has no settings-change
+subscriber, therefore the multi-source toggle may be stale until the page reloads, therefore the persisted default deserves
+a caveat. The first clause is wrong and the conclusion it supported does not follow.
+
+**46.2 What is actually there.** `store.js:85` exports `onChange` for settings; the listeners are created at `:43` and
+fired at `:72` (a landed `set`) and `:82` (a landed `reset`). The mechanism is real and reachable, and
+`grep -rn "settings\.onChange" webos_app/app` returns nothing, so it currently has **zero** production registrants —
+"no subscriber" and "no registrant" are different claims, and the caveat was written as the first. The registrants that do
+exist belong to the other two stores: `screens/library.js:48` for favourites and `:57` for history.
+
+**46.3 Why staleness was never reachable anyway.** Navigation clears and re-renders the whole screen on every route entry:
+`nav.js:13` empties the container and `nav.js:17` calls `screen.render(container, params)`, and a tab press goes through
+`app.js:43` (`CC.nav.go(t.name, params, { root: true })`). `screens/live.js:95-99` reads the flag inside that render, at
+call time (`enabled: CC.settings.get('liveMultiSource') === true` at `:97`), so a toggle changed in settings is read fresh
+the next time the live pane is entered. There is no window in which the old value is rendered, so the caveat §38.11
+carried described a defect the code cannot produce. R1 in §44.5 exists to keep that statement true when someone next
+touches the wrapper.
+
+**46.4 The real gap, which is upstream of the toggle.** `CC.liveCatalogStore` exports `key`/`load`/`save`/`clear`/`hasStored`
+(`live_catalog_store.js:243-254`; `function save` at `:194`, `function hasStored` at `:239`), and the only production
+reference to that namespace anywhere in `webos_app` is the read path's `return CC.liveCatalogStore;` at
+`live_multi_source.js:67`. The document key itself (`KEY = 'liveCatalog'` at `:38`, i.e. `ccloud.liveCatalog`) is touched
+only inside the seam module (`:104`, `:152`, `:208`, `:221`, `:234`). So **no shipped screen can ever store a catalog**:
+`save` has zero callers, `hasStored` has zero callers, and the only reachable `load()` is the one the wrapper makes.
+Consequence, stated plainly: with an empty store, the join contributes nothing, so ON and OFF render byte-identical live
+screens on every device the app produces. The toggle is honest about what it promises (`settings.js:21`'s Persian row
+says the join applies only on the live page, only for Iran, and that switching off deletes nothing), and it is inert
+because there is nothing to join yet. That is the Import slice's write verdict, not a persistence bug, and §37's
+"read path only" framing was correct about the code and wrong about which seam was missing a caller.
+
+**46.5 The idiom hazard the subscriber discussion actually leaves.** `store.js:3-9`'s `listeners()` only appends — there is
+no removal, and `CC.settings` exposes no `removeOnChange`. `screens/library.js:34` subscribes from inside the `render`
+function declared at `:6`, so each navigation into favourites or history appends another closure for the life of the page;
+the cost is bounded by the callback's own route re-check at `library.js:35-36` (a stale closure repaints only while that
+screen is current), so it is redundant work rather than incorrect output. It must not be copied into a settings
+subscriber. R2 pins the absence of a removal seam so the next author reads this paragraph before writing per-render
+`onChange` calls. Whether any screen should re-render on a settings change at all remains an owner/UI decision, NOT
+VERIFIED here — this suite cannot boot a screen.
+
+## 47. F-1 — the empty-string `streamSecretRef` divergence: DEFERRED PENDING RESEARCH, not touched by task #79
+
+**47.1 The finding, measured at this head.** The three ports guard the same exclusion with different predicates:
+webOS `if (source.streamSecretRef) {` at `webos_app/app/js/live_source_composer.js:338` is a *truthiness* test, while
+Swift `if source.streamSecretRef != nil {` at `Sources/Core/LiveSourceComposer.swift:342` and Dart
+`if (source.streamSecretRef != null) {` at `flutter_app/lib/core/live_source_composer.dart:396` test for nil/null. An
+empty-string reference therefore excludes a source on Swift and Dart and leaves it in place on webOS.
+
+**47.2 Why it is open rather than fixed.** Severity is Low: the divergence needs a stored document that carries
+`streamSecretRef` as an empty string, and no shipped writer can produce a stored document at all (§46.4), so reachability
+is **NOT VERIFIED** — not "believed unreachable", which would be a different and weaker claim. The fix is a one-token
+change on one port, but the *direction* is a cross-port contract decision: webOS could tighten to a null check, or the
+other two could adopt "non-empty string", and the shared fixture would then need an eleventh case to pin whichever rule
+wins. The fixture is off-limits in this task, and inventing a case to cover an unreachable input would be exactly the kind
+of coverage theatre this ledger keeps arguing against.
+
+**47.3 Ownership.** The decision belongs to the researcher task opened for it, whose brief is to check whether any
+real playlist/import path can yield an empty-string reference and to recommend the predicate all three ports then share.
+Until that lands, F-1 stays on the open list with §42.7's disclosure-seam note beside it: whatever the predicate becomes,
+the Persian count sentence still filters on `secretRefusal` alone, so a change here must not silently move
+`credentialRefusals`.
+
+**47.4 Verdict for this round.** No production code, fixture, workflow, Swift, Dart, macOS UI or `main` reference was
+modified by task #79: the only files touched are the two webOS suites and these three ledgers. Nothing in §44-§47 closes a
+release gate. Verdict unchanged and deliberately not extended: **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
+
