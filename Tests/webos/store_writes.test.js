@@ -474,8 +474,8 @@ test('a stored multi-source off survives a relaunch and beats the default on', f
   assert.equal(
     fresh.settings.get('liveMultiSource'),
     true,
-    'with no stored document at all the flag reads on, which is a team leader decision of 2026-11-29 awaiting ' +
-    'owner ratification, not an owner ruling'
+    'with no stored document at all the flag reads on: the default-on the owner ratified on 2026-11-29 is a ' +
+    'property of this merge, and §52 repeats it at the live screen read rather than relying on it alone'
   );
   assert.equal(
     fresh.__storage.data['ccloud.settings'],
@@ -495,7 +495,7 @@ test('a stored multi-source off survives a relaunch and beats the default on', f
   assert.equal(typeof stored, 'string',
     'a write the store reports as landed has to leave a document behind, not only a new in-memory value');
   assert.equal(typeof JSON.parse(stored).liveMultiSource, 'boolean',
-    'the document must hold a boolean, because a stored string "false" would read as on through any truthiness test');
+    'the document must hold a boolean, because `screens/live.js:97` compares with `!== false` and a stored string "false" would switch the join on');
   assert.equal(JSON.parse(stored).liveMultiSource, false, 'the bytes under ccloud.settings say off');
 
   const relaunched = relaunch(CC);

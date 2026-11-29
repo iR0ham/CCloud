@@ -64,9 +64,9 @@ const LIVE_SCREEN = 'screens/live.js';
 // only ever appears here.
 const MULTI_SOURCE_KEY = 'liveMultiSource';
 
-// The exact `enabled` initializer the live screen has to hand the wrapper (task #68, W1). `=== true` rather than a
-// truthiness test is §26.4 D3's rule: a stored value that is not the boolean true must not switch the join on.
-const ENABLED_ARGUMENT = "CC.settings.get('" + MULTI_SOURCE_KEY + "') === true";
+// The exact `enabled` initializer the live screen has to hand the wrapper (task #68, W1). `!== false`, not a
+// truthiness test: default-on is the owner's ratified ruling of 2026-11-29, and an explicit stored `false` wins.
+const ENABLED_ARGUMENT = "CC.settings.get('" + MULTI_SOURCE_KEY + "') !== false";
 
 // The modules this slice needs, in `index.html` order: the eight the two seam suites already boot, plus the
 // wrapper on top. Keeping the list identical to `Tests/webos/live_catalog_store.test.js:37-46` is the point —
@@ -756,7 +756,7 @@ test('the flag ships on and the settings screen can turn it back off', function 
   const from = store.indexOf('var DEFAULTS = {');
   assert.notEqual(from, -1, 'store.js no longer declares its defaults where this check reads them');
   const defaults = store.slice(from, store.indexOf('};', from));
-  assert.notEqual(defaults.indexOf('liveMultiSource: true'), -1, 'default on is a team leader decision of 2026-11-29 awaiting owner ratification, not an owner ruling');
+  assert.notEqual(defaults.indexOf('liveMultiSource: true'), -1, 'the store still defaults on, which the owner ratified on 2026-11-29 (§50.3 item 1)');
 
   const settings = fs.readFileSync(path.join(JS_DIR, 'screens', 'settings.js'), 'utf8');
   assert.notEqual(settings.indexOf("toggleRow('"), -1, 'the settings screen no longer builds toggles');
@@ -809,7 +809,7 @@ test('one settings key is shared by the default, the row that writes it and the 
   assert.equal(
     entries[0].value,
     'true',
-    'and the shared key is the one the 2026-11-29 team leader decision defaults on, awaiting owner ratification'
+    'and the shared key is the one the owner ratified default-on on 2026-11-29 (§50.3 item 1)'
   );
 });
 
@@ -1113,7 +1113,7 @@ function scrapeReadEnabled(source) {
 
 /** The storage key an `enabled` initializer names, and nothing else: the strict read is part of the contract. */
 function readKeyOf(expression) {
-  const match = /^CC\.settings\.get\('([^']*)'\)\s*===\s*true$/.exec(expression);
+  const match = /^CC\.settings\.get\('([^']*)'\)\s*!==\s*false$/.exec(expression);
   assert.ok(match, 'the `enabled` argument is no longer a strict settings read of one key, so there is no key to ' +
     'compare: ' + expression);
   return match[1];

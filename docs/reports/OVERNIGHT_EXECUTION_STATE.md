@@ -1801,4 +1801,26 @@ Plan §40 carries the argument; this is the checkpoint. Head at assignment `5ff6
   `node --check` (syntax only), so this suite's runtime result is **NOT VERIFIED** until the hosted job prints it, and
   no device behavior of any kind is claimed from it.
 
+## task #85 toggle (2026-11-29) - webOS default-on is ratified and now expressed at the read, `screens/live.js:97` = `!== false`
+
+- **Landed:** one line at `webos_app/app/js/screens/live.js:97` (`=== true` → `!== false`) plus the four sites the
+  expression genuinely pins in `Tests/webos/live_multi_source.test.js` (`:67-69`, `:1116`, `:759`, `:812`), two
+  rationale messages in `Tests/webos/store_writes.test.js`, and a three-line refresh of the `store.js:36-38` comment.
+  All in-place, no insertions, no renumbering. Plan §52.1.
+- **Honest scope of the change:** `store.js:41` merges `DEFAULTS` and `:57` returns `settings[k]`, so an absent key
+  already read `true` before this commit — **the flip does not enable anything on a fresh install**; it makes default-on
+  a property of the read rather than of the merge, while a stored boolean `false` still wins. The only behavior delta is
+  a stored non-boolean falsy value, which the app cannot write and which `store_writes.test.js:497` already pins as a
+  boolean; that narrow window and its settings-row divergence are recorded, not tested. Plan §52.2-§52.3.
+- **No census movement:** the statelessness case evaluates the scraped expression and stays green unchanged, no case
+  was added or removed, so the predicted webOS `# tests 247` from §51.4 still covers this commit. Plan §52.4.
+- **Cross-port status:** Dart already reads `?? true` (`flutter_app/lib/core/stores.dart:34`), and macOS has **no
+  persisted toggle key at all** (`grep` for the key in `Sources/` is zero hits; `readLiveMultiSource` is called only
+  from `Tests/live-foundation/main.swift`), so there is no Swift default to differ from and parity is claimed only
+  against Dart. Neither port was touched. Plan §52.5.
+- **Ledger hygiene:** the six passages quoting the old expression (`plan :2661, :2665, :4033, :4137`, this file
+  `:1334`, `EXECUTION_LOG.md:2998`) stay byte-identical as their rounds' records; §52.6 is the dated supersession and
+  also corrects a mis-attributed §26.4 D3 citation that the old test comment carried.
+
+
 

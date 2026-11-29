@@ -94,7 +94,7 @@
             // the up/down list in the player knows about.
             var view = CC.liveMultiSource.read({
               countryCode: selected.code,
-              enabled: CC.settings.get('liveMultiSource') === true,
+              enabled: CC.settings.get('liveMultiSource') !== false,
               channels: channels
             });
             allChannels = view.rows;

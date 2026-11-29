@@ -3666,4 +3666,49 @@ behavior, sentence, digit or setting changed - observability only, and the recor
   or TV browser** — the `14ffb1e` write-proof shape. Plan §51.5. Verdict unchanged:
   **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
 
+## 2026-11-29 (full-stack engineer, task #85 toggle) - the owner's ratification lands as `!== false` at the live screen read, and the delta is narrower than the wording implies
+
+- **What changed.** `webos_app/app/js/screens/live.js:97` now reads `enabled: CC.settings.get('liveMultiSource') !==
+  false,`. Four files, all in-place: `Tests/webos/live_multi_source.test.js` `:67-69` (`ENABLED_ARGUMENT` and its
+  comment), `:1116` (`readKeyOf`'s regex), `:759` and `:812` (provenance messages);
+  `Tests/webos/store_writes.test.js` `:477-478` and `:498` (rationale text, both assertions byte-identical); and
+  `webos_app/app/js/store.js:36-38` (the DEFAULTS comment, held at three lines so `:39`, `:41`, `:57` keep their
+  numbers). `git diff --numstat` is 1/1, 6/6, 2/2, 3/3 — no insertions, no line renumbering anywhere. Plan §52.1.
+- **The fact the brief told me to confirm first.** `CC.settings.get` does **not** return `undefined` for an absent
+  key: `store.js:41` merges `Object.assign({}, DEFAULTS, CC.store.get('settings', {}))` and `:57` returns
+  `settings[k]`, so a device with no stored document already read `true` at `72e4c1e` — which is what
+  `Tests/webos/store_writes.test.js:473-484` already proves with `ccloud.settings` asserted `undefined`. **The flip
+  turns nothing on for a fresh install.** It moves default-on from being a property of the merge to being a property of
+  the read, keeping an explicit stored `false` authoritative, which is what §50.3 item 1 asked for. Plan §52.2.
+- **The one real window, stated rather than covered up.** For a stored value that is falsy but not the boolean `false`
+  (`null`, `0`, `''`) the read now answers on where it answered off, and `screens/settings.js:114-118` renders that
+  value with a truthiness test, so the row can say «خاموش» while the pane joins. No app writer produces such a value:
+  `CC.settings.set` is the only writer and `store_writes.test.js:497` pins a boolean across a real relaunch — which is
+  why `:498`'s message now names the `!== false` read instead of «any truthiness test», which stopped being the reason.
+  No test was added for a state the software cannot create. Plan §52.3.
+- **What stayed green without an edit, and why that was checked.** The statelessness case at
+  `Tests/webos/live_multi_source.test.js:863-931` *evaluates* the scraped expression through
+  `Function('CC', 'return (' + enabledExpression + ')')` against the double at `:867`; walked under `!== false` it
+  answers on/off/on for reads 1-3 exactly as `:879` and `:890` require, so no change was needed there. `readKeyOf`
+  still extracts one key from one strict comparison, so the three-site contract at `:777`/`:798` holds. `:750`'s
+  `channels: list` pin, the `:74` MODULES shape, `:764`/`:769` (which read the settings screen), the eleven fixture
+  cases and every persistence assertion are untouched. **No case was added or removed, so this commit changes no
+  `# tests` count** and §51.4's predicted 247 stands. Plan §52.4.
+- **Cross-port findings, reported and not touched.** Dart is already default-on at its read:
+  `flutter_app/lib/core/stores.dart:34` `?? true`, reset restores `true` at `:123`. macOS has no persisted toggle key
+  at all: `grep -rn "ccloud.liveMultiSource" Sources/` is zero hits and `readLiveMultiSource`
+  (`Sources/Core/LiveMultiSource.swift:118`, gate at `:124`) is called only from eight sites in
+  `Tests/live-foundation/main.swift` — so there is no Swift default to compare against and the parity claim is bounded
+  to webOS↔Dart. Neither port was edited; no floor and no compile-list entry moved. Plan §52.5.
+- **Append-only consequences.** Six passages that quote the old `=== true` expression stay byte-identical as their own
+  rounds' records — plan `:2661`, `:2665`, `:4033`, `:4137`, `OVERNIGHT_EXECUTION_STATE.md:1334`,
+  `EXECUTION_LOG.md:2998` — and §52.6 is the dated correction that supersedes them for the current tree. §52.6 also
+  drops a mis-attribution the refreshed comment used to carry: `:67-68` credited §26.4 D3, which is about composition
+  order relative to the cache, not the flag comparison.
+- **Runtime status.** Local work was reads, edits and `node --check` on the four files (syntax only). No webOS build,
+  install, launch or screen was touched; the settings row's rendered state on a TV is **NOT VERIFIED**, and the
+  §52.3 divergence is a static reading of two expressions. §49.2's playback gaps and §51's unconsumed helper both stay
+  open for P2. Verdict unchanged: **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
+
+
 

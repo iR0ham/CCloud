@@ -33,9 +33,9 @@
     appearance: 'dark', fontScale: 1.0, preferredQuality: 'auto',
     autoPlayBest: true, autoPlayNextEpisode: true,
     hideRegionalOrigins: false, hideAnime: false,
-    // Multi-source live rows (task #66): the default is on because of the team leader's 2026-11-29 call, which is
-    // parity with the owner-approved Flutter default (§31) and not a ruling that names webOS - it awaits owner
-    // ratification, and reversing it is one line: `false` below, which `reset` above then restores too.
+    // Multi-source live rows (task #66): on by default, the owner ratifying that webOS default on 2026-11-29 as the
+    // parity reading of the owner-approved Flutter default (§31). `screens/live.js:97` repeats it at the read with
+    // `!== false`, so an explicit off still wins; reversing it is one line: `false` below, which `reset` restores.
     liveMultiSource: true
   };
   var settings = Object.assign({}, DEFAULTS, CC.store.get('settings', {}));

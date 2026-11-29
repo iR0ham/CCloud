@@ -4589,3 +4589,87 @@ head, and both entry points hand the player a single `primaryStream`, so wiring 
 emulator or browser changed what it tries, in what order, or how fast it recovers — playback behavior is **NOT
 VERIFIED by design**, which is the `14ffb1e` write-proof shape: the rule is provable before it is called.
 
+---
+
+## 52. TASK #85 toggle (2026-11-29): the owner ratifies webOS default-on, the live screen's `enabled` read becomes `!== false`, and the delta is smaller than the wording suggests
+
+**52.1 What changed, in one commit, and the line-neutrality proof.**
+Four files, all in-place substitutions, `git diff --numstat` **1/1** for `webos_app/app/js/screens/live.js`, **3/3**
+for `webos_app/app/js/store.js`, **6/6** and **2/2** for the two suites:
+* `webos_app/app/js/screens/live.js:97` — `enabled: CC.settings.get('liveMultiSource') !== false,` (was `=== true`).
+  One line, same line, so the `live.js:95-99` anchor that `Tests/webos/live_multi_source.test.js:857` cites and the
+  `:97` citation in §46.3 still land where they say.
+* `Tests/webos/live_multi_source.test.js:67-69` (`ENABLED_ARGUMENT` plus its two comment lines), `:1116`
+  (`readKeyOf`'s regex, now `\s*!==\s*false$`), `:759` and `:812` (the two provenance messages).
+* `Tests/webos/store_writes.test.js:477-478` and `:498` — rationale text only; both assertions are byte-identical.
+* `webos_app/app/js/store.js:36-38` — the DEFAULTS comment, kept at three lines because `:39`, `:41` and `:57` are
+  cited elsewhere; `liveMultiSource: true` at `:39` and the merge at `:41` are unchanged.
+
+**52.2 The settings-layer fact, confirmed rather than assumed.**
+The brief asked what `CC.settings.get` returns for an absent key before choosing the expression, and the answer is not
+`undefined`: `store.js:41` builds `settings` as `Object.assign({}, DEFAULTS, CC.store.get('settings', {}))` and
+`:57` is `get: function (k) { return settings[k]; }`, so a device with no stored document already read **`true`**
+through `DEFAULTS.liveMultiSource` at `:39` — which is what `Tests/webos/store_writes.test.js:473-484` proves, with
+`fresh.__storage.data['ccloud.settings']` asserted `undefined` in the same case. Stated plainly: **the flip does not
+turn the feature on for a fresh install, because default-on was already effective there at `72e4c1e`.** What the owner
+ratification changes is *where* the default is expressed. `=== true` made the screen's join depend on the merge having
+happened; `!== false` makes default-on a property of the read itself while an explicit stored `false` stays
+authoritative, which is exactly the shape §50.3 item 1 asked for. The behavior delta is therefore confined to values
+that are neither `true` nor `false` (§52.3).
+
+**52.3 The one real window, recorded instead of papered over.**
+For a stored value that is falsy but not the boolean `false` — `null`, `0`, `''` — the read now answers on where it
+previously answered off, and because `settings.js:114-118` builds the row with a truthiness test (`on ? ' is-on' : ''`
+and `روشن`/`خاموش`), such a value would render «خاموش» while the live pane joins: a display-versus-action divergence.
+No app writer can produce it. `CC.settings.set` is the only writer, the toggle hands it a boolean, and
+`store_writes.test.js:497` pins `typeof JSON.parse(stored).liveMultiSource === 'boolean'` across a real relaunch —
+which is precisely why `:498`'s message was rewritten to name the `!== false` read rather than «any truthiness test»,
+which stopped being the reason this round. The value arrives only from hand-edited storage bytes. No test was added to
+cover that path: it would pin a state the software cannot create, and the honest record of a narrow,
+unreachable-by-construction window beats a green case that implies it was ever reachable.
+
+**52.4 What the flip breaks, and what it leaves standing.**
+Exactly four sites genuinely break and all four are above. Two claims were checked rather than assumed. First, the
+statelessness case at `Tests/webos/live_multi_source.test.js:863-931` does not merely compare characters — `:868-871`
+scrapes the shipped expression and *evaluates* it through `Function('CC', 'return (' + enabledExpression + ')')`
+against the two-line double at `:867`, so it re-derives the screen's semantics under the new read. Walking it: read 1
+has the double hold `true`, `true !== false` answers on, matching `:879`; read 2 sets `false`, `false !== false`
+answers off, matching `:890`; reads 3-5 hold `true` again. The case is therefore green **without an edit**, and its
+array-identity, note and seam-status assertions are untouched. Second, the key contract survives intact because
+`readKeyOf` still extracts one named key from one strict comparison; the flip changed the compared literal, not the
+comparison's strictness, so `:777` and `:798` still compare the extracted name against `MULTI_SOURCE_KEY`. Nothing
+else moved: `:750`'s `channels: list` pin, the `:74` MODULES shape, `:764`/`:769` (which read
+`screens/settings.js`, not the live screen), the fixture's eleven cases, and `store_writes`' persistence assertions.
+No case was added or removed anywhere, so **the commit changes no `# tests` count** and §51.4's prediction of **247**
+is still the number to check the hosted webOS job against.
+
+**52.5 Cross-port findings — reported, not touched.**
+Dart already reads default-on at its own read site: `flutter_app/lib/core/stores.dart:34` is
+`liveMultiSource = _prefs.getBool('ccloud.liveMultiSource') ?? true;`, with `:123` restoring `true` on reset and
+`:110-112` writing booleans, so the ratified webOS read matches the port the owner approved (§31) rather than
+inventing a third semantics. macOS has **no persisted toggle key at all**: `grep -rn "ccloud.liveMultiSource"
+Sources/` returns zero hits and `readLiveMultiSource` — declared at `Sources/Core/LiveMultiSource.swift:118`, whose
+`:124` gate reads an `enabled` parameter it never resolves itself — is called only from
+`Tests/live-foundation/main.swift:2745,2758,2765,2781,2815,2826,2840,2853`. There is therefore no Swift default that
+could read differently, and the parity claim this section makes is bounded to webOS↔Dart; a macOS wiring would be its
+own decision with its own key. Neither port was edited, and no Swift floor or compile-list entry changed.
+
+**52.6 Superseded wording, left exactly as written.**
+Six ledger passages quote the old expression as their own round's record and stay byte-identical because these ledgers
+are append-only: plan `:2661` and `:2665` (the scrape's `=== true` contract), plan `:4033` (§44's falsifiability note),
+plan `:4137` (§46.3's read-site quote), `docs/reports/OVERNIGHT_EXECUTION_STATE.md:1334`, and
+`EXECUTION_LOG.md:2998`. This section is the dated correction that supersedes them for the current tree. One of them
+was wrong in a second way, and the refreshed comment no longer repeats it:
+`Tests/webos/live_multi_source.test.js:67-68` attributed the strict-true rule to «§26.4 D3», but §26.4's D3 (`:1105`,
+listed again at `:1196`) is about composition running after/outside the cache, not about the flag comparison. The rule
+that actually governs the initializer is the task #68 W1 scrape contract plus this ratification.
+
+**52.7 Status after this commit, and what it still does not claim.**
+§50.6's "the only toggle work left is the expression itself" is now closed: the toggle default is ratified, landed and
+pinned at three sites (default, writer, reader) with the reader expressing the same default. Nothing in this section
+is device evidence. No webOS build, install, launch or screen was touched, the settings row's rendered state was never
+observed on a TV, and the corrupt-value divergence in §52.3 is a static reading of two expressions in two files —
+**NOT VERIFIED at runtime**. §49.2's (a)/(b) playback gaps stay open, and §51's helper stays unconsumed; both belong to
+P2. The next round settles this round's hosted record against §51.4's prediction.
+
+
