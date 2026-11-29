@@ -2797,3 +2797,28 @@ verbatim prose and the predictions.
   fixture file moved) and Flutter `276 passed, 1 skipped` (§35.10's `275 passed, 1 skipped` + the one new pane
   case; local `+277` = 276 passed + the `platform_identity_test.dart` case the Linux runner skips, the same +1
   reporter offset §35.10 recorded).
+- **Hosted round for the pushed head (appended after the runs settled).** One fast-forward push was made and none
+  other: `git push origin af7180f:refs/heads/ci/github-first-foundation` → `0c8a703..af7180f`, and
+  `git ls-remote origin ci/github-first-foundation refs/heads/main` then returned
+  `af7180f5cbfafcfda80c4f8200e9d690c8d30597` and `6dfd925095b0090b623443f396388fd4d552db63`. The primary checkout
+  went `0c8a703` → `af7180f` by `git fetch` + `git merge --ff-only` (`6 files changed, 330 insertions(+),
+  11 deletions(-)`), clean before and after; no `reset`, no `stash`. All three runs came back **success**: Quality
+  `46232610870` (6 jobs, all success), CI `46232610871` (5 jobs), Build all platforms `46232610925` (8 jobs).
+  Verbatim literals: webOS `# tests 205` / `# pass 205` / `# fail 0` / `# skipped 0` (job `141251558992`);
+  Flutter `No issues found! (ran in 16.1s)` and `🎉 276 tests passed, 1 skipped.` (job `141251558944`), with the
+  skip line reading `⏭️ …/test/platform_identity_test.dart: this macOS host produces the macOS label through the
+  real path (skipped)` - so §36.7's arithmetic held exactly, prediction and printed number identical; macOS
+  `typecheck OK (53 files)` and `==> live foundation assertions: 798 (floor 798)` + `live foundation OK` (job
+  `141251558803`); `Live API verification` job `141251559749` still `completed/skipped`; macOS build job
+  `141251559413` 22 steps with exactly 4 skipped, `11` Sign and notarize with Developer ID, `13` Remove temporary
+  signing keychain, `15` Hosted UI smoke and snapshots, `16` Upload UI evidence; Android job `141251559626`
+  printed the same `🎉 276 tests passed, 1 skipped.` plus `APK/AAB legal assertions passed: 14 files per
+  package`; Windows installer job `141253012859` kept the standing proof intact -
+  `Installed to: C:\Program Files\CCloud`, `Add/Remove Programs entry: name=[CCloud 2.0.0 (build 22)]
+  version=[2.0.0] location=[C:\Program Files\CCloud\]`, `Started ccloud.exe as PID 6944`,
+  `OK: ccloud.exe started, owns a visible window titled CCloud, and stayed alive.`,
+  `OK: setup.exe installed CCloud and the installed binary passed the launch smoke test.`, evidence artifact
+  `windows-installer-smoke-evidence` 634202 bytes (artifact id `15298821948`). **No mismatch, and nothing - code,
+  test, floor or ledger - was edited to make one disappear.** `24d4b74` (§36.8) is committed **locally and left
+  unpushed**: this task authorized exactly one push, which `af7180f` spent.
+

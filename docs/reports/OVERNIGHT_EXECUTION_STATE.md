@@ -1090,3 +1090,81 @@ on hardware, and the F-2 guard is proven against the suite's storage double rath
 action:** the PM verifies and pushes; given `cancel-in-progress: true`, one push of the whole `e311f7d..ledger`
 range gives one hosted round that covers the closure ledger and both remediations. Verdict unchanged:
 **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
+
+## 2026-11-29 (full-stack engineer, task #64) — `0c8a703` went hosted-green, the two acceptance follow-ups landed, and `af7180f` is the new hosted record
+
+**Where the branch stands.** `ci/github-first-foundation` = `af7180f5cbfafcfda80c4f8200e9d690c8d30597` (re-read
+from `git ls-remote`, not inferred), `main` = `6dfd925095b0090b623443f396388fd4d552db63` and untouched. Task #63
+pushed `0c8a703` as one fast-forward and the hosted trio came back green with every §35.10 prediction matching
+verbatim; task #64 then added `0b31e31` (the two follow-ups) and `af7180f` (the ledger) and pushed that range as
+its single authorized push. One further commit, `24d4b74` (§36.8), is **local and unpushed** - the task's push
+budget was spent on `af7180f` - so the branch is one commit ahead of the remote and the next action is to push
+it with whatever slice follows. No tag, sign, notarize, publish, release or install was performed by either task.
+
+**Hosted ledger at `af7180f`.** Quality `46232610870` **success** (6 jobs, all success: workflow lint, required
+NOTICE files, version consistency, secret scan, repository hygiene, dependency vulnerability scan). CI
+`46232610871` **success**: `macOS arm64 typecheck` `141251558803` → `typecheck OK (53 files)`, `==> live
+foundation assertions: 798 (floor 798)`, `live foundation OK`; `Flutter analyze and tests` `141251558944` →
+`No issues found! (ran in 16.1s)` and `🎉 276 tests passed, 1 skipped.` (the skip is
+`platform_identity_test.dart`'s macOS-host case, which the Linux runner cannot take); `webOS static JS/JSON/service
+validation` `141251558992` → `# tests 205 / # pass 205 / # fail 0 / # skipped 0`; `Version and canonical metadata`
+`141251559011` success; `Live API verification` `141251559749` **still `completed/skipped`**. Build all platforms
+`46232610925` **success** on all eight jobs: `macOS arm64 build` `141251559413` (22 steps, exactly 4 skipped: 11
+Sign and notarize with Developer ID, 13 Remove temporary signing keychain, 15 Hosted UI smoke and snapshots, 16
+Upload UI evidence), `webOS IPK` `141251559555`, `Android/TV universal APK + AAB` `141251559626` (same `276 tests
+passed, 1 skipped`, plus `APK/AAB legal assertions passed: 14 files per package`), `windows / Dart analyze`
+`141251559931`, `windows / Windows release build` `141251559946`, `windows / Windows installer install + smoke
+test` `141253012859`, `windows / Windows runtime smoke test` `141253012895`, `windows / Windows compatibility
+package (Skia)` `141253012908`. The standing installer proof survived this refactor, verbatim from the job log:
+`Installed to: C:\Program Files\CCloud`, `Add/Remove Programs entry: name=[CCloud 2.0.0 (build 22)]
+version=[2.0.0] location=[C:\Program Files\CCloud\]`, `Started ccloud.exe as PID 6944`, `OK: ccloud.exe started,
+owns a visible window titled CCloud, and stayed alive.`, `OK: setup.exe installed CCloud and the installed binary
+passed the launch smoke test.`; evidence artifact `windows-installer-smoke-evidence`, 634202 bytes, artifact id
+`15298821948`.
+
+**What task #64 actually changed, and why it is load-bearing.** Two acceptance follow-ups, no behaviour change:
+`live_screen.dart`'s two `_credentialNote` comment blocks now speak of withheld **addresses** instead of channels
+and quote no sentence at all (the retired «به این فهرست اضافه نشد» fragment now appears in zero production or test
+files), kept line-count-neutral (9 added / 9 deleted) so every `live_screen.dart` line citation in §35 still
+lands; and `live_channels_pane_test.dart` gained the missing witness for the `_error` gate on `_credentialNote`
+at `live_screen.dart:373` - a seeded decodable document plus a failing reload, with model-layer premise
+assertions so the `findsNothing` lines cannot pass vacuously. Falsification was the acceptance gate: mutating
+`:373` to `_credentialNote = view.credentialNote;` reddened **only** the new case (`Expected: no matching
+candidates`, `Actual: _TextWidgetFinder:<Found 1 widget with text "۱ نشانی … در این فهرست نیست">`,
+`live_channels_pane_test.dart line 393`, `+12 -1: Some tests failed.`), and the revert is proven by blob equality
+(`git hash-object` = `git rev-parse HEAD:…` = `b6062821309c7b6c3e2ba792b040c5ffef5f5d0a`) followed by green.
+Plan §36 carries the whole record, §36.6 reconciles the `EXECUTION_LOG.md` 85-versus-+62 numstat question
+(`git show --numstat 0c8a703` is 62; 85 is the four-commit ff range, 62 + `e311f7d`'s 23), and §36.5 maps the
+pane-suite anchors that shifted +58.
+
+**Worktree housekeeping.** `/private/tmp/ccloud-pm-toggle` (head `f034bc2`) and `/private/tmp/ccloud-acc-62`
+(detached at `0c8a703`) were each proved to hold nothing unpushed - empty `git status --porcelain` and
+`git merge-base --is-ancestor` true against `0b31e31` - and then removed with plain `git worktree remove`; neither
+needed `--force`, so no untracked file was discarded, and about 238 MB of regenerable `flutter_app/build/` cache
+went with them. `git worktree list` now shows exactly the primary checkout at `af7180f` and
+`/private/tmp/ccloud-pm-webos-writes` at `24d4b74`. The branches `pm/toggle-default` and `pm/webos-write-guards`
+were not deleted, and no other member's work was touched.
+
+**Retracted mid-task (see §36.8).** A read-only D3/B1 probe against the manual-source-reload question ran against
+a stale saved tool output and is withdrawn: `multiSourceEnabled` appears nowhere in the repository and in no
+commit on any branch, `liveMultiSourceSaveFailure` does not exist, `flutter_app/lib` is `app.dart core main.dart
+screens ui` (no `services/`, no `widgets/`, no `live_source_screen.dart`), `live_tv_client.dart` is 157 lines and
+requests `/countries/<code>.json` with no query parameters, and `live_source_composer.dart` is 447 lines whose
+real credential vocabulary is `LiveComposerIssueCode.secretRefusal = 'secretStorageUnavailable'` (`:64`, emitted
+`:399-400`). **D3 therefore remains open with an unknown mechanism** and must be re-derived from those files
+directly; nothing in the committed ledger was built on the withdrawn claims (a grep of `EXECUTION_LOG.md` and
+every `docs/reports/*.md` for those identifiers returns zero).
+
+**Still NOT VERIFIED, unchanged by this slice.** Any real device, TV or Mac run - CI cannot supply one, and the
+Android emulator route is suspended by the GitHub-only mandate. The three skipped macOS steps are *skipped*, not
+passed: no hosted UI smoke, no notarized or Developer ID-signed bundle, no production distribution. The subtitle
+phases (embedded/external SRT/VTT/ASS, styling, RTL) and the source-prioritization, failover and diagnostics
+surfaces of the multi-source mandate remain unimplemented product work, not verification debt. Production release
+stays blocked on the standing legal/provenance/signing gates.
+
+**Exact next action.** Push `24d4b74` (a ledger-only fast-forward, `af7180f..24d4b74`) together with the next
+slice's commit so the retraction and whatever follows settle in one hosted round - `cancel-in-progress: true`
+means one push per round. Then either take B1-S (the Swift/webOS composer-and-registry parity gap, the largest
+documented divergence) or re-open D3 from the real tree with the corrected premise above; D3 needs an owner
+decision about whether a hand-entered source that does not merge into an existing channel is the intended product
+behaviour before any code changes. Verdict unchanged: **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**

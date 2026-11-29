@@ -2289,3 +2289,18 @@ re-derive the seam from `lib/core/live_source_composer.dart`, `lib/core/live_mul
 `lib/core/channel_identity.dart` and `lib/screens/live_screen.dart` read directly, and must not reuse
 `/private/tmp/d1c6f370.output`. That file is scratch outside the repository; re-checking it at the end of this
 task found it already gone, so nothing here depends on it and it is cited only as the origin of the voided claims.
+
+**36.9 Dated addendum - the hosted round of `af7180f` ran and every §36.7 number printed as predicted.** One
+fast-forward push (`0c8a703..af7180f`), no force, no second push, remote re-read as
+`af7180f5cbfafcfda80c4f8200e9d690c8d30597` with `main` at `6dfd925…`. Quality `46232610870`, CI `46232610871` and
+Build all platforms `46232610925` all completed **success**. Job `141251558992` printed `# tests 205` / `# pass
+205` / `# fail 0` / `# skipped 0`; job `141251558944` printed `No issues found! (ran in 16.1s)` and `🎉 276 tests
+passed, 1 skipped.` with the single skip being `platform_identity_test.dart`'s macOS-host case; job `141251558803`
+printed `typecheck OK (53 files)`, `==> live foundation assertions: 798 (floor 798)` and `live foundation OK`;
+`Live API verification` (`141251559749`) is still `completed/skipped`; the macOS build job (`141251559413`) has
+22 steps and exactly the same 4 skipped (11, 13, 15, 16); the Windows installer job (`141253012859`) still proves
+the install and the launch (`OK: setup.exe installed CCloud and the installed binary passed the launch smoke
+test.`, `CCloud 2.0.0 (build 22)`, PID 6944). So §36 is now hosted evidence rather than a local claim, with one
+exception stated rather than smoothed over: §36.8's retraction commit `24d4b74` is **local and unpushed**, because
+this task's authorization covered exactly one push. Verdict unchanged: **DEVELOPMENT BUILDS VERIFIED — RELEASE
+BLOCKED.**
