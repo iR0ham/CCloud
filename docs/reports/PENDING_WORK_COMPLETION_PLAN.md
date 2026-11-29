@@ -2254,3 +2254,38 @@ Linux runner skips, so the local reporter shows one more pass and no skip marker
 unchanged by it: any real device or TV behaviour, whether a catalog refusal reaches the user through a toast
 (§35.8, task #57), and every hosted count above. **verdict unchanged: DEVELOPMENT BUILDS VERIFIED — RELEASE
 BLOCKED.**
+
+**36.8 Dated retraction - a read-only D3 probe ran against a stale artifact, and its premises are void.** While
+checking whether a hand-entered source survives a reload (the open D3/B1 question, read-only, no file edited, no
+command beyond greps), this task consumed `/private/tmp/d1c6f370.output` - a background task's saved output whose
+search results do not describe the tree at `af7180f`. Everything derived from it is withdrawn, and the current
+tree says otherwise:
+
+```
+$ grep -rn multiSourceEnabled --exclude-dir=.git .        → no matches (repo-wide)
+$ git log --all --oneline -S multiSourceEnabled           → no commits
+$ grep -rn liveMultiSourceSaveFailure --exclude-dir=.git . → no matches
+$ ls flutter_app/lib                                     → app.dart core main.dart screens ui
+$ wc -l flutter_app/lib/core/live_tv_client.dart         → 157
+```
+
+So there is no `flutter_app/lib/services/`, no `lib/widgets/live_channels_pane.dart`, no
+`live_source_screen.dart` and no `LiveSourceScreen` in this repository; `live_tv_client.dart` is 157 lines and its
+channel request is `_get('/countries/$code.json')` with `Uri.parse('$base$path')` (`:129`) and **no query
+parameters**, which means no port has ever sent the `multiSourceEnabled` field that the withdrawn notes asserted
+on three platforms. `live_source_composer.dart` is 447 lines and has no `_materializeLocked`; its real vocabulary
+is `LiveComposerIssueCode.secretRefusal = 'secretStorageUnavailable'` (`:64`) emitted at `:399-400`, with `:389-390`
+stating that a secret-backed source carries no address in the document at all, plus
+`LiveComposerIssueCode.foldGap` (`:120`).
+
+Two things are **not** affected and stay as written above: the shipped findings' own citations were re-checked
+against `git show HEAD:` and hold (`:358`/`:360`/`:369`/`:373`/`:444`/`:458`/`:485` in `live_screen.dart`,
+`_shape` at `live_multi_source_test.dart:78-85`, 509 lines in the pane suite), and a grep of `EXECUTION_LOG.md`
+and every `docs/reports/*.md` for the withdrawn identifiers returns **zero** matches - §33 through §36 committed
+none of them, so no ledger text needed correcting and nothing was rewritten. Consequences for the backlog: **D3
+stays open with an unknown mechanism**, because the claim "a manual source add already reaches the composer and
+can never be counted" came from the voided evidence, not from the tree. The next task that touches B1/D3 must
+re-derive the seam from `lib/core/live_source_composer.dart`, `lib/core/live_multi_source.dart`,
+`lib/core/channel_identity.dart` and `lib/screens/live_screen.dart` read directly, and must not reuse
+`/private/tmp/d1c6f370.output`. That file is scratch outside the repository; re-checking it at the end of this
+task found it already gone, so nothing here depends on it and it is cited only as the origin of the voided claims.
