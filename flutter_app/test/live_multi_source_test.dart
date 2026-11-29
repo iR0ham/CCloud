@@ -21,8 +21,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 //
 // The rules being pinned are the decisions in `docs/reports/PENDING_WORK_COMPLETION_PLAN.md` §24.3:
 //
-//  * D1 — off is the default and off is inert: the seam is not even opened, so a disabled feature cannot add a
-//    storage read, a write, or a row to what the user has always seen;
+//  * D1 — an off flag was inert and still is: the seam is not even opened, so a disabled feature cannot add a
+//    storage read, a write, or a row to what the user has always seen. "Off" was the default when §24.3 was
+//    written; the owner's 2026-11-29 ruling (§31) made it default ON, which is why the cases below set the flag
+//    explicitly instead of trusting a default, and why the shipped default is pinned where `AppSettings` is
+//    constructed (`test/live_channels_pane_test.dart`, the construction group at the end);
 //  * D2 — the composed rows are a view. No path in the wrapper reaches `save()` or `clear()`, and the document
 //    survives the join byte-identically, which is what keeps the composer's ephemeral built-in registration out
 //    of the user's catalog;
@@ -394,8 +397,18 @@ void main() {
       expect(view.status, LiveCatalogStoreStatus.corrupt);
       expect(view.stage, LiveMultiSourceStage.degraded,
           reason: 'the user asked for more and got the old list — the one shape that must be explained');
-      expect(view.message,
-          'فهرست ذخیره‌شدهٔ شبکه‌ها بزرگ‌تر از حد مجاز است و خوانده نشد؛ فهرست پیش‌فرض نمایش داده می‌شود');
+      // The wrapper chooses this sentence by comparing the seam's diagnostic to its own constant
+      // (`live_multi_source.dart:179`), so the contract that breaks when either side is reworded is the pair of
+      // production constants — pinning that pair is what the claim in the library comment actually needs.
+      expect(view.message, liveCatalogOversizedMessage,
+          reason: 'the branch returns the sentence constant, not a copy of it kept in the test');
+      expect(view.message, isNot(LiveCatalogStore.oversizedDocumentMessage),
+          reason: 'the seam diagnostic is a log string; the pane never shows it, so the two must stay different '
+              'strings or the comparison at live_multi_source.dart:179 stops meaning anything');
+      expect(liveCatalogOversizedMessage,
+          'فهرست ذخیره‌شدهٔ شبکه‌ها بزرگ‌تر از حد مجاز است و خوانده نشد؛ فهرست پیش‌فرض نمایش داده می‌شود',
+          reason: 'and this is the sentence the user reads, frozen here rather than derived from the code that '
+              'prints it');
       expect(view.disclosed, isTrue);
       expect(_sameRows(view.rows, built), isTrue);
       expect(prefs.getString(LiveCatalogStore.storageKey), text,

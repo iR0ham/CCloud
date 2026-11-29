@@ -46,12 +46,16 @@ const String liveMultiSourceUnavailableMessage =
 /// ever read, while [liveMultiSourceUnavailableMessage] says it could not be understood. Both fall back to the
 /// same list, so the difference is only ever the sentence.
 ///
-/// Like every sentence here it is one fixed Persian string, compared constant-to-constant with the seam's
-/// diagnostic — no size, no fragment, no address, no codec text is ever substituted into it, so a screenshot or
-/// a support log can never carry a piece of the user's playlist addresses. The sentence itself is pinned
-/// byte-for-byte by the wrapper suite (`test/live_multi_source_test.dart`, «a document over the ceiling
-/// discloses the size reason»), so a rewording on either side of the comparison fails there instead of
-/// silently changing the screen.
+/// Like every sentence here it is one fixed Persian string, chosen by comparing the seam's diagnostic as a
+/// symbol rather than parsing it — no size, no fragment, no address, no codec text is ever substituted into it,
+/// so a screenshot or a support log can never carry a piece of the user's playlist addresses. The suite pins the
+/// two links that can actually rot (`test/live_multi_source_test.dart`, «a document over the ceiling discloses
+/// the size reason»): the view carries this constant rather than a copy of it, this constant's exact bytes, and
+/// the fact that it is not the seam's log string. A rewording of this sentence therefore fails there; a
+/// rewording of [LiveCatalogStore.oversizedDocumentMessage] cannot, because it moves both sides of a symbolic
+/// comparison together — which is the point of comparing it as a symbol. What that comparison does guard is the
+/// store's own drift: if the read gate ever stops naming the size reason for a `corrupt` verdict, the pane
+/// silently reverts to the generic unreadable line and that case goes red.
 const String liveCatalogOversizedMessage =
     'فهرست ذخیره‌شدهٔ شبکه‌ها بزرگ‌تر از حد مجاز است و خوانده نشد؛ فهرست پیش‌فرض نمایش داده می‌شود';
 
