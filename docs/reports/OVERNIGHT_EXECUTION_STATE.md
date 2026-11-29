@@ -1311,3 +1311,55 @@ comparison instead (`7e7785500ed4` EQUAL both directions, then `24 | 24 | 0`).
 UI smoke, and every release gate. Item #57's write side (an import/save UI) remains open, and the four stale
 citations in `live_source_composer.js` / `live_source_composer.test.js` of §37.6 remain a comment-only follow-up.
 Verdict unchanged: **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
+
+## 2026-11-29 (full-stack engineer, task #68) - the toggle got three witnesses, and the task #67 snapshot entry is corrected on two counts
+
+Test-only, on `bfbaf4f`. Plan §38 carries the whole round; this section is the checkpoint, and the closure of the
+hosted round belongs to the next commit, not to this one.
+
+- **Correction to the entry above, line 78 (append-only: that committed text is untouched).** It counts the
+  §37.10.2 provenance repair as "**five committed places** attributed the webOS default-ON to an owner ruling …
+  only two assertion *messages* and two comments". Both counts are wrong. §37.10.2 itself enumerates **six** sites -
+  `webos_app/app/js/store.js:36-38`, `Tests/webos/live_multi_source.test.js:710`,
+  `Tests/webos/live_multi_source.test.js:721`, plan §37.2 item 2, plan §37.4's `M24` row, and the task #66 entry in
+  `EXECUTION_LOG.md` - and the production-file part of that repair is **one comment block of three lines**
+  (`store.js:36-38`), not two comments; the other two documentary edits were prose in the plan and in this log, not
+  source comments. The same entry's "the suite is still 24 here and 229 hosted" was true at `45ad3b2` and is stale
+  from this head on: `live_multi_source.test.js` is 24 → 25 cases and `Tests/webos/store_writes.test.js` is
+  21 → 22, so the bundle is 231 static-equivalent (§38.1).
+- **What was blind and is not any more.** Flutter's settings row had never been mounted by any committed test
+  (`git grep -ln pumpWidget bfbaf4f -- flutter_app/test` → one file, and that file does not touch `SettingsScreen`),
+  webOS checked the flag's *string* rather than the call that uses it, and nothing executed the persistence leg.
+  W1 scrapes the `enabled:` initializer out of the single `CC.liveMultiSource.read(` call and requires it to equal
+  `CC.settings.get('liveMultiSource') === true` at an offset inside that argument list; W2 makes
+  `store.js:39` / `screens/settings.js:21` / `screens/live.js:97` one named key contract; W3 writes
+  `set → raw bytes → relaunch → get` in both directions under the sealed `fakeStorage` double; F1 is
+  `flutter_app/test/settings_screen_flag_test.dart` (2 cases, both tap directions). Item 5 also deleted a false
+  claim from shipped source: `live_multi_source.js:3-4` cited `Sources/ViewModel/LiveViewModel.swift`, a path that
+  has never existed; the header now names the real Dart sibling, the real Swift composer, and the fact that nothing
+  calls it in the shipping app. Comment lines only, `A12` re-run green.
+- **LOCAL evidence (not the record).** `node --test Tests/webos/` → `ℹ tests 231 | pass 231 | fail 0 | cancelled 0 |
+  skipped 0`; per file `25 | 25 | 0` and `22 | 22 | 0`, `language_ceiling` `6 | 6 | 0`; `node --check` over 26
+  webOS JS files → 0 failures; `flutter analyze` → `No issues found! (ran in 2.6s)`; `flutter test` →
+  `00:06 +279: All tests passed!`. Ten mutations were applied and reverted, each with
+  `git hash-object <path>` == `git rev-parse HEAD:<path>` printed (`0182cdd6…`, `7e778550…`, `1c8d63d8…`,
+  `ed31c246…`) and a green re-run; the table with predicted-versus-observed reds is §38.8.
+- **The prediction this round files rather than smooths.** The brief's committed literal says webOS
+  `# tests 229 → 232`; its own delta table (`+0 / +1 / +1`) and the delivered suite both say `+2`, i.e. **231**
+  (`223 − 1 + 9`). §38.1 carries the two figures side by side and names the disagreement before the push. Flutter's
+  `276 → 278 tests passed, 1 skipped`, the Swift `==> live foundation assertions: 798 (floor 798)` /
+  `typecheck OK (53 files)`, and the suite line `24 → 25` are predicted unchanged otherwise. Whatever the runner
+  prints goes into §38.10 as a dated correction subsection - the prediction cells above stay as written.
+- **One production finding, not silenced.** Mounting `SettingsScreen` needs a `Material` ancestor that only
+  `ui/shell.dart:356/386` supplies, and with one the screen raises ten
+  `ListTile background color or ink splashes may be invisible` framework exceptions - rows whose ink is not painted.
+  The new test filters that single message narrowly and documents the defect; the UI fix is out of scope for a
+  test-only brief and is filed as a follow-up in §38.11.
+- **Boundaries held, and what remains NOT VERIFIED.** No production behaviour line moved; no fixture,
+  `.github/**`, `Legal/**` or version file was touched; `flutter_app/assets/legal/` was never staged; nothing was
+  built, packaged, signed, notarized, installed, rendered or opened on the owner's running app; `main` is
+  untouched at `6dfd925095b0090b623443f396388fd4d552db63`; one fast-forward push, no tag or release. Device
+  behaviour on webOS and Android TV, the rendered note at 1280×720, real `localStorage` quota, the new screen's
+  layout on hardware, the ink-visibility defect itself, macOS signing and UI smoke, and every release gate stay
+  **NOT VERIFIED**; W4/W5/W6 stay declined by ruling and Swift `composeLiveRows` stays unwired. Verdict unchanged:
+  **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**

@@ -2975,3 +2975,78 @@ probe where literal text was needed - GitHub-hosted runners stay the record.
   smoke (four skipped steps), and every release gate. This entry changes no verdict: **DEVELOPMENT BUILDS
   VERIFIED — RELEASE BLOCKED.**
 
+## 2026-11-29 (full-stack engineer, task #68) - the persisted toggle gets witnesses: a scraped gate, a key contract, an executed persistence leg, and a mounted settings row
+
+Test-only, on `bfbaf4f` - the head `git rev-parse HEAD` and `git rev-parse origin/ci/github-first-foundation`
+both agreed on when the round started, and this entry's commit is what is pushed. Five paths
+moved: two webOS suites, one Flutter suite's comment block, one production file's header comment, and one new
+Flutter test file. **No production behaviour line moved anywhere in this round**, the `798` floor did not move, no
+fixture, `.github/**`, `Legal/**` or version file was touched, and nothing was built, packaged, signed, installed,
+rendered, or opened against the owner's running app. GitHub-hosted runners remain the record; the `node --test`,
+`node --check`, `flutter analyze` and `flutter test` runs quoted below are the session-authorized LOCAL mutation
+probes for §38.8 and are labelled LOCAL where they appear.
+
+- **What was actually blind, and what closed it.** Flutter's two screen-level mutations were already red at the
+  baseline (§37.4's `M22`-class levers), but the settings row's own `onChanged` / `value` wiring had no witness at
+  all - `git grep -ln pumpWidget bfbaf4f -- flutter_app/test` returns exactly one file, and that file never mounts
+  `SettingsScreen`. webOS was redder than it looked: the two cases at the old `:683` / `:725` asked only whether the
+  string `CC.settings.get('liveMultiSource')` appeared somewhere in `screens/live.js`, which a decoy that keeps the
+  literal and hoists it out of the `read({…})` call satisfies. `N2` proves that: the hoisted-decoy tree prints
+  `pre-W1 check 1 …: true` and `pre-W1 check 2 …: true` under the old style of check, and `ℹ fail 3` under the new
+  scrape. So W1 replaced both presence checks with a brace-depth walk of the single
+  `CC.liveMultiSource.read(` call - it asserts the `enabled:` initializer equals
+  `CC.settings.get('liveMultiSource') === true` exactly *and* that its offset lies inside that call's argument list;
+  W2 turned three independent literals (`store.js:39`, `screens/settings.js:21`, `screens/live.js:97`) into one named
+  contract; W3 became the first case in the repository to *execute* the persistence leg
+  (`set('liveMultiSource', false)` → raw bytes under `ccloud.settings` parse to boolean `false` → `relaunch()` reads
+  `false`, beating `DEFAULTS`) instead of quoting it; F1 mounted the screen and tapped the row in both directions.
+- **F1 landed, so F2 was never written.** `flutter_app/test/settings_screen_flag_test.dart` (182 lines, two
+  `testWidgets` cases) asserts the flip reaches `AppServices.instance.settings`, `prefs.getBool('ccloud.liveMultiSource')`
+  and a fresh `AppSettings(prefs)`, plus what the rendered tile shows. Three findings came out of making the mount
+  possible, and one of them is a genuine production defect rather than test noise: `SettingsScreen` cannot be
+  mounted without a `Material` ancestor (`settings_screen.dart:148`'s `Slider`), and once it has one the mount raises
+  ten `ListTile background color or ink splashes may be invisible` framework exceptions. The test filters that one
+  message narrowly, forwards everything else, and documents the defect; the fix belongs to a UI slice, not to this
+  test-only brief, and is recorded in §38.11 as an open follow-up.
+- **Item 5 removed a false claim from shipped source.** `webos_app/app/js/live_multi_source.js:3-4` pointed at
+  `Sources/ViewModel/LiveViewModel.swift`, a path that has never existed in this repository, and implied a Swift
+  sibling of the wrapper. The header now names Dart as the sibling, points at `Sources/Core/LiveSourceComposer.swift`
+  honestly, and states that nothing in the shipping app calls `composeLiveRows` yet - which the harness itself says
+  at `Tests/live-foundation/main.swift:2234`. Comment lines only. `A12` was read before the edit and re-run after:
+  `Tests/webos/language_ceiling.test.js` → `ℹ tests 6 | pass 6 | fail 0` LOCAL, because `codeOnly()` strips block
+  comments before the ceiling walk and the refusal code is still imported from the composer's constant.
+- **Predictions were committed before the push, and one of them is already known to disagree.** The brief's own
+  delta table is W1 `+0`, W2 `+1`, W3 `+1`, which is `+2` over `229`; the brief's predicted literal nevertheless said
+  `# tests 232`. The delivered suite adds exactly two cases, and the arithmetic re-derived on this tree is
+  `223 static test( − 1 loop head + 9 shared fixture cases = 231`, corroborated locally by
+  `node --test Tests/webos/` → `ℹ tests 231 | pass 231 | fail 0`. §38.1 carries both figures side by side rather
+  than quietly adopting the convenient one, and §38.10 stays empty until the runner answers: whichever number the
+  host prints, the mismatching cell gets a dated correction, not an edit. Flutter's `276 → 278 tests passed, 1 skipped`
+  is corroborated by LOCAL `flutter test` → `00:06 +279: All tests passed!` once the
+  `platform_identity_test.dart:40 skip: !Platform.isMacOS` asymmetry is accounted for, and `flutter analyze` →
+  `No issues found! (ran in 2.6s)` LOCAL.
+- **Ten mutations, each reverted with hash equality.** Full table in §38.8. Every webOS probe ran the whole
+  directory (baseline `231 / 231 / 0`) and every revert printed `EQUAL` against
+  `git rev-parse HEAD:<path>`: `screens/live.js` `0182cdd6bb6c…`, `store.js` `7e7785500ed4…`,
+  `screens/settings.js` `1c8d63d81992…`, `settings_screen.dart` `ed31c246bcb7…`; the post-probe re-runs printed
+  `231 / 231 / 0` and `+279`. Two rows recorded observation over expectation: `N3` (store-key rename) reddened 3 not
+  2, and `N10` (`value: true`) reddened both F1 cases not one - in each direction the extra red is a second witness
+  of the same lever, and the earlier single-file figure is named as the narrower scope.
+- **One method lesson, because it cost a repair.** A revert written as `git checkout -- "flutter_app/"` reverts the
+  tree, not the mutated file: it swept this round's uncommitted §38.7(a) comment edit in
+  `flutter_app/test/live_channels_pane_test.dart` away. The edit was re-applied from the wording in §38.7, the
+  probes were re-checked file by file afterwards, and `git status --porcelain` before the commit lists exactly the
+  five intended paths. This is the same class of mistake §37.10.2 recorded for `git restore`, now with a second
+  instance: the rule is *name the file, never the directory*, and prove the revert by hash rather than by exit code.
+- **Documentary repairs, append-only respected.** `flutter_app/test/live_channels_pane_test.dart:33-37` no longer
+  implies the settings row is exercised by that suite and points at the new pin; and
+  `docs/reports/OVERNIGHT_EXECUTION_STATE.md:78` miscounted the §37.10.2 repair as "five committed places" and "two
+  comments" where the truth is six sites and one three-line comment block. That committed entry was **not** edited -
+  the correction is the dated addendum in `OVERNIGHT_EXECUTION_STATE.md`, which names the line.
+- **What is still NOT VERIFIED after this entry.** Everything the tests cannot see: webOS and Android TV device
+  behaviour, the rendered note at 1280×720, real `localStorage` quota, the new Flutter screen's layout on hardware,
+  the `SettingsScreen` ink-visibility defect itself, macOS signing and UI smoke, and every release gate. Item #57's
+  write side (an import/save UI) is still open, which means W3 proves a persistence leg that nothing in the TV app
+  can yet exercise from the UI. Swift wiring stays unwired by instruction; W4/W5/W6 stay declined. Verdict unchanged:
+  **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
+

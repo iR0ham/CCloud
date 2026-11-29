@@ -2625,3 +2625,160 @@ Artifact windows-installer-smoke-evidence has been successfully uploaded! Final 
 Nothing in this section changes a floor, a skip, or a verdict: `MIN_ASSERTIONS` is still `798`, the macOS signing
 and UI-smoke steps are still the same four skipped steps, and the release gates stay shut.
 
+---
+
+## 38. TASK #68 - making the persisted toggle observable to CI (webOS W1-W3, Flutter F1, three documentary repairs)
+
+**38.0 Why this round exists, and what it is not.** §37 proved the webOS read-through, and §37.10 repaired what it
+claimed about the default. Both rounds left one thing unproven in the same way: the tests that watch the
+`liveMultiSource` flag watch *strings*, so the mutation that actually matters - a screen that keeps the literal and
+ignores it - passes. On Flutter the gap was wider still: `git grep -ln pumpWidget bfbaf4f -- flutter_app/test`
+returns exactly one file, so no committed case ever mounted the settings screen, and the row's `onChanged` /
+`value` wiring had no witness at all. This section closes those three gaps with tests only. Baseline for the whole
+round is `bfbaf4fabaf6c55d8cc8dab08156e7c72fc6a004`, which `git rev-parse HEAD` and
+`git rev-parse origin/ci/github-first-foundation` both agreed on at the start, and `main` is
+still `6dfd925095b0090b623443f396388fd4d552db63`. **No production behaviour line moved anywhere in this round**;
+the only edit inside a shipped file is a comment (§38.6).
+
+**38.1 Predictions committed at this head, before any push.** Both figures are written here first, and the runner's
+literal is what stands afterwards - a mismatch gets a dated correction subsection in §38.10, never an edit of the
+cell below.
+
+| surface | the task brief's committed prediction | this round's delivered arithmetic | agrees? |
+| --- | --- | --- | --- |
+| webOS bundle | `# tests 229 → 232`, `# pass 232`, `# fail 0`, `# cancelled 0`, `# skipped 0` | `229 + 0 (W1 edits in place) + 1 (W2) + 1 (W3) = 231`; static `^[[:space:]]*test\(` is 221 → **223**, and `223 − 1 (the loop head at `live_source_composer.test.js:309`) + 9 (shared fixture cases) = 231` | **no - deviation named, not adjusted.** The brief's own delta table is W1 `+0`, W2 `+1`, W3 `+1`, which is `+2`; `232` needs `+3`. The delivered suite adds two cases, so `231` is what this head can print. |
+| `live_multi_source.test.js` case count | `24 → 25` | 24 → 25 (`grep -c` on both trees) | yes |
+| Flutter | `🎉 276 → 278 tests passed, 1 skipped` plus `No issues found!` | F1 adds 2; local whole-suite went `+277 → +279`, and local counts one more than hosted because `platform_identity_test.dart:40` is `skip: !Platform.isMacOS` | yes |
+| Swift | `==> live foundation assertions: 798 (floor 798)` and `typecheck OK (53 files)` unchanged | nothing under `Sources/**` or `Tests/live-foundation/**` moved | yes |
+| `node --check` | silent over 26 files | 26 files, 0 failures (LOCAL) | yes |
+
+**38.2 W1 - the presence check became a scrape (edit, not addition).**
+`Tests/webos/live_multi_source.test.js` had two bare `indexOf("CC.settings.get('liveMultiSource')")` tests, at the
+old `:683` and `:725`. Each now calls `scrapeReadEnabled(source)`, which finds the single
+`CC.liveMultiSource.read(` occurrence (asserting there is exactly one and that its first argument is an object
+literal), walks the brace depth to the matching close, splits the argument list at top level, and returns
+`{call, from, to, at, value}` for the one unquoted `enabled:` key. The first site asserts
+`enabled.value === "CC.settings.get('liveMultiSource') === true"` exactly and that `call < from < at < to`, i.e. the
+read is inside that call's argument list; the second extracts the key with `readKeyOf` and compares it to the shared
+`MULTI_SOURCE_KEY`. Every other assertion in those two tests is verbatim as §37 left it, and the case count at those
+sites is unchanged (`+0`): the file went 24 → 25 only because of W2. `readKeyOf` refuses anything that is not a
+strict single-key `=== true` read, so the failure message names the shape change rather than silently passing - see
+`N1`'s observed line.
+
+**38.3 W2 - one key contract instead of three literals.** The new case
+`one settings key is shared by the default, the row that writes it and the screen that reads it` extracts all three
+sites structurally - `defaultsEntries(store.js)` parses the `var DEFAULTS = {` literal,
+`toggleRowKeys(settings.js)` matches the `toggleRow('title', 'key'` calls and filters to the one whose title carries
+`چندمنبعی`, and `readKeyOf` reads the live screen's argument - then asserts the count of each is exactly one and
+that all three equal `'liveMultiSource'`. Renaming one site is now a red run (`N3`-`N5`). Its last assertion carries
+the default's provenance in the same shape as §37.10.2 requires: "the shared key is the one the 2026-11-29 team
+leader decision defaults on, awaiting owner ratification".
+
+**38.4 W3 - the executed persistence leg, not a copy of its text.**
+`Tests/webos/store_writes.test.js` grew
+`a stored multi-source off survives a relaunch and beats the default on`, which runs the real `CC.settings` module
+under the existing sealed `fakeStorage` double: a fresh `boot()` with no stored document must read `true` while
+`__storage.data['ccloud.settings']` is still `undefined` (so the default cannot be faked by a document), then
+`set('liveMultiSource', false)` must return `true` with `CC.writes.failed()` false, the raw bytes under
+`ccloud.settings` must exist and parse to a **boolean** `false` (not the string `"false"`), and `relaunch()` must
+read `false` - the stored off beating `DEFAULTS`' on. The reverse direction is included on the same principle:
+`on` survives a relaunch exactly the way `off` does, and a relaunch records no write fault, because reading is not
+writing. This is the first case in the repository that executes the toggle's persistence rather than quoting it, and
+`N6`/`N7` show it is sensitive to a lying `persist()` and to the merge order at `store.js:41`.
+
+**38.5 F1 - the settings row got its own pin (F2 was not needed).**
+New file `flutter_app/test/settings_screen_flag_test.dart` (182 lines, 2 `testWidgets` cases) mounts
+`SettingsScreen` and taps the row found by
+`find.widgetWithText(SwitchListTile, 'فهرست چندمنبعی شبکه‌های زنده')`, then asserts the flip in all three places that
+have to agree: `AppServices.instance.settings.liveMultiSource`, `prefs.getBool('ccloud.liveMultiSource')`, and a
+fresh `AppSettings(prefs)` reading the same store - plus the value the rendered tile actually shows. Case 1 starts
+from `true` and taps off; case 2 starts from `false` and taps on, which is the direction that catches a row whose
+`value` no longer follows the store. **Feasibility held**, so F2 (the static-source fallback) was not written and no
+deviation is recorded on that axis. Three things the mount needed, each of them a finding rather than a preference:
+`SettingsScreen` cannot be mounted bare (`settings_screen.dart:148`'s `Slider` requires a Material ancestor, which
+`ui/shell.dart:356/386` supplies in the app), so the test mounts `Scaffold(body: SettingsScreen())`; the row lives
+below the fold of the default 800×600 test window, so the view is given `Size(1440, 2560)` with
+`addTearDown` resets and reached with `ensureVisible` (`scrollUntilVisible` leaves a tile this tall centred
+off-screen, so the tap silently misses); and the mount raises ten
+`ListTile background color or ink splashes may be invisible` framework exceptions, which are **a real pre-existing
+layout defect in `SettingsScreen`, not test noise** - the file installs a narrow `FlutterError.onError` filter on
+that one message, forwards everything else, and documents the defect instead of hiding it. The filter has to be
+installed inside the test body, not in `setUp`, because the binding puts its own handler in place inside the test
+zone.
+
+**38.6 Item 5 - a false path in shipped source, repaired comment-only.**
+`webos_app/app/js/live_multi_source.js:3-4` told the reader "the Swift half is `Sources/ViewModel/LiveViewModel.swift`".
+No such file has ever existed in this repository (`Sources/` holds `App`, `Core`, `Player`, `UI`), and the header's
+claim that Swift mirrors this wrapper is also false: `composeLiveRows` is defined at
+`Sources/Core/LiveSourceComposer.swift:77` and referenced only from `Tests/live-foundation/main.swift`, which the
+harness itself states at `:2234`. The header now names Dart as the real sibling, points at the composer honestly,
+and says plainly that there is no Swift sibling of the wrapper. Not one code line moved, and `A12` was read before
+the edit and stays green (`Tests/webos/language_ceiling.test.js` → `ℹ tests 6 | pass 6 | fail 0` LOCAL):
+`codeOnly()` strips block comments before the ceiling walk, and the refusal code is still read from the composer's
+constant rather than restated, so the ban `A12` enforces is untouched.
+
+**38.7 Item 6 - two documentary repairs.** (a) `flutter_app/test/live_channels_pane_test.dart:33-37` said the flag
+moves through "the same call the settings row's `onChanged` makes", which reads as if the row were exercised here.
+It is not: nothing in that file mounts `SettingsScreen`. The comment now says so, names `settings_screen.dart:240`
+as the wiring it merely shares, and points at `test/settings_screen_flag_test.dart` as the row's pin. Comment-only.
+(b) `docs/reports/OVERNIGHT_EXECUTION_STATE.md:78` counted the §37.10.2 repair as "five committed places" and "two
+comments". The true figures are **six sites** - `store.js:36-38`, `Tests/webos/live_multi_source.test.js:710`,
+`:721`, plan §37.2 item 2, plan §37.4's `M24` row, and `EXECUTION_LOG.md`'s task #66 entry - of which the
+production-file part is **one comment block of three lines**, not two. The committed entry was not edited; the
+correction is the dated addendum named in §38.9.
+
+**38.8 Falsifiability - ten mutations, all LOCAL probes, each reverted and re-run green.**
+Run scope for every webOS row: `node --test Tests/webos/`, baseline `ℹ tests 231 | ℹ pass 231 | ℹ fail 0`
+(explicitly labelled LOCAL mutation probes; the hosted round is the record). Revert proof is
+`git hash-object <path>` == `git rev-parse HEAD:<path>`, and each probe aborts unless the working copy equals HEAD
+before the mutation, so no uncommitted repair could be swept away. Predicted counts are what this round's design
+forecast before the probe; where the fresh run disagreed, the row says so.
+
+| id | named mutation | file:line | predicted reds | OBSERVED literal (LOCAL) | revert proof / re-run |
+| --- | --- | --- | --- | --- | --- |
+| N1 | the gate becomes a hard-coded on | `screens/live.js:97` | 2 (the two old presence tests) | `ℹ pass 228 / ℹ fail 3` - `live.js runs the wrapper in the success path…`, `the flag ships on…`, `one settings key is shared…`; `AssertionError [ERR_ASSERTION]: the flag is read at call time, by the very call that asks the wrapper to join` and `…the \`enabled\` argument is no longer a strict settings read of one key, so there is no key to compare: true` | mutated `4defcb4cd383cb9b79a8ab0d0ee29d8fd5b6f469` → restored `0182cdd6bb6c771b2f8b121db5a25f77393f6a98` == HEAD → EQUAL; re-run `231 / 231 / 0` |
+| N2 | decoy: the literal survives, hoisted out of the call | `screens/live.js:95-97` | ≥1, and the pre-W1 checks must be blind | same three reds (`ℹ fail 3`), while the old style of check answers `true`: `pre-W1 check 1 (bare indexOf in the success-path case): true`, `pre-W1 check 2 (regex over the whole file): true` | mutated `2020f46595697d6d83a797bdf39bc25ebf2b3f30` → restored `0182cdd6…` == HEAD → EQUAL |
+| N3 | the store's default key renamed alone | `store.js:39` | 2, **observed 3** | `ℹ fail 3` - `the flag ships on…` (`default on is a team leader decision of 2026-11-29 awaiting owner ratification, not an owner ruling`), `one settings key is shared…` (`the key the screen reads has exactly one declared default to fall back on`), `a stored multi-source off survives a relaunch…` | mutated `cbe27b5ee60e7e49e3067d0ca51312e783b9b82f` → restored `7e7785500ed4782f9afe00b31c27e9f4f7d1d586` == HEAD → EQUAL. The 2 was measured against one file only; the whole-directory run adds W3's fresh-boot half, which is a third witness, not a new kind of failure. |
+| N4 | the settings row's key renamed alone | `screens/settings.js:21` | 2 | `ℹ fail 2` - `the flag ships on…`, `one settings key is shared…` | mutated `f57f710428c577d62c8b8c9353203b51636def24` → restored `1c8d63d819922c82c849bd9f0514547b4f6f1ef8` == HEAD → EQUAL |
+| N5 | the screen's read key renamed alone | `screens/live.js:97` | 3 | `ℹ fail 3` - the same three cases, first message `the screen reads the key the toggle writes` | mutated `a1994d11ed82fe25fa6a6ec2c9c31a44e41d9f27` → restored `0182cdd6…` == HEAD → EQUAL |
+| N6 | `persist()` reports success it did not get | `store.js:20` | ≥1 (the byte check) | `ℹ pass 219 / ℹ fail 12` - W3 plus eleven standing write-guard cases, e.g. `a refused settings change reverts the value and notifies nobody`, `the favourite must survive a relaunch` | mutated `32cfdf7657d097885e8434051d9713b31a23e729` → restored `7e778550…` == HEAD → EQUAL |
+| N7 | `DEFAULTS` merged after the stored document | `store.js:41` | 1 | `ℹ fail 2` - `a refused reset keeps the settings the device holds`, and W3 with `a relaunch reads the stored off, so DEFAULTS did not shadow the viewer's choice` | mutated `da550b478747675061ac5f1325c67ce80c4eaa31` → restored `7e778550…` == HEAD → EQUAL |
+| N8 | the flag ships off | `store.js:39` | 1 | `ℹ fail 3` - `the flag ships on…`, `one settings key is shared…`, and W3's fresh-boot half (`with no stored document at all the flag reads on, which is a team leader decision…`) | mutated `1ceb8b39c144e9329cb25c549a7dd264a0cb71e1` → restored `7e778550…` == HEAD → EQUAL |
+| N9 | the row's `onChanged` is dropped | `flutter_app/lib/screens/settings_screen.dart:240` | 2 | `00:00 +0 -2: Some tests failed.` - both cases of `settings_screen_flag_test.dart` named in `Failing tests:` | mutated `7c2b63013212079c9966fab9d479c823340984f4` → restored `ed31c246bcb7efebdb9c3e759bdfff25b8faee51` == HEAD → EQUAL |
+| N10 | the row's `value` is hard-coded on | `settings_screen.dart:239` | 1, **observed 2** | `00:00 +0 -2: Some tests failed.`, with `Expected: false / Actual: <true> / the row renders the stored off rather than the §31 default` at `settings_screen_flag_test.dart:166`, and case 1 dying after the tap | mutated `5a126b46a07e367e2ac958891b38c0be09698e2e` → restored `ed31c246…` == HEAD → EQUAL |
+
+`N10`'s extra red and `N3`'s extra red are both "one lever, two witnesses", and both are recorded as observed rather
+than smoothed into the prediction. **No case in either new area is decoration:** W1's two edited sites are named by
+`N1`/`N2`/`N5`, W2 by `N2`-`N5`/`N8`, W3 by `N3`/`N6`/`N7`/`N8`, and each F1 case by `N9` and `N10` from opposite
+directions.
+
+**38.9 Local evidence, and the one method lesson this round cost.** LOCAL, session-authorized, and not the record:
+`node --test Tests/webos/live_multi_source.test.js` → `ℹ tests 25 | pass 25 | fail 0`;
+`node --test Tests/webos/store_writes.test.js` → `ℹ tests 22 | pass 22 | fail 0`;
+`node --test Tests/webos/language_ceiling.test.js` → `ℹ tests 6 | pass 6 | fail 0`;
+`node --test Tests/webos/` → `ℹ tests 231 | pass 231 | fail 0 | cancelled 0 | skipped 0`;
+`node --check` over the 26 `webos_app/app/js/**/*.js` files → silent, 0 failures;
+`flutter analyze` → `No issues found! (ran in 2.6s)`;
+`flutter test test/settings_screen_flag_test.dart` → `00:00 +2: All tests passed!`;
+`flutter test` → `00:06 +279: All tests passed!`. The lesson: a revert written as
+`git checkout -- "flutter_app/"` reverts the whole tree, not the mutated file - it swept §38.7(a)'s uncommitted
+comment edit away, and that edit had to be re-applied by hand. The probes were re-checked file by file afterwards
+(`git status --porcelain` lists exactly the five intended paths), and the script now names the single path. Nothing
+was packaged, signed, installed, rendered or opened on the owner's running app; no fixture, `.github/**`, `Legal/**`
+or version file moved; `flutter_app/assets/legal/` was never staged.
+
+**38.10 Dated corrections to §38.** Append-only: §38.1-§38.9 keep what was written before the push, and this
+subsection - empty at commit time - is where the hosted round's literals and any mismatch are recorded later.
+
+**38.11 Non-goals kept, and what is still NOT VERIFIED.** W4 (booting the screen under a bespoke DOM double) stays
+ruled out by §37.5, W5 (moving the settings read into `live_multi_source.js`) and W6 (renaming the webOS key to
+`ccloud.liveMultiSource`) were declined in the brief and are not implemented, the Swift `composeLiveRows` wiring is
+still absent from the shipping app, and the stale §37.6 citations in `live_source_composer.js` were left alone by
+instruction. Device behaviour on webOS and Android TV, the rendered note at 1280×720, real `localStorage` quota,
+the new Flutter screen's actual layout on a device, macOS signing and UI smoke, and every release gate remain
+**NOT VERIFIED**. The `798` assertion floor, the `512 KiB` catalog ceiling and the toggle's default are untouched by
+this section. Verdict unchanged: **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.** Two follow-ups this round
+discovered and did not fix, because they are production changes outside a test-only brief: the
+`SettingsScreen` ink-splash/`Material` ancestor defect `N9`-`N10` had to be filtered around (§38.5), and webOS
+still has no import/save UI, so W3 proves the persistence leg of a document nothing in the TV app can yet write.
+
