@@ -3780,3 +3780,192 @@ must be released only when nothing else is in flight for that branch - the leade
 live-wiring and the C-slice B4 name-fold, both explicitly out of scope here. Verdict unchanged:
 **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
 
+## 43. TASK #76 (2026-11-29): the Swift port gets the multi-source wrapper it lacked — pure, harness-provable, zero macOS behaviour change (A-slice phase 1)
+
+This section is written before the round's hosted evidence exists, so every number it forecasts is labelled as a
+prediction and §43.8 reserves the slot that replaces them with log readings. Nothing under a GitHub-only mandate can be
+called verified from this machine: no Swift compile, no test run, no app build, no UI render was executed locally, and
+"NOT VERIFIED locally" is the correct label for every runtime claim here.
+
+**43.1 The decision and the interface.** §42's round left task #74's finding standing: `Sources/Core/LiveSourceComposer.swift`
+had zero production call sites, so the whole Swift multi-source stack was dead code and the macOS port had no counterpart
+to `flutter_app/lib/core/live_multi_source.dart` or `webos_app/app/js/live_multi_source.js`. This slice adds that
+counterpart as `Sources/Core/LiveMultiSource.swift` (155 lines) with the narrowest interface that can be proven by the
+shared harness:
+
+```swift
+func readLiveMultiSource(countryCode: String, enabled: Bool, built: [LiveTVChannel],
+                         state: LiveCatalogState?) -> LiveMultiSourceView
+struct LiveMultiSourceView { let rows: [LiveTVChannel]; let stage: LiveMultiSourceStage; let credentialRefusals: Int }
+enum LiveMultiSourceStage: Equatable, Sendable { case off, joined, degraded }
+let liveMultiSourceCountryCode = "IR"
+```
+
+Three shape choices carry the brief's constraints and are worth stating as decisions rather than as incidental syntax:
+
+  * **The toggle arrives as a parameter.** Dart reads `ccloud.liveMultiSource` from `stores.dart`; Swift does not read a
+    settings store and `Sources/Core/Stores.swift` gained no key, because macOS persistence is owner-gated. `enabled` is
+    therefore the caller's input, which keeps this file free of I/O and makes it testable by a harness that has no
+    settings domain.
+  * **The document arrives already read**: `state: LiveCatalogState?` instead of Dart's `store` dependency. `nil` is the
+    single "the stored catalog could not take part" value, which is exactly what `LiveCatalogStoreOutcome.isUsable`
+    (`Sources/Core/LiveCatalogStore.swift:50`) already collapses `absent`/`corrupt`/`refused` into. The consequence —
+    stated plainly because it is a real parity difference — is that this port does **not** pass the seam's five-word
+    `status` verdict through, so a future store-backed call site must add that field rather than assume it exists.
+  * **No user-visible string exists.** `credentialRefusals` is an `Int`; there is no note, no getter, no announcement, no
+    Persian copy. Whether the macOS pane renders the F-b line at all is an open owner decision, so a slice that promises
+    zero user-visible change cannot ship a sentence. The count is the whole disclosure surface, and the caller that later
+    decides to disclose writes the sentence in the slice that decides it.
+
+**43.2 What is mirrored from Dart, line by line.** The header comment of the new file lists the anchors, each verified by
+reading `flutter_app/lib/core/live_multi_source.dart` at this head rather than from memory: the gate constant `:33` and
+its application at `:168-170`; the stage vocabulary `:100-115`, including `:104-111`'s rule that a document with nothing
+to add is `joined` and not a warning; the read-through `:162-242` split into `:192-202` (unusable document → degraded),
+`:227-234` (empty result over a non-empty list → degraded) and `:236-241` (joined carrying the count); the refusal filter
+`:249-251` with the rule at `:141-145`; the G7 non-mutation statement at `:159-161`. Not mirrored, with the reason in the
+same comment: `:39-40`, `:59-60`, `:88-91`, `:151-152` (Persian copy), `:120-122`/`:198-200` (seam status and the
+oversized-reason split), `:174-183`/`:205-214` (the two `try`/`catch` fallbacks, which need a store to throw), and the
+empty-result guard, which stays *analysed, not tested* on this port exactly as Dart labels its own half at `:219-226`.
+
+**43.3 The harness section and what each check costs to break.** `Tests/live-foundation/main.swift` gained 154 lines and
+zero deletions: a `// MARK: A-slice phase 1: the Swift wrapper is a view builder, not a second composer` section plus one
+`wrapperCase(_:)` helper that reads a shared fixture case the way the existing sweep at `:2360-2509` reads it (re-serialise
+`document`, decode through `LiveCatalogStateCodec.decode`, build rows from the named row groups). Inputs are fixture cases
+only — no hand-built row list — because a wrapper's whole claim is that it adds no rule of its own, and an invented input
+could satisfy the wrapper while disagreeing with the composer it delegates to. `expect.neutral` is deliberately not
+consulted: these checks pin stage and count, which is the half the fixture cannot express.
+
+Twenty-five `check(` sites, at lines 2748, 2750, 2752, 2761, 2763, 2768, 2770, 2773, 2784, 2786, 2788, 2810, 2813, 2818,
+2820, 2822, 2829, 2831, 2836, 2838, 2843, 2845, 2856, 2858, 2864. The brief's five falsifiability items map onto them
+like this, each naming the line of `Sources/Core/LiveMultiSource.swift` that goes red if the behaviour were removed:
+
+  * **3(a) — off when disabled** (3 sites, `user-only-row` with `enabled: false`). Delete the `!enabled` clause at
+    `:124` and the same fixture case composes, so stage becomes `.joined` (`:125` unreached), the row count grows by one,
+    and all three go red together — the first on the stage, the second because the caller's list is no longer returned
+    element for element, the third because a composer that ran can report a refusal.
+  * **3(b) — off when the country gate fails** (5 sites). Drop the comparison at `:124` and the `DE` case joins: sites
+    2761 and 2763 go red. Drop `uppercased()` and the `"ir"` case falls to `.off`: sites 2768 and 2770 go red. Site 2773
+    pins the constant's spelling against Dart's `'IR'` (`:33`), and site 2770's second clause — the joined rows must
+    contain `BBC Persian` — is what proves the gate opened a real join rather than a rename.
+  * **3(c) — `builtinFoldGap` never reaches the count** (sites 2810-2822). 2810 first pins that the `fold-gap-diagnostic`
+    rows over an empty-but-usable state really do emit exactly one gap issue (fixture `:805`), so 2822's `0` is a filter
+    result and not an empty issue list; a wrapper that counted `issues.count` would answer 1 there. 2813 pins that the
+    empty state is the fixture's own `empty-document` document rather than a stand-in, which is what makes the input
+    claim in 2810 mean something.
+  * **3(d) — the count is unaffected by `credentialSourceExcluded`** (sites 2836-2846). `sole-secret-ref-source` is read
+    twice: 2836 and 2838 establish that the input carries exactly one exclusion and no refusal, and 2845 then requires
+    `credentialRefusals == 0`. Widen the filter at `:153` to include the exclusion code and 2845 goes red — that is the
+    exact drift that would make a future Persian sentence claim a concealment the document never contained. Site 2843
+    keeps the stage honest: an excluded source still composes over a usable document.
+  * **3(e) — the joined/degraded threshold matches the Dart rule** (degraded half: sites 2784-2788 over `absent-document`
+    with `state: nil`; joined half: sites 2818 and 2829). `:128`'s `guard` is the degraded branch, and the honest label is
+    that only 2784 distinguishes it: with the branch deleted, the composer's own nil path returns the caller's list and the
+    other two checks still pass, so the stage *is* the whole claim there. 2818 is the other direction — an empty document
+    that adds nothing must stay `.joined`, because reporting it as degraded would warn a user whose setup is fine — and
+    2829 covers a document that composed after withholding one address.
+  * **Beyond the brief — the G7 mirror and the observation guard** (sites 2856-2864). 2856 pins that the caller's list is
+    unchanged after the read; 2858 pins that a real join is observable in the rows, which is what stops 2864 from
+    comparing a list with itself; 2864 pins that the caller's rows keep their *relative order* inside the joined list. The
+    order check compares names, not rows, deliberately: a merged built row is the composer's `union`, so full-row equality
+    there would test merge semantics rather than the ordering property this claim is about.
+
+Site 2831 is the load-bearing one of the count blocks: `sensitive-merged-url` must read as exactly `1`. A filter written
+to always return zero passes every other site in the section and fails that one, so the positive control is what keeps
+3(c) and 3(d) from being vacuous.
+
+**43.4 The floor, and where it moved on disk.** `MIN_ASSERTIONS` is now `833`, and the provenance comment above it records
+the run that printed it: `==> live foundation assertions: 833 (floor 798)` from CI run `46267543886`, macOS arm64 typecheck
+job `141360815001`, head `5573ec41ef7fdedfe83a8cd6a452bec39f9bb9e1`, read from the API after all three workflows at that head
+went terminal. The number is copied from that log line, not computed from this diff; §42.6's rule still governs. Two
+line-number consequences of the added provenance paragraph, recorded here rather than back-edited into older prose:
+`MIN_ASSERTIONS` moved from `run.sh:78` to **`run.sh:85`**, and the explicit compile list now occupies **`run.sh:100-113`**
+(13 production files plus `main.swift`, with `LiveMultiSource.swift` inserted after `LiveSourceComposer.swift`). Older
+ledger prose citing `run.sh:78`, `:66`, `:59`, `:52` or `run.sh:49-59` describes the state of the file at the head it was
+written for and stays as written. `run.sh:73`'s `main.swift:1833` citation is unaffected: the paragraph was added below it.
+The harness section was inserted immediately before `// MARK: - Result`, so no citation pointing at an earlier line of
+`main.swift` moved — re-checked repo-wide, the only live citations of that file are `:913`, `:1074-1079`, `:1541`, `:1833`,
+`:2027`, `:2234`, `:2331`, `:2360-2509` — a range that also contains the `:2451` composer-message citation — `:2511-2540`,
+`:2548-2671`, all earlier than 2714.
+
+**43.5 Does the new file reach the app target?** Yes, and from the project definition rather than assumption: this repository
+has no `.xcodeproj`, no `.xcworkspace` and no `Package.swift` (`ls` at this head finds none), and the macOS app is compiled by
+`build.sh:25`, which collects sources with `find "$ROOT/Sources" -name '*.swift' -print0 | sort -z`. `scripts/typecheck.sh:9`
+uses the identical glob. A file placed in `Sources/Core/` therefore joins both the app binary and the typecheck census with no
+list to update — which is precisely why the *harness* list is explicit (`run.sh:100-113`) and had to be edited by hand. Two
+follow-on facts, both measured rather than inferred from habit: `grep` for `warnings-as-errors` and `TREAT_WARNINGS` across
+`.github/workflows/`, `build.sh`, `scripts/` and every `Tests/*/run.sh` returns nothing, so the new file cannot turn a warning
+red; and `find Sources -name '*.swift' | wc -l` reads **54** at this head against the `typecheck OK (53 files)` that job
+`141360815001` printed at `5573ec4`, so the census is expected to grow by exactly one and the hosted line is the proof.
+The file is compiled but not called: no `Sources/UI/**` symbol references `readLiveMultiSource`, and an unreferenced
+`internal` global in a `swiftc`-built binary is not a warning condition here.
+
+**43.6 What this slice does not close.** Task #74's parity gap is **narrowed, not closed**, and the three reasons are all
+owner decisions rather than engineering leftovers: **(i)** the macOS pane still does not consume the wrapper —
+`Sources/UI/Live/LiveTVView.swift:85` is unchanged and still fills `channels` from
+`LiveTVCatalog.shared.channels(for: country)`, so no composed row can reach a screen at this head; **(ii)** no macOS
+persisted key exists, because `Sources/Core/Stores.swift` was deliberately untouched and the store read is the one part of
+Dart's wrapper this port cannot express without persistence the owner has not authorized; **(iii)** the disclosure sentence
+and the settings toggle row remain open — this port exposes a count and a stage, and the earlier question of whether a
+macOS user should ever see a credential-refusal line is unanswered on purpose. The consequence for a reader of the parity
+matrix: at this head all three ports have a wrapper file, and only two of them have a wrapper with a caller.
+
+**43.7 Where the brief and the tree disagreed, stated instead of quietly reconciled.** Four points, none of them about
+behaviour. **(1)** The brief places `composeLiveRows` at `Sources/Core/LiveSourceComposer.swift:77-79`; the function's
+signature is at **`:80`** (`:77-79` is the doc comment's last two lines plus `:79`'s tail). The cited lines were used as the
+target of the mirror, so nothing else shifted. **(2)** The brief says the wrapper should "consume only existing Swift types",
+and one of them — `composeLiveRows`'s second parameter — is already `LiveCatalogState?`; passing the option straight through
+was therefore free, and the `guard let` at `:128` exists to distinguish *degraded* from *joined with nothing to add*, which
+the composer itself does not report. **(3)** The analyze duration is recorded as informational only: the leader read
+`ran in 10.8s` and `ran in 16.5s` at `5573ec4` while §42.10 recorded `13.6s` for the same head, so the figure is per-job and
+is never a pin — this section predicts `No issues found!` and nothing after the exclamation mark. **(4)** The brief's scope
+list did not include `Sources/Core/LiveSourceComposer.swift`, but that file carried two comments whose claims this very
+slice makes false: `:341` ("this port has no such count to inflate") and `:363-364` ("This port has no production call site
+for the composer yet"). Both were corrected in place, nine comment lines replaced by nine comment lines across `:341` and
+`:360-368`, file length unchanged at 415 lines, so every citation of
+`:104`, `:135-142`, `:150`, `:342-349`, `:345`, `:357` still resolves — verified by re-reading those lines after the edit.
+Two more corrections are self-inflicted and pre-commit rather than historical: the new file's header first cited
+`LiveSourceComposer.swift:134-141` for the rows-seeding loop (measured: `:135-142`) and quoted a harness label that does not
+exist; both were fixed before staging, so no committed text carries them.
+
+**43.8 Labelled predictions for this push — to be replaced by log readings in the settle slot.** One fast-forward push
+`5573ec41..<this head>` carrying `24c2022`, `cbd4ac6`, the A-slice commit and this §43 commit. Predictions, each with its
+basis, so a mismatch is diagnosable rather than merely surprising:
+
+| Surface | Predicted line | Basis | Hosted-verified? |
+| --- | --- | --- | --- |
+| Swift harness | `==> live foundation assertions: 858 (floor 833)` | 833 (last hosted figure) + the 25 fixed `check(` sites added this round, none inside a loop | no — prediction |
+| Typecheck census | `typecheck OK (54 files)` | tree glob count at this head is 54; §43.5 | no — prediction |
+| Flutter analyze | `No issues found!` | no `flutter_app/**` file touched this round; duration deliberately unpinned | no — prediction |
+| Flutter tests | `🎉 284 tests passed, 1 skipped.` | no Dart file or Dart test touched | no — prediction |
+| webOS TAP | `# tests 233 / # suites 0 / # pass 233 / # fail 0 / # cancelled 0 / # skipped 0` | no `webos_app/**` or `Tests/webos/**` file touched | no — prediction |
+
+If the harness count comes back other than 858, one of two things is true and the log distinguishes them: the section did
+not compile, in which case the job fails before any count prints; or a `check(` site fired a different number of times than
+its source geometry claims, which would mean an assumption in §43.3 about the fixture inputs is wrong rather than the floor.
+Either way the floor stays at 833 until a *hosted* count at a completed head moves it — the §25 rule. Any workflow that is
+not `success` gets its first failing log line reported, and no corrective is pushed in the same round.
+
+**43.9 Edit inventory for this slice.** Four files: `Sources/Core/LiveMultiSource.swift` new (155 lines),
+`Tests/live-foundation/main.swift` `154/0`, `Tests/live-foundation/run.sh` `11/3` (compile list + floor + provenance
+paragraph; the three deletions are two re-wrapped header lines and the old `MIN_ASSERTIONS=798` literal), and
+`Sources/Core/LiveSourceComposer.swift` `9/9` comment-only. Nothing under `Sources/UI/**`, `Sources/Core/Stores.swift`,
+`flutter_app/**`, `webos_app/**`, `Tests/fixtures/**` or `Tests/webos/**` changed; no fixture byte moved, so all three ports'
+`issueCounts`/`issueMessages`/`issueLines` pins stay exactly as §42 left them. No pin was weakened, no skip added, no
+assertion deleted. **Citation repairs forced by a line shift inside the files edited this round: zero** — every pre-existing
+`path:line` citation in them resolves at the same line before and after, re-measured in §43.4 and §43.7. **Claim corrections
+made before staging: four** — two inside this slice's own new file (the rows-seeding range `:134-141` → `:135-142`, and a
+quoted harness label that did not exist → the section's real `// MARK:` name), plus the two composer comments at
+`:341` and `:360-368` that asserted this port had neither a refusal count nor a production call site for the composer. **Ledger line
+references this slice made stale, recorded rather than rewritten: two** — `run.sh:78` is now `:85`, and the compile-list
+range older prose gives as `run.sh:49-59` is now `:100-113`. The `run.sh:66`, `:59` and `:52` references were already
+pointing at earlier states of that file when they were written and are dated evidence, not drafts to keep current.
+
+**43.10 What is still owed after this round.** The settle slot above. Then, in order of independence: the macOS call site
+that would actually consume the wrapper, which needs the owner's persistence ruling and a `LiveCatalogStore` read
+(`Sources/Core/LiveCatalogStore.swift` already exists for it, unused by this slice); the disclosure-sentence decision and the
+toggle row, both owner decisions (§43.6); the C-slice B4 name-fold gap, including the built-in-rows-bypass-the-parser hole
+that `fold-gap-diagnostic` measures; `webos_app`'s stale `Tests/live-foundation/main.swift:2234` citation if that block moves
+again; and every release gate — signing, notarization, the hosted UI smoke steps that §42.10 lists as `skipped` on the macOS
+build job, distribution. None of those is closed by this section. Verdict unchanged and deliberately not extended:
+**DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
+

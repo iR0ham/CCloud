@@ -1617,3 +1617,44 @@ Plan §40 carries the argument; this is the checkpoint. Head at assignment `5ff6
   install or launch was run; no device, emulator, screenshot or the owner's installed app was touched; no credential, host or
   source address is disclosed by this slice's code, tests or ledger.
   Verdict unchanged: **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
+
+## 2026-11-29 (full-stack engineer, task #76) - A-slice phase 1 lands on the Swift port: the wrapper exists, is compiled, and is proven by the shared harness - and nothing on the macOS screen changes
+
+- **The owed item this closes, and the half it does not.** The bullet above lists "A-slice Swift live-wiring" as open work. It is
+  now split rather than closed: the *wrapper* half landed as `Sources/Core/LiveMultiSource.swift` (155 lines) -
+  `readLiveMultiSource(countryCode:enabled:built:state:)` → `{ rows, stage, credentialRefusals }`, mirroring the Dart gate
+  (`:33`/`:168-170`), stage vocabulary (`:100-115`), read-through thresholds (`:192-202`, `:227-234`, `:236-241`) and refusal
+  filter (`:249-251`) - while the *wiring* half stays owner-gated: the toggle arrives as a parameter instead of a `stores.dart`
+  read, no key was added to `Sources/Core/Stores.swift`, and `Sources/UI/Live/LiveTVView.swift:85` is untouched, so no composed
+  row can reach a screen at this head. Task #74's "the whole Swift multi-source stack is dead code" is narrowed to "the wrapper
+  has no caller": three ports now have a wrapper file, two have one with a caller. §43.1, §43.2, §43.6.
+- **Zero user-visible copy by design.** The view exposes an `Int` and a stage, not a sentence; Dart's four Persian strings
+  (`:39-40`, `:59-60`, `:88-91`, `:151-152`) have no Swift counterpart because whether the macOS pane discloses withheld
+  addresses at all is an unanswered owner question, and a slice promising no behaviour change cannot answer it.
+- **Evidence the change is real without a runtime: 25 harness checks.** `Tests/live-foundation/main.swift` `154/0` adds the
+  `A-slice phase 1` section plus a `wrapperCase(_:)` helper that reads shared fixture cases the way the existing sweep at
+  `:2360-2509` does - no hand-built inputs, no fixture byte moved. Coverage maps to the brief's five falsifiability items, with
+  each mapping naming the wrapper line that would go red if the behaviour were deleted, and with one positive control
+  (`sensitive-merged-url` must count exactly `1`) so a filter that always returned zero cannot pass: §43.3.
+- **Floor and compile list.** `Tests/live-foundation/run.sh` `11/3`: `LiveMultiSource.swift` added to the explicit file list
+  (now `:100-113`) and `MIN_ASSERTIONS` raised `798` → `833` (now at `:85`) from the hosted line
+  `==> live foundation assertions: 833 (floor 798)` - CI run `46267543886`, job `141360815001`, head `5573ec4` - quoted in the
+  comment rather than computed from the diff. Older prose that cites `run.sh:78` or `run.sh:49-59` is dated evidence and stays as
+  written; the shift is recorded in §43.4 instead.
+- **App-target reach, read from the project definition.** No `.xcodeproj`, `.xcworkspace`, `Package.swift` or `.pbxproj` exists
+  in this repository, `build.sh:25` and `scripts/typecheck.sh:9` enumerate sources with a `find` glob over `Sources/`, and no
+  `warnings-as-errors` flag appears in any workflow or script - so the file is compiled into the app, and the tree's Swift count
+  of **54** is what `typecheck OK (54 files)` must confirm at the new head (§43.5).
+- **Round shape:** exactly one fast-forward push carrying `24c2022`, `cbd4ac6`, the A-slice commit and the §43 commit, then the
+  terminal state read from the API at the new head - never from a notification, never while a run is `in_progress`.
+  Labelled predictions for that read: `==> live foundation assertions: 858 (floor 833)`, `typecheck OK (54 files)`,
+  `No issues found!` (analyze duration informational only - the same head yielded 10.8s, 13.6s and 16.5s across jobs, so it is
+  never a pin), `🎉 284 tests passed, 1 skipped.`, node `# tests 233 / # suites 0 / # pass 233 / # fail 0 / # cancelled 0 /
+  # skipped 0`. A failing workflow is reported by its first failing log line, with no corrective pushed in the same round.
+- **NOT VERIFIED, unchanged:** no local `swiftc`, `swift build`, `xcodebuild`, `flutter test`, `flutter analyze`, `dart analyze`
+  or `node --test` was run; nothing was built, packaged, signed, notarized, installed or launched; no device, emulator, screenshot
+  or the owner's installed app was touched; `main` was not checked out or pushed. Still owed, unchanged from the list above except
+  for the wrapper half now delivered: macOS live-wiring plus its persistence and disclosure rulings, C-slice B4 name-fold, the
+  `AppPalette` three-way (§40.4), ring-vs-fill (§40.3), the Slice 2 contrast guard, D3, and every release gate.
+  Verdict unchanged: **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
+

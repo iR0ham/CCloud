@@ -3381,3 +3381,60 @@ behavior, sentence, digit or setting changed - observability only, and the recor
   was run; no device, emulator, screenshot or the owner's app was touched; webOS on real TV hardware and Android TV on a box
   stay unproven; the composer path is proven only by the hosted run. Verdict unchanged:
   **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
+
+## 2026-11-29 (full-stack engineer, task #76) - the Swift port grows the wrapper task #74 found missing, with zero macOS behaviour change, one push, and one hosted round to settle it
+
+- **What shipped.** `Sources/Core/LiveMultiSource.swift`, 155 new lines: `readLiveMultiSource(countryCode:enabled:built:state:)`
+  returning `LiveMultiSourceView { rows, stage, credentialRefusals }`, with `enum LiveMultiSourceStage: Equatable, Sendable
+  { off, joined, degraded }` and `let liveMultiSourceCountryCode = "IR"`. It mirrors
+  `flutter_app/lib/core/live_multi_source.dart` where mirroring is provable — the gate at Dart `:33` applied at `:168-170`,
+  the stage vocabulary at `:100-115`, the read-through thresholds at `:192-202`/`:227-234`/`:236-241`, the refusal filter at
+  `:249-251`, the G7 non-mutation rule at `:159-161` — and stops where the Swift port has no evidence to stand on: the toggle
+  arrives as a parameter instead of a `stores.dart` read, the document arrives already read as `LiveCatalogState?` instead of
+  a `LiveCatalogStore`, and there is **no user-visible string of any kind** (Dart's `:39-40`, `:59-60`, `:88-91`, `:151-152`
+  are Persian UI copy whose macOS counterpart is an open owner decision). Section: §43.1, §43.2.
+- **Harness evidence, additive only.** `Tests/live-foundation/main.swift` gained `154/0`: a
+  `// MARK: A-slice phase 1: the Swift wrapper is a view builder, not a second composer` section, one `wrapperCase(_:)` helper
+  that reads a shared fixture case exactly the way the existing sweep at `:2360-2509` reads one, and **25 fixed `check(` sites**
+  over `user-only-row`, `absent-document`, `empty-document`, `fold-gap-diagnostic`, `sensitive-merged-url` and
+  `sole-secret-ref-source`. No fixture byte moved, so the tri-port `issueCounts`/`issueMessages`/`issueLines` pins are
+  untouched. Every input comes from the fixture rather than a hand-built list, and the section carries a positive control
+  (`sensitive-merged-url` must count exactly 1) so a filter that always returned zero could not pass: the per-site "which line
+  goes red" mapping for the brief's items 3(a)-3(e) is in §43.3.
+- **The floor moved on hosted evidence, not diff arithmetic.** `Tests/live-foundation/run.sh` is `11/3`: the explicit compile
+  list gained `"$ROOT/Sources/Core/LiveMultiSource.swift"` (now `:100-113`) and `MIN_ASSERTIONS` rose `798` → `833` (now at
+  `:85`) with the run that printed it quoted in the comment above it — `==> live foundation assertions: 833 (floor 798)`, CI
+  run `46267543886`, macOS arm64 typecheck job `141360815001`, head `5573ec41ef7fdedfe83a8cd6a452bec39f9bb9e1`. The next bump
+  is whatever the runner prints at this slice's head; the pushed count is never predicted into the floor.
+- **Fourth edited file, comment-only, and why it was in scope at all.** `Sources/Core/LiveSourceComposer.swift` carried two
+  claims this slice falsifies: `:341` "this port has no such count to inflate" and `:363-364` "This port has no production
+  call site for the composer yet". Both were corrected in place at `:341` and `:360-368` - nine comment lines became nine
+  comment lines, the file is still 415 lines, and `:104`, `:135-142`, `:150`, `:342-349`, `:345`, `:357` were re-read after
+  the edit to confirm every citation still resolves. Left unedited they would have been false statements committed on the
+  same day they became false.
+- **App-target enumeration, read from the project definition rather than assumed.** There is no `.xcodeproj`, `.xcworkspace`,
+  `Package.swift` or `.pbxproj` in this repository (verified by `find`, depth 3), `build.sh:25` and `scripts/typecheck.sh:9`
+  both collect sources with `find "$ROOT/Sources" -name '*.swift'`, and no `warnings-as-errors`/`TREAT_WARNINGS` flag exists in
+  any workflow or script. So the new file does join the app binary automatically, the tree's Swift count reads **54** against
+  the hosted `typecheck OK (53 files)` at the previous head, and the census line is the proof to read back.
+- **What this does NOT close, stated because "parity" is easy to overclaim.** The macOS pane still does not consume the wrapper
+  (`Sources/UI/Live/LiveTVView.swift:85` unchanged), no macOS persisted key exists, and the disclosure sentence plus the toggle
+  row are owner decisions. Task #74's gap is narrowed, not closed: three ports now have a wrapper file, two have a wrapper with a
+  caller. §43.6.
+- **Predictions for the one authorized push `5573ec41..<new head>`, labelled as predictions:** `==> live foundation assertions:
+  858 (floor 833)` (833 + 25 non-loop sites), `typecheck OK (54 files)`, `No issues found!` (duration informational only — the
+  leader's two reads for one head, 10.8s and 16.5s, against §42.10's 13.6s, prove the figure is per-job),
+  `🎉 284 tests passed, 1 skipped.`, and node `# tests 233 / # suites 0 / # pass 233 / # fail 0 / # cancelled 0 / # skipped 0`.
+  The settle slot is filled from `gh api "repos/iR0ham/CCloud/actions/runs?head_sha=<new head>"` after all three workflows go
+  terminal; nothing is declared complete while any run is `in_progress`, and a red workflow is reported by its first failing log
+  line rather than answered with a second push.
+- **Ledger integrity:** this entry and §43 are appends, not edits - `git diff --numstat` against `cbd4ac6` reports
+  **0 deletions** in both `EXECUTION_LOG.md` and `docs/reports/PENDING_WORK_COMPLETION_PLAN.md`. The only deletions anywhere in
+  the round are three `run.sh` lines (two re-wrapped header lines and the old `MIN_ASSERTIONS=798` literal) and nine comment
+  lines in the composer, each replaced line-for-line.
+- **NOT VERIFIED, unchanged and not narrowed:** no local `swiftc`, `swift build`, `xcodebuild`, `flutter test`, `flutter analyze`,
+  `dart analyze` or `node --test` was run; no app was built, packaged, signed, notarized, installed or launched; no device,
+  emulator, screenshot or the owner's installed Mac app was touched. Every runtime claim in this entry is either a source reading
+  or a prediction awaiting the hosted job. Verdict unchanged:
+  **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
+
