@@ -343,6 +343,64 @@ void main() {
           reason: 'a join that worked is not a degradation, even when it withheld a channel');
       expect(find.byType(ErrorView), findsNothing);
     });
+
+    testWidgets(
+        'F-a gate for the count: a failing reload may not leave the withheld-address line above an error view',
+        (WidgetTester tester) async {
+      final _PaneLoader loader = _PaneLoader(_builtRows());
+      await mount(tester, loader);
+      expect(find.byType(ErrorView), findsNothing);
+
+      // The trigger order is copied from the F-a case above rather than reinvented, because a case that
+      // reaches the guard by a route the screen never takes would prove nothing: a good load fills `_built`,
+      // a forced reload then fails so the pane is rendering `ErrorView`, and only after that does the flag
+      // move. One deviation is deliberate — the F-a case plants corrupt bytes here, and this case plants a
+      // document that *decodes*, because the thing under test is the count line, not the degradation line.
+      loader.failure = StateError('the stream ended mid-load');
+      await tester.tap(find.byTooltip('دریافت دوبارهٔ فهرست شبکه‌ها'));
+      await tester.pump();
+      await tester.pump();
+      expect(find.byType(ErrorView), findsOneWidget,
+          reason: 'the pane is showing an error, not a list');
+
+      final LiveCatalogStoreOutcome seeded = await LiveCatalogStore(prefs).save(
+        LiveCatalogMigration.migrate(
+          jsonEncode(_case('sole-credential-url')['document']),
+        ),
+      );
+      expect(seeded.status, LiveCatalogStoreStatus.saved,
+          reason:
+              'setup: the document has to decode, or there is no count for the guard to withhold and the case is vacuous');
+
+      // The premise, taken at the model layer so the screen assertion below cannot be vacuous: in this exact
+      // state (`built` from the last good load, one credential-only address stored, flag on) the view really
+      // does produce a count line. If this ever answers null, the assertion after it is decoration and this
+      // case has to be rewritten rather than left green.
+      final LiveMultiSourceView view = readLiveMultiSource(
+        countryCode: _iran.code,
+        enabled: true,
+        built: loader.rows,
+        store: LiveCatalogStore(prefs),
+      );
+      expect(view.credentialNote, isNotNull,
+          reason: 'premise: the count line exists here, so only the `_error` gate can keep it off the pane');
+      expect(view.message, isNull,
+          reason: 'premise: the join worked, so the degradation line is not what this case is about');
+
+      await AppServices.instance.settings.setLiveMultiSource(true);
+      await tester.pump();
+
+      expect(find.text(liveMultiSourceCredentialNote(1)), findsNothing,
+          reason:
+              'the withheld-address sentence names a list the user is not being shown, so it stays off screen while '
+              '_error is set; dropping the `_error == null` guard on `_credentialNote` in `_applyMultiSource` reddens '
+              'exactly this line (task #64 falsification, plan §36)');
+      expect(find.text(liveMultiSourceUnavailableMessage), findsNothing,
+          reason: 'and the degradation line stays off too: an error view is not a fallback list, so the pane claims neither');
+      expect(find.byType(ErrorView), findsOneWidget,
+          reason: 'the guard suppresses a sentence, it does not re-render or reload anything');
+      expect(loader.calls, 2, reason: 'toggling the flag costs no extra load');
+    });
   });
 
   // Kept last on purpose (along with the group after it): `SharedPreferences.setMockInitialValues` swaps the mock

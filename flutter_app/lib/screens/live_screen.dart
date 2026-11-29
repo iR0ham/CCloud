@@ -276,12 +276,12 @@ class _ChannelsPaneState extends State<_ChannelsPane> {
   /// for the sentence to describe.
   String? _liveSourceNote;
 
-  /// The F-b line: how many stored channels were withheld because their only address
-  /// carries a credential marker. Built by the view ([liveMultiSourceCredentialNote] via
-  /// `LiveMultiSourceView.credentialNote`), so this field holds a ready sentence with a
-  /// count and nothing else — the pane never sees an address to leak. The same `_error`
-  /// rule as `_liveSourceNote` applies: «به این فهرست اضافه نشد» would be untrue above an
-  /// error view, because no list is on screen for a channel to have been left out of.
+  /// The F-b line: how many stored addresses were withheld because each one carries a credential
+  /// marker and its channel has no clean alternative. The unit is the address, not the channel, and
+  /// the count is built by the view ([liveMultiSourceCredentialNote] via `LiveMultiSourceView`'s
+  /// `credentialNote`), so this field holds a sentence with a number in it and nothing else — the
+  /// pane never sees an address to leak. `_liveSourceNote`'s `_error` rule applies here too: the
+  /// sentence describes the list on screen, and above an error view there is none (plan §36).
   String? _credentialNote;
 
   @override
@@ -367,9 +367,9 @@ class _ChannelsPaneState extends State<_ChannelsPane> {
       // is what the next successful retry renders; only the sentence is withheld. This is the whole
       // fix: no re-render path and no data path changes.
       _liveSourceNote = _error == null ? view.message : null;
-      // F-b gets the same rule for the same reason: the count line says a channel was *not added
-      // to this list*, which is untrue when no list is rendered. The count itself is produced by
-      // the view; this site only decides whether the pane may say it.
+      // F-b gets the same rule for the same reason: the count line says stored addresses were withheld
+      // from the list the user is being shown, which is untrue when no list is rendered. The view
+      // produces the count; this site only decides whether the pane may say it out loud (plan §36).
       _credentialNote = _error == null ? view.credentialNote : null;
       _loading = false;
     });

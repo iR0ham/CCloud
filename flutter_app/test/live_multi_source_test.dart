@@ -691,6 +691,23 @@ void main() {
           reason: 'setup: no channel disappeared, so the visible list is the length it always was');
       expect(_sameRows(view.rows, built), isTrue,
           reason: 'and it is the same list row for row, not a shorter one that happens to match in length');
+      // Task #64: the row the withheld address was meant for, named from the document rather than hardcoded.
+      // `_sameRows` above already proves the whole list survived, so this says *which* channel survived and with
+      // what, and the load count is the only line here that separates a real merge from a no-op join — a refused
+      // address leaves `rows` equal to `built` either way, which is the weak half the §35 acceptance named.
+      final String mergedName = _object(
+        _list(_object(_case('sensitive-merged-url')['document'])['members']).firstWhere(
+          (Object? value) => _object(value)['playlistId'] == 'builtin:live',
+        ),
+      )['displayName']! as String;
+      expect(
+        view.rows.firstWhere((LiveTvChannel row) => row.name == mergedName).streams,
+        built.firstWhere((LiveTvChannel row) => row.name == mergedName).streams,
+        reason: '"$mergedName" kept its clean built-in address, so the credential-bearing one was dropped from a '
+            'row the composer actually composed',
+      );
+      expect(store.loads, greaterThan(0),
+          reason: 'the read-through opened the stored document, without which the case cannot tell a merge from a no-op');
       expect(view.credentialRefusals, 1,
           reason: 'yet one address was withheld, and that is what the line must count');
       expect(view.credentialNote, isNotNull,
