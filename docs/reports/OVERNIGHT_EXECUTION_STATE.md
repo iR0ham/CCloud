@@ -1583,3 +1583,12 @@ Plan §40 carries the argument; this is the checkpoint. Head at assignment `5ff6
   observed into the next dated addendum. Independent unblocked work still available without an owner answer: B1-S/B1-J, the B2
   parser-and-registry line, and the A-slice Swift live-wiring or C-slice B4 name-fold that this brief explicitly excluded.
   Verdict unchanged: **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
+
+- **Post-push note for the same round (task #75, appended).** `5573ec41ef7fdedfe83a8cd6a452bec39f9bb9e1` is the pushed head for
+  this slice - one fast-forward push, gated on `a3d5af3` being fully terminal first
+  (`46261043056` Build all platforms, `46261042565` Quality, `46261042533` CI). Two things are now owed by whoever writes the
+  next dated section, and neither is lost: (1) the hosted literals for `a3d5af3` (the §41.10 reservation) and for `5573ec4`
+  itself, both read from the API at each `head_sha` once every workflow is terminal, never from a notification; and (2) one
+  local, unpushed commit holding the last citation repair - `flutter_app/test/live_multi_source_test.dart:622`, `_rowFor`
+  `357-359` → `359-361` - because a second push would cancel the in-flight round. §42.12 carries the corrected line ranges of
+  every new site and that hold. Nothing in this paragraph is a runtime result.

@@ -3330,4 +3330,12 @@ behavior, sentence, digit or setting changed - observability only, and the recor
   `a3d5af3` and the new head's settle both still need writing; `OVERNIGHT_EXECUTION_STATE.md:1545` labels that next section
   `(§42)`, which now collides with this executable section, and because the ledger is append-only neither committed line was
   edited to fix the reference - the leader assigns the next free numbers.
+- **Post-push correction, held locally and NOT pushed.** The final measurement pass found one citation line the insertions had
+  missed - `flutter_app/test/live_multi_source_test.dart:622` still named `_rowFor:357-359`, and the Dart block is now
+  `:359-361` - together with the exact ranges of every new site, restated in §42.12. Pushing a second commit now would trip
+  `cancel-in-progress: true` and destroy the in-flight round whose literals §42.10 is waiting on, so the fix is committed
+  locally and waits for the settle push. It is a comment line, no test reads citations (searched for a citation-truth guard,
+  found none), so the pushed head cannot go red over it. Push record for the round itself: the gate was read first and
+  `a3d5af3` was already terminal (`46261043056`/`46261042565`/`46261042533`, all completed/success), then exactly one
+  fast-forward push `a3d5af3..5573ec4` with the ref inline from `$(git rev-parse HEAD)`, and `git ls-remote` after it agrees.
   Verdict unchanged: **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**

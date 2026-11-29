@@ -619,7 +619,7 @@ void main() {
     // liveMultiSourceCredentialNote(1)`) pin the plumbing and would follow any rewording silently, which is
     // exactly the gap the independent review of `c798b59..74d5e17` recorded as F-1. These bytes say *addresses*,
     // one per source record, because that is the unit the composer withholds (`live_source_composer.dart:407-415`
-    // emits per URL, while `_rowFor:357-359` drops a row only when nothing is left).
+    // emits per URL, while `_rowFor:359-361` drops a row only when nothing is left).
     const String frozenCredentialNote =
         '۱ نشانی از فهرست ذخیره‌شده به‌دلیل داشتن نشان ورود استفاده نشد؛ '
         'شبکه‌ای که نشانی سالم دیگری نداشت در این فهرست نیست';

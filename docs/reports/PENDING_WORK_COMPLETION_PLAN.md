@@ -3684,3 +3684,23 @@ device, emulator, screenshot or owner app touched; webOS on real TV hardware and
 programme content, macOS Developer-ID signing/notarization and every release gate stay open. Verdict unchanged:
 **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
 
+**42.12 Dated correction, same day - the measured ranges, and one repair that must wait for its own push.** Nothing above is
+retracted; these are the line ranges re-measured on the committed tree, which supersede the looser ranges written into §42.4
+and §42.5 while the edits were still moving:
+new fixture case `composer_cases.json:813-910` (id at `:814`, expectation at `:903-907`);
+`Tests/live-foundation/main.swift:2511-2540` (as written) and the ten-case pin at `:2358`;
+`flutter_app/test/live_source_composer_test.dart` - surface pin `:206-207`, ten-case pin `:219-220`, new negative-invariant
+test `:384-403`;
+`flutter_app/test/live_multi_source_test.dart` - new F-b test `:778-807`;
+`Tests/webos/live_source_composer.test.js` - export pin `:278-279`, ten-case pin `:295-296`, id list `:298-309` with the new id
+at `:308`;
+`Tests/webos/live_multi_source.test.js` - new test `:547-571`, ten-case pin `:818-819`, required-id loop `:821`.
+One citation repair surfaced *after* the push and is deliberately **not** in the pushed head:
+`flutter_app/test/live_multi_source_test.dart:622` still said `_rowFor:357-359`, and the measured Dart block is now `:359-361`
+(the declaration at `:359`, the `urls.isEmpty` drop at `:361`). It is a comment line only - no test reads citations, verified by
+searching for a citation-truth guard and finding none - so `5573ec4` cannot go red over it, and pushing a second commit now
+would cancel that head's in-flight round and destroy the evidence §42.10 is waiting on. It sits as the next local commit for the
+leader to release with the settle push. Push record for this round, for completeness: the gate was read first and `a3d5af3` was
+already fully terminal (`46261043056` Build all platforms, `46261042565` Quality, `46261042533` CI, all completed/success), so
+exactly one fast-forward push was made - `a3d5af3..5573ec4` - and `git ls-remote` after it agrees with the local head.
+
