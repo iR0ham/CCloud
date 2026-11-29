@@ -833,3 +833,13 @@ remains exercised only by reading and the app's own runs; the decode stays synch
   evidence, device acceptance, or EPG data; never force-push; never develop on `main`; keep
   `EXECUTION_LOG.md` append-only; serialize ledger appends because members share this checkout;
   replies to the owner are in Persian.
+
+## 2026-11-29 (full-stack engineer) — addendum to the `2449c4f` refresh: the three runs settled green
+
+Quality `46221183473` success; CI `46221183561` success (Flutter `141216019047`: `No issues found!` + `270 tests
+passed, 1 skipped` = 271 total, matching local; webOS `141216019134`: 184/184/0; macOS `141216019086`:
+`typecheck OK (53 files)` + `assertions: 796 (floor 796)` — hosted measured the local 796 exactly, so the floor
+stands); Build all platforms `46221183542` success (all eight jobs, Windows installer install + launch smoke OK).
+The "CI workflow ids/results: none yet" line of the refresh above is superseded by this addendum. Remote head =
+`a0c27ae`, confirmed by `git ls-remote`. The `:1833` flake did not appear in the hosted macOS job. Runtime on any
+device remains NOT VERIFIED; verdict unchanged: DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.

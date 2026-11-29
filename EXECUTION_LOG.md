@@ -2433,3 +2433,11 @@ multi-source default untouched.
 - Not yet verified: hosted runs for this tree (next action: push, then wait — cancel-in-progress means the
   verification push is serialized); device/runtime NOT VERIFIED; no signing/notarization/packaging/publication;
   verdict unchanged: DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.
+
+### 2026-11-29 addendum — the S3 push cycle, measured
+Runs at `a0c27ae` (code `2449c4f`): Quality `46221183473` success; CI `46221183561` success — Flutter
+`141216019047` `No issues found!` + `🎉 270 tests passed, 1 skipped.`, webOS `141216019134` 184/184/0 (lines
+1106–1109), macOS `141216019086` `typecheck OK (53 files)` + `assertions: 796 (floor 796)` — hosted measured the
+local 796 exactly, so the floor stands; Build all platforms `46221183542` success (eight jobs, Windows installer
+`141217387379` install + launch smoke OK). Local and hosted agree on every count; the `:1833` flake did not
+appear hosted. Task #54's hosted verification is complete; runtime on devices remains NOT VERIFIED.

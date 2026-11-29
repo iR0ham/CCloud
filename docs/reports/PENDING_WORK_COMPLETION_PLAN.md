@@ -1718,3 +1718,17 @@ wait for Quality / CI / Build-all-platforms are the next action and the acceptan
 (Mac app, Android, TV, webOS) is NOT VERIFIED; no signing, notarization, packaging-for-release, publication,
 version bump or tag; the multi-source default flip stays approved-and-pending and untouched, as does the
 catalog-size brief's remaining owner input. **verdict unchanged: DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
+
+**30.9 Hosted closure — the three runs at `a0c27ae` settled green and the floor stands.** Pushed as `d9dd2b9…a0c27ae`
+(code `2449c4f` + ledger docs). Quality run `46221183473` success — Workflow lint, Dependency vulnerability scan,
+Required NOTICE files, Version consistency, Secret scan, Repository hygiene all success. CI run `46221183561`
+success — Flutter job `141216019047`: `No issues found! (ran in 13.3s)` and `🎉 270 tests passed, 1 skipped.`
+(271 total = the local 271, the skip being the CI-only Live API step the local run exercised); webOS job
+`141216019134`: `# tests 184` / `# pass 184` / `# fail 0` (log lines 1106–1109); macOS typecheck job
+`141216019086`: `typecheck OK (53 files)` and `==> live foundation assertions: 796 (floor 796)` — hosted measured
+exactly the local 796, so the `run.sh:66` floor stands per the §25 rule instead of moving. Build all platforms run
+`46221183542` success, all eight jobs success, including the Windows installer job (`141217387379`):
+`Installer under test: …CCloud-Windows-2.0.0-22-setup.exe (26645360 bytes)` and `OK: setup.exe installed CCloud and
+the installed binary passed the launch smoke test.` Local and hosted agree on every count. The `:1833` flake did
+not appear in the hosted macOS job. No device, emulator or signing step ran anywhere in this slice; verdict
+unchanged: **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
