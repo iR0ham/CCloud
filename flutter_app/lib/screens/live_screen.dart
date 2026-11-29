@@ -263,6 +263,8 @@ class _ChannelsPaneState extends State<_ChannelsPane> {
   /// Set only when the stored catalog could not be used, as the plain text of what the
   /// user is seeing instead. It never gates the list: `_channels` is rendered whether or
   /// not this is set, which is what D3's "no empty screen" rule means at this call site.
+  /// `_applyMultiSource` withholds it while `_error` is set, because then no list is on screen
+  /// for the sentence to describe.
   String? _liveSourceNote;
 
   @override
@@ -338,7 +340,12 @@ class _ChannelsPaneState extends State<_ChannelsPane> {
     );
     setState(() {
       _channels = view.rows;
-      _liveSourceNote = view.message;
+      // F-a: `_error` set means the pane is rendering an error view instead of a list, so the
+      // disclosure's claim («فهرست پیش‌فرض نمایش داده می‌شود») would be untrue — there is no list on
+      // screen to be the default one. The join itself still runs, because keeping `_channels` warm
+      // is what the next successful retry renders; only the sentence is withheld. This is the whole
+      // fix: no re-render path and no data path changes.
+      _liveSourceNote = _error == null ? view.message : null;
       _loading = false;
     });
   }
