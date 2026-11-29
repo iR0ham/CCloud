@@ -1,11 +1,14 @@
 /* Live multi-source read-through (webOS, task #66, which closes backlog item #57).
  *
- * The Dart half is `flutter_app/lib/core/live_multi_source.dart`, the Swift half is
- * `Sources/ViewModel/LiveViewModel.swift`, and this is the third port of one rule: ask the persistence seam for
- * the stored catalog, hand it to the composer with the built-in rows the screen already has, and report which of
- * three things happened. `live_catalog_store.js` and `live_source_composer.js` are deliberately unaware of each
- * other; this file is the only place that connects them, which is why the connective tissue gets its own module
- * instead of growing inside a screen.
+ * The Dart half is `flutter_app/lib/core/live_multi_source.dart`, which has had a production call site since that
+ * port's slice S2; this file is that rule for the TV build: ask the persistence seam for the stored
+ * catalog, hand it to the composer with the built-in rows the screen already has, and report which of three things
+ * happened. There is no Swift sibling of this wrapper. The Swift port has the composer at
+ * `Sources/Core/LiveSourceComposer.swift`, but nothing in the shipping app calls `composeLiveRows` yet — the
+ * harness states that itself at `Tests/live-foundation/main.swift:2234` — and the view-model path an earlier
+ * revision of this header named has never existed in the repository. `live_catalog_store.js` and
+ * `live_source_composer.js` are deliberately unaware of each other; this file is the only place that connects them,
+ * which is why the connective tissue gets its own module instead of growing inside a screen.
  *
  * Scope, stated because the seam exports a `save` this file never calls: this is a read path. Nothing here
  * writes, clears, or persists anything. No webOS screen could produce a stored catalog before this slice landed
