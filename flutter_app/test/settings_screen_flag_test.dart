@@ -30,23 +30,20 @@
 // `pumpAndSettle` is still avoided — the same rule `test/live_channels_pane_test.dart:157` records for the live
 // pane, and a screen whose progress indicators are conditional is not a licence to depend on that.
 //
-// The `Scaffold` in the mount is not scaffolding for the test's convenience. `settings_screen.dart:148` builds a
-// `Slider` whose ancestor chain is `ListView` / `Container` / `_Section`, so the screen needs a `Material` widget
-// from whoever hosts it; mounting it bare throws «No Material widget found» on the first frame. Production always
-// supplies one — `ui/shell.dart:356` and `ui/shell.dart:386` each put the tab body inside a `Scaffold` — so the
-// harness reproduces the host rather than the bare screen, which is also the shape the row's own tap geometry has
-// on a device.
+// The `Scaffold` in the mount is the production host shape: `ui/shell.dart:356` and `ui/shell.dart:386` each put
+// the tab body inside a `Scaffold`, and the harness reproduces that rather than mounting a bare screen — which is
+// also the shape the row's tap geometry has on a device.
 //
-// The price of that host is one narrow drain, spelled out below rather than left in a helper: with a `Material`
-// ancestor present, `ListTile`'s own debug check reports «ListTile background color or ink splashes may be
-// invisible» for every row inside a `_Section` card, because `settings_screen.dart` wraps those rows in a
-// `Container` that has a background colour and the ink is painted on the `Scaffold`'s `Material` underneath it
-// (`list_tile.dart:_findIntermediateWidget` stops at the first `Material` and reports the coloured widget it
-// found before it). The report is about ripple painting, not about this flag, and it exists in the shipped app
-// whenever the settings tab is opened in a debug build; fixing it is a production layout change this slice may not
-// make. So the filter drops that one message by its exact text and forwards every other error to the binding —
-// which means a Flutter that renames the message turns these cases red instead of quietly hiding something new,
-// and the layout defect stays a reported finding rather than a silenced one.
+// There used to be a second reason for the `Scaffold`, and it is gone on purpose. Task #68 found that mounting the
+// screen raised ten «ListTile background color or ink splashes may be invisible» reports, and it installed a
+// narrow `FlutterError.onError` filter for that one message to get here. That filter was technical debt: the
+// reports were a real shipped-app defect — every `_Section` card painted an opaque `DecoratedBox` between its rows
+// and the nearest `Material`, so the rows' splash, hover and `tileColor` landed underneath it and were invisible in
+// release too, not merely in debug. Task #70 (I1) made the card itself the `Material`
+// (`settings_screen.dart:_Section`), which is the SDK's own first suggested remedy
+// (`list_tile.dart:1161-1163`), and the filter was deleted with it (I2). This file therefore asserts on the real
+// screen with no suppression of any kind: if a coloured container ever returns between a row and its `Material`,
+// the case goes red on the framework report instead of passing quietly.
 
 import 'package:ccloud/core/downloads_store.dart';
 import 'package:ccloud/core/stores.dart';
@@ -65,11 +62,6 @@ const String _multiSourceTitle = 'فهرست چندمنبعی شبکه‌های 
 /// own constant could not see it.
 const String _prefsKey = 'ccloud.liveMultiSource';
 
-/// The exact summary `ListTile` reports when a coloured ancestor sits between it and the nearest `Material`; see
-/// the header. Matched on text, not skipped wholesale, so no other framework error can pass through this filter.
-const String _inkVisibilityReport =
-    'ListTile background color or ink splashes may be invisible.';
-
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late SharedPreferences prefs;
@@ -87,15 +79,6 @@ void main() {
   /// `Finder` on an unbuilt child of a lazy list fails for the wrong reason, and a case that fails because of
   /// layout would read as a regression in the wiring.
   Future<void> mountWithRow(WidgetTester tester) async {
-    // Installed here, inside the test body rather than in `setUp`: the binding puts its own error handler in place
-    // when the test zone starts, and a value assigned from outside that zone is shadowed by it. `addTearDown`
-    // hands the handler back, so nothing about this filter outlives the case that installed it.
-    final void Function(FlutterErrorDetails details)? previousHandler = FlutterError.onError;
-    FlutterError.onError = (FlutterErrorDetails details) {
-      if (details.exception.toString().contains(_inkVisibilityReport)) return;
-      previousHandler?.call(details);
-    };
-    addTearDown(() => FlutterError.onError = previousHandler);
     // A tall surface, because the live card sits well below the fold on the default 800x600 test window and
     // `tap()` aims at the tile's centre: after a scroll that leaves only the top of a tall `SwitchListTile` on
     // screen, that centre is still off-screen and the tap silently misses. Nothing about the row's behaviour
