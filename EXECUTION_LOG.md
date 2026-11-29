@@ -3085,3 +3085,72 @@ id `15303996392`). Every literal, with ids, is in §38.10.1.
   workload ran at any point; the `node --test`, `node --check`, `flutter analyze` and `flutter test` figures in the
   previous entry are labelled LOCAL mutation probes only. Scratch trees and `/tmp/t68` were removed; the primary
   checkout is the only worktree. Verdict unchanged: **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
+
+## 2026-11-29 (full-stack engineer, task #70) - the settings card became its own Material, and the test filter went with it
+
+Two files, both already in the repository, and one of them is a test. `flutter_app/lib/screens/settings_screen.dart`
+(`43 15`) turns `_Section`'s card from `Container` + `BoxDecoration` into `Material(color: context.palette.card,
+elevation: 0, shape: RoundedRectangleBorder(...))` with the padding moved to an inner `Padding`, so the rows a viewer
+taps now own the Material their ripple is painted on. The defect was never debug-only: `InkResponse` asks
+`Material.of(context)` for its controller (`ink_well.dart:1044`, `:1091`), both card tokens are opaque
+(`theme.dart:17`, `:27`), and `list_tile.dart:833` gates only the *message* behind an `assert` - release builds simply
+had no visible splash, hover fill or `tileColor` inside a settings card. `flutter_app/test/settings_screen_flag_test.dart`
+(`13 30`) then loses the `FlutterError.onError` filter task #68 had installed around that report, together with the
+`_inkVisibilityReport` constant and the header paragraphs that justified it, so the file now asserts on the real screen
+with no suppression of any kind.
+
+- **Parity was measured, not assumed.** An isolated worktree (`git worktree add --detach /private/tmp/ccloud-t70-probe
+  36da957`) walked the built tree from the multi-source `SwitchListTile` to its nearest `Material` and printed
+  `material.color=ff14161f alpha=1.0`, `radius=BorderRadius.circular(22.0)`,
+  `sideColor=ff232736 sideWidth=1.0 sideStyle=BorderStyle.solid strokeAlign=-1.0`, `physicalShape.elevation=0.0`,
+  `padding=EdgeInsets(16.0, 14.0, 16.0, 10.0)`, `columnCrossAxisAlignment=CrossAxisAlignment.stretch`. `elevation: 0`
+  means no shadow by SDK construction (`proxy_box.dart:2337`, `:2232`), no `surfaceTintColor` means no tint shift
+  (`elevation_overlay.dart:31-39`), and the ring is inside-aligned in both spellings (`box_border.dart:466-471`,
+  `borders.dart:69-74`, `rounded_rectangle_border.dart:124-139`).
+- **The deletion proves itself in both directions.** With I1 reverted (`ed31c246…`) and no filter:
+  `00:00 +0 -2: Some tests failed.`, `Multiple exceptions (10)` plus `Multiple exceptions (15)`, twenty-five printed
+  ink reports, and the covering `DecoratedBox` in the dump. With I1 applied (`b6ce48ef…`) and no filter:
+  `00:00 +2: All tests passed!`, zero reports. The two wiring mutations were then re-run at the new blobs - `onChanged:
+  null` reddens `settings_screen_flag_test.dart:126:5` and `:157:5`, `value: true` reddens `:133:5` and `:149:5` - and
+  each was reverted with `git hash-object` == the primary working copy and re-run green.
+- **LOCAL battery, and it is not the record.** `flutter analyze` in the primary checkout → `No issues found! (ran in
+  1.8s)`; `flutter test` → `00:06 +279: All tests passed!`; `node --test Tests/webos/` → `231 | 231 | 0`;
+  `bash Scripts/typecheck.sh` → `typecheck OK (53 files)`. Two reconciliations worth keeping: a fresh worktree prints
+  `3 issues found` because `flutter_app/assets/legal/` is staged by `Scripts/stage_legal.py` and is not in git, and
+  `+279` with zero skips on this host versus the hosted `278 passed, 1 skipped` because
+  `test/platform_identity_test.dart:40` carries `skip: !Platform.isMacOS` - same set, different platform. The Swift
+  assertion count was **not** run locally (deviation, stated in §39.6): no Swift file is in this diff, so `798` rests on
+  the hosted round.
+- **The survey found three more victims and one container outside the list.** The opaque cards at
+  `history_screen.dart:141`, `detail_screen.dart:686` and `detail_screen.dart:1083` each host `IconButton`s
+  (`:191`, `:713`/`:719`, `:1135`/`:1142`), and `settings_screen.dart:539` (`palette.elevated`, `:646`-`:680` actions)
+  is the same class one container away from a file this round already touched. The other nine `context.palette.card`
+  sites are decorative (`MetaChip`, pills, circular icon containers, poster placeholders) and
+  `ui/about_sheet.dart:263 _Card` holds no ink widget at either call site - latent, not broken. Nothing there was
+  changed; that is the leader's follow-up slice to authorize.
+- **Two findings, reported rather than fixed.** `AppPalette` extends `ThemeExtension` (`theme.dart:248`) but no
+  `ThemeData` in `flutter_app/lib` registers it (`git grep -n 'extensions:' -- flutter_app/lib` is empty), so
+  `context.palette` falls back to `AppPalette.dark` (`theme.dart:315-317`) even under `AppTheme.light()` at
+  `lib/app.dart:34` - light mode is reachable through `settings.appearance`, and a viewer who picks it gets a light
+  scaffold with dark cards. Separately, `AppFocusable` paints its 2px focus ring in the parent `AnimatedContainer`
+  (`ui/widgets.dart:281-301`) and then covers it with the child's same-radius opaque fill; that one is reasoned from
+  paint order and is **not** measured, so it is labelled a candidate.
+- **§38 corrected from the evidence that arrived after it was written.** Dated subsection §38.12 reclassifies the ink
+  item's severity, gives `N2` its exact three reds, explains that §38.8's `N10` cell quoted one of two failing
+  expectations (`:166` for case 2, `:150:5` for case 1, both in the `6ccf523` file and now `-17` lines away), records
+  that `N3`'s mutated blob differs between rounds while its failure set and restored blob do not, adds row `N11` for the
+  acceptance round's filter-deletion probe (`MUT=fdb6555f…`, both cases red, twenty-five reports), and corrects the
+  `36da957` round's timing: `Build all platforms` `46246952509` was `in_progress` at `09:26:30Z` and `09:30Z` and only
+  terminal near `09:34Z`, so the "completed" sentence in the close-out report was ahead of the API.
+- **Push discipline, and the one place this round cannot satisfy its own rule.** One fast-forward push, `ls-remote`
+  before and after, `main` untouched, no force/amend/rebase/tag, no `.github/**`, `Legal/**`, version-file or
+  `Tests/fixtures/**` path, and the owner's running app never touched. Code and docs are in the same chain precisely so
+  the round costs one push. The hosted actuals for this head cannot be committed inside that push - they only exist
+  after it - so §39.8 is the empty dated slot and the actuals are reported to the leader from terminal API reads;
+  writing them into the ledger needs a second push, which is a decision this round does not take unilaterally.
+  Scratch trees are removed with `git worktree remove` and no `--force`: the probe (`/private/tmp/ccloud-t70-probe`,
+  detached at `36da957`) went first, after its two mutated paths were `git restore`d to byte-equality with the primary
+  and its one untracked artifact was deleted; the acceptance tree (`/private/tmp/ccloud-acc-69`, also `36da957`,
+  porcelain-clean) goes after this commit, once `git merge-base --is-ancestor` proves the head it is detached at is an
+  ancestor of the new head.
+  Verdict unchanged: **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**

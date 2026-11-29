@@ -2850,3 +2850,283 @@ discovered and did not fix, because they are production changes outside a test-o
 `SettingsScreen` ink-splash/`Material` ancestor defect `N9`-`N10` had to be filtered around (§38.5), and webOS
 still has no import/save UI, so W3 proves the persistence leg of a document nothing in the TV app can yet write.
 
+**38.12 Dated corrections to §38, filed by TASK #70 (2026-11-29).** Append-only: §38.8's table and §38.11 keep the
+words written at the time, and this subsection is where four of their claims are corrected from the evidence that
+arrived afterwards - TASK #69's independent acceptance run at `36da957` and TASK #70's reproduction of the same
+defect at the final blobs.
+
+1. **§38.11's ink item is a shipped visual defect, not merely a debug diagnostic.** §38.5 and §38.11 described the
+   «`ListTile` background color or ink splashes may be invisible» reports as a debug-build annoyance the test had to
+   filter around. That understated it. The report is emitted from an `assert` (`list_tile.dart:833`), so a release
+   build never prints it - but the *consequence* it describes is build-independent: `InkResponse` resolves its
+   controller with `Material.of(context)` (`ink_well.dart:1044`, `:1091`), so every ripple, hover fill and `tileColor`
+   of a row inside a `_Section` card was painted on the `Scaffold`'s Material (`ui/shell.dart:356`, `:386`) and then
+   covered by the card's own opaque `DecoratedBox`. Measured opacity of both palettes' card tokens:
+   `AppColors.darkCard = Color(0xFF14161F)` (`theme.dart:17`) and `AppColors.lightCard = Color(0xFFFFFFFF)`
+   (`theme.dart:27`), i.e. alpha `1.0000` each, so the covering box is never translucent. §38.11's wording stands as
+   written; this is the correction of its severity.
+2. **Row `N2` reddens `3`, and §38.8's closing sentence under-counts its witnesses.** The cell predicted «≥1, and the
+   pre-W1 checks must be blind» and observed `ℹ fail 3`; the trailing paragraph of §38.8 then names only `N10` and
+   `N3` as "one lever, two witnesses". `N2` is the same shape with three witnesses, and it satisfies its own
+   prediction without being an exact forecast.
+3. **Row `N10`'s citation is one of two failing expectations, and both numbers moved.** §38.8 quoted
+   `settings_screen_flag_test.dart:166`, which in the `6ccf523` file is the *second* case's pre-tap expectation
+   (`the row renders the stored off rather than the §31 default`); the *first* case died after the tap at `:150:5`
+   (`the screen updates in the same session, without a rebuild from storage`), and that line was described but not
+   cited. TASK #69's acceptance run quoted `:150:5`. The two rounds were therefore reporting different halves of the
+   same `+0 -2`, not disagreeing about it. Because §39.3 deleted seventeen lines from that file, neither `:150` nor
+   `:166` can be re-derived from the shipped file any more: the same expectations are now `:133:5` and `:149:5`,
+   which is a standing warning that this table's `file:line` cells rot when the test file is edited, while the quoted
+   `reason` texts do not.
+4. **Row `N3`'s mutated blob is not one reproducible byte state.** §38.8 recorded `cbe27b5e…` for the renamed
+   default key; TASK #69's reproduction of the same named mutation produced `c84aafe8…`, because it renamed the key
+   to a different replacement name. The failure set and the restored blob (`7e778550…` == HEAD) were identical in both
+   rounds, so the row's *conclusion* is reproducible while its `MUT` hash is not. The table should be read as
+   "a mutation of this kind", not "this exact bytes".
+5. **New row `N11` - the filter itself was probed, and it was a narrow drain rather than a swallowing defect.**
+   TASK #69's acceptance run deleted only the `FlutterError.onError` filter at `36da957`
+   (`MUT=fdb6555f4c2b6c8b17a1c34ea7ac0f7992ad9c8f`): both cases went red and `25` framework reports surfaced. §39.3
+   reproduces the same shape independently at `b6ce48ef`/`cce7f630`: `00:00 +0 -2: Some tests failed.` with
+   `Multiple exceptions (10)` in the first case and `Multiple exceptions (15)` in the second, and exactly `25` printed
+   occurrences of the summary line. The filter forwarded everything else, which is what the acceptance round proved by
+   removing it.
+6. **The run-timing record for the `36da957` round was written ahead of the API.** `Build all platforms`
+   `46246952509` was still `status=in_progress` at `09:26:30Z` and again at `09:30Z`, and only reached
+   `completed`/`success` at about `09:34Z`. The "it completed" sentence was spoken in the task #68 close-out report to
+   the leader; it never entered a ledger file, which is why no committed line needs correcting - `46246952509` appears
+   nowhere in `EXECUTION_LOG.md` or in §38, whose `completed/success` claims all belong to the earlier
+   `809ea33` round (`46245216751`, `46245216673`, `46245216645`). The rule this round adopts from it: any
+   `completed` claim is made from an API read at the head's `head_sha`, never from a notification or an earlier poll.
+
+## 39. TASK #70 - the settings card became its own Material (I1), the filter went with it (I2), the survey got written (I3), §38 got corrected (I4)
+
+**39.0 Why this round exists.** §38.12(1) is the whole reason. TASK #68 met the ink reports with a test-side filter
+and logged the defect as a follow-up; TASK #69's independent acceptance adjudicated it as «(a) a genuine shipped-app
+defect, visual-only, NOT debug-only», and this round was the repair plus the deletion of the debt that had been
+installed to walk around it. Nothing from the #68 slice was redone: its hosted record (`231` webOS, `278 + 1` Flutter,
+`798 (floor 798)` Swift, `typecheck OK (53 files)`, eight Build jobs, the Windows installer proof) is this round's
+starting state, and the delegated head was `36da9573f2e04326108b201d3d38e5c82056c378` with `main` at
+`6dfd925095b0090b623443f396388fd4d552db63`. Two files changed here, both already in the repository; the blast radius is
+one private class, `_Section`, and one test file. No `.github/**`, `Legal/**`, version file or `Tests/fixtures/**`
+path moved, and the Swift floor is untouched because no Swift file is in the diff.
+
+**39.1 Predictions committed here, before the push.** Every figure below is written before the push and is corrected in
+§39.8 afterwards, never edited in place. `I1` restructures an existing widget and `I2` deletes a filter; neither adds
+or removes a test case, so no count should move.
+
+| check | predicted hosted literal |
+| --- | --- |
+| `Flutter analyze` | `No issues found!` |
+| `Flutter test` | `🎉 278 tests passed, 1 skipped.` |
+| webOS `node --test Tests/webos/` | `# tests 231`, `# pass 231`, `# fail 0`, `# skipped 0` |
+| Swift tests | `798` assertions, floor `798` |
+| macOS arm64 typecheck | `typecheck OK (53 files)` |
+| Windows installer job | still installs, launches `ccloud.exe`, and writes `windows-installer-smoke-evidence` |
+
+**39.2 I1 - `Container` + `BoxDecoration` became `Material` + `Padding`, and parity was measured rather than assumed.**
+`flutter_app/lib/screens/settings_screen.dart:735-758` now returns
+
+```dart
+return Material(
+  color: context.palette.card,
+  elevation: 0,
+  shape: RoundedRectangleBorder(
+    borderRadius: BorderRadius.circular(AppRadii.large),
+    side: BorderSide(color: context.palette.stroke),
+  ),
+  child: Padding(
+    padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [...]),
+  ),
+);
+```
+
+in place of the old `Container(padding: …, decoration: BoxDecoration(color: …, borderRadius: …, border: Border.all(…)))`.
+Each parity claim was checked against SDK source before it was written into the file's comment:
+
+- **No new shadow.** `rendering/proxy_box.dart:2337` (and the rrect variant at `:2232`) calls `canvas.drawShadow` only
+  `if (elevation != 0.0 && paintShadows)`, and `PhysicalShape.shadowColor` is documented as applying "when elevation is
+  non-zero". `elevation: 0` therefore removes the shadow by construction instead of by visual inspection.
+- **No tint shift.** `ElevationOverlay.applySurfaceTint` returns the colour unchanged when `surfaceTintColor` is null
+  (`elevation_overlay.dart:31-39`); `Material` passes it through `_MaterialInterior`'s build (`material.dart:918-924`)
+  and no `surfaceTintColor` is set here, so the fill stays `context.palette.card`.
+- **Same corner radius, same border.** `AppRadii.large` (`theme.dart:38`) is unchanged, and the ring is inside-aligned
+  in both spellings: `Border.all` defaults to `width: 1.0` with `strokeAlignInside` (`box_border.dart:466-471`) and
+  `BorderSide`'s own constructor default is the same (`borders.dart:69-74`, constants at `:167`/`:174`/`:179`), while
+  `RoundedRectangleBorder.paint` draws `drawDRRect(outer, inner)` (`rounded_rectangle_border.dart:124-139`). Measured
+  on the built tree: `sideColor=ff232736 sideWidth=1.0 sideStyle=BorderStyle.solid strokeAlign=-1.0`,
+  `radius=BorderRadius.circular(22.0)`.
+- **Same padding, same stretch.** `Material` contributes no dimensions of its own, so the old `Container.padding`
+  became the inner `Padding(16, 14, 16, 10)` and the `Column(crossAxisAlignment: CrossAxisAlignment.stretch)` is
+  byte-identical apart from indentation.
+- **Both palettes.** `context.palette.card` is the same expression as before, so the fill is whatever the palette
+  resolves to; the covering-token problem is identical in dark and light because both card tokens are opaque (§38.12(1)),
+  which is what makes the fix theme-independent. What is *not* theme-dependent today is the palette itself: see §39.5.
+- **Why this is the right remedy, not an invention:** `list_tile.dart:1161-1163` is the SDK's own first suggestion -
+  "wrap the ListTile in its own Material widget". Making the card the Material also puts the ink in the correct layer:
+  `_RenderInkFeatures.paint` draws the features before `super.paint` (`material.dart:621-635`), and the widget order on
+  this path is `PhysicalShape` fill → `_ShapeBorderPaint` (`material.dart:955-963`) → `_InkFeatures`
+  (`material.dart:489`) → child, so a ripple now lands above the card colour and below the row content.
+
+`_Section` has seven call sites (`settings_screen.dart:108`, `:158`, `:200`, `:245`, `:296`, `:381`, `:425`) and the
+class is private, so the change cannot reach another screen. One real semantic difference is recorded in the file's own
+comment rather than hidden: `Material.borderOnForeground` defaults to `true` (`material.dart:203`), so the ring is a
+foreground painter where the `DecoratedBox` painted it before its child; nothing reaches the ring, because every row
+sits inside the padding, so it is unobservable on this screen. Passing `shape` (rather than `borderRadius`) is
+deliberate: the shadowless `AnimatedPhysicalModel` fast path needs `shape == null` (`material.dart:511`), and the
+`_MaterialInterior` path (`material.dart:548-559`) is the one that carries ink features.
+
+**39.3 I2 - the filter was deleted, and the deletion is the proof.** `flutter_app/test/settings_screen_flag_test.dart`
+lost the `_inkVisibilityReport` constant, the `FlutterError.onError` override inside `mountWithRow`, and its
+`addTearDown` handler restore, plus the header paragraphs that justified them (numstat `13 30`). Nothing was
+substituted for the suppression; the file now asserts on the real screen with no filter of any kind. Both directions
+were run in an isolated worktree at `/private/tmp/ccloud-t70-probe` (created with
+`git worktree add --detach /private/tmp/ccloud-t70-probe 36da957`, removed at the end of the round, never with
+`--force`):
+
+| direction | exact state | observed literal |
+| --- | --- | --- |
+| RED, I1 reverted | `settings_screen.dart` restored to HEAD blob `ed31c246bcb7efebdb9c3e759bdfff25b8faee51`, test file at `cce7f630437a42de1caffed8a87f486232d38096`, no filter | `00:00 +0 -2: Some tests failed.` with `Multiple exceptions (10)` and `Multiple exceptions (15)`, and `25` printed `ListTile background color or ink splashes may be invisible.` lines. The covering box, verbatim from the dump: `DecoratedBox(bg: BoxDecoration(color: Color(alpha: 1.0000, red: 0.0784, green: 0.0863, blue: 0.1216, colorSpace: ColorSpace.sRGB), border: Border.all(BorderSide(color: Color(alpha: 1.0000, red: 0.1373, green: 0.1529, blue: 0.2118, colorSpace: ColorSpace.sRGB))), borderRadius: BorderRadius.circular(22.0)))`, next to the SDK's own `wrap the ListTile in its own Material widget, or remove the background color` |
+| GREEN, I1 applied | `settings_screen.dart` at `b6ce48ef97c3a1629dd34dad981635c3b3d61bae`, same test file, still no filter | `00:00 +2: All tests passed!` and zero ink reports in the output |
+
+The RED row is the falsifiability witness for I1, and the GREEN row is the falsifiability witness for the deletion:
+the same assertion that reddens without the fix is what keeps the fix from silently regressing. No report survived, so
+there is no second intermediate container on the settings screen.
+
+Re-establishing the two wiring mutations at the *new* blobs, because deleting seventeen test lines moved every
+citation in §38.8:
+
+| id | mutation at the #70 blobs | predicted reds | OBSERVED literal (LOCAL) | revert proof |
+| --- | --- | --- | --- | --- |
+| N9' | `settings_screen.dart:240` `onChanged: settings.setLiveMultiSource` → `onChanged: null` | 2 | `00:00 +0 -2: Some tests failed.`, `Expected: false / Actual: <true>` at `settings_screen_flag_test.dart:126:5` and `Expected: true / Actual: <false>` at `:157:5`; mutated blob `506e2175be0669106e2ed674d54f53e346347e8f` | file re-copied, `b6ce48ef…` == the primary working copy → EQUAL; re-run `00:00 +2: All tests passed!` |
+| N10' | `settings_screen.dart:239` `value: settings.liveMultiSource` → `value: true` | 2 | `00:00 +0 -2: Some tests failed.`, `Expected: false / Actual: <true>` at `settings_screen_flag_test.dart:133:5` (case 1, after the tap) and at `:149:5` (case 2, before the tap); mutated blob `8e015696356d391cef6c754425cf1f42360f23d1` | file re-copied, `b6ce48ef…` == the primary working copy → EQUAL; re-run `00:00 +2: All tests passed!` |
+
+Neither mutation produced an ink report, which is the point: with the card as the Material, a wiring break is reported
+as a wiring break instead of being mixed with framework noise. `N9'` and `N10'` also name the two directions
+independently - `:126`/`:157` is the setter being severed, `:149` is the row no longer reading the state.
+
+**39.4 I3 - the read-only survey of the other twelve `context.palette.card` sites, plus the two adjacent containers.**
+Nothing in this section was changed. "Ink-bearing" means a widget that paints through `Material.of(context)`:
+`ListTile`/`SwitchListTile`, `InkWell`, `InkResponse`, and the button family, because `IconButton` is a
+`ButtonStyleButton` (`icon_button.dart:962`) whose build wraps its child in `InkWell`
+(`button_style_button.dart:555`). `AppFocusable` is **not** ink-bearing: it is
+`FocusableActionDetector` → `GestureDetector` → `AnimatedScale` → `AnimatedContainer` (`ui/widgets.dart:232-308`), so it
+has no ripple to hide, and `GestureDetector` alone never paints ink.
+
+| # | card site (post-#70 line) | verdict | evidence / reason |
+| --- | --- | --- | --- |
+| 1 | `ui/widgets.dart:1036` (`MetaChip`) | no | subtree is `Icon` (`:1044`) and `Text` (`:1047`); no ink widget |
+| 2 | `screens/categories_screen.dart:137` | no | `AppFocusable` at `:124`, row content `Icon`/`Text`/`Icon` (`:147`, `:154`, `:163`) |
+| 3 | `screens/countries_screen.dart:183` | no | a leaf `Container(color: …)` placeholder inside a `Stack` (`:177`), it has no children |
+| 4 | `screens/history_screen.dart:141` | **yes** | `IconButton` at `history_screen.dart:191` sits inside the card's `Row` (`:145`), under the page Material - the "remove from history" button's ripple and hover are painted under the opaque card |
+| 5 | `screens/settings_screen.dart:752` | fixed here | was the defect; now the `Material` itself (§39.2). The rows it contains (`SwitchListTile:233` etc.) are the ink victims this round repaired |
+| 6 | `screens/browse_screen.dart:365` | no | circular `Container` whose only child is `Icon` (`:369`) |
+| 7 | `screens/live_screen.dart:633` (`_CountryTile`) | no | `Row` of `Text`/`Expanded`/`Icon` (`:639`, `:646`, `:656`) |
+| 8 | `screens/live_screen.dart:783` (`_ChannelTile`) | no | children are `_ChannelMonogram`, `Text`, `Wrap(_chips)` and `Icon`; `_chips` (`:824-848`) yields `_LiveChip`, which is itself `AppFocusable` + `Container` with an alpha-`0.12` tint (`live_screen.dart:961-990`) - no ink widget |
+| 9 | `screens/search_screen.dart:194` | no | circular `Container` + `Icon` (`:200`) |
+| 10 | `screens/search_screen.dart:424` (`_RecentChip`) | no | `Icon` (`:431`) and `Text` (`:437`) |
+| 11 | `screens/home_screen.dart:386` | no | pill `Container` + `Text` (`:392`) |
+| 12 | `screens/detail_screen.dart:686` | **yes** | two `IconButton`s at `detail_screen.dart:713` and `:719` (copy link, download) inside the source row's card |
+| 13 | `screens/detail_screen.dart:1083` | **yes** | two `IconButton`s at `detail_screen.dart:1135` and `:1142`, conditional on `onCopy`/`onDownload`, inside the episode row's card |
+| +1 | `ui/about_sheet.dart:263` (`_Card`, colour at `:274`) | no, latent | two call sites (`:51`, `:71`). Contents are `Text`, `Icon`, `_TechChip` (`:244-249`, alpha `0.14` tint) and `_LinkRow` (`:283`, an `AppFocusable`), and the file contains no `ListTile`/`InkWell`/`IconButton` at all. So nothing is invisible today; the class returns the moment a button is put inside `_Card` |
+| +2 | `screens/settings_screen.dart:539` (`palette.elevated`, outside the twelve) | **yes** | found by the same grep for opaque palette carriers: the download row's `BoxDecoration(color: context.palette.elevated)` (`0xFF11131B`, `theme.dart:16`) hosts `_actions()` (`:642-688`), which returns `IconButton`s at `:646`, `:655`, `:661`, `:670` and `:680`. Same mechanism as row 5 had, one container away from a file this round already touched |
+
+So: three sites still carry the defect class in full (`history_screen.dart:141`, `detail_screen.dart:686`,
+`detail_screen.dart:1083`), plus one adjacent container the twelve-item list did not include
+(`settings_screen.dart:539`). The other nine are decorative cards. Whether to repair them is §39.7's decision to make;
+each of the four yes-sites is a container-with-a-color problem, not a button problem, so the same one-widget remedy
+applies - but three of them are inside `AppFocusable`, where the fix has to keep the tile's own tap semantics, and that
+is a design call rather than a mechanical edit.
+
+**39.5 Two findings this round deliberately did not touch.** Both are production changes outside the brief, and both
+are stated as measured facts, not suspicions.
+
+- **`AppPalette` is never registered, so `context.palette` is always the dark palette.** `AppPalette` extends
+  `ThemeExtension<AppPalette>` (`ui/theme.dart:248`) and `context.palette` reads
+  `Theme.of(this).extension<AppPalette>() ?? AppPalette.dark` (`theme.dart:315-317`), but `git grep -n 'extensions:' --
+  flutter_app/lib` returns nothing: `AppTheme._base` receives `card`/`stroke` arguments (`theme.dart:92-101`) and maps
+  them to `canvasColor`, `cardColor`, `dividerColor`, `InputDecorationTheme.fillColor` (`theme.dart:119-153`) without
+  ever constructing an `AppPalette`. `AppPalette.light` (`theme.dart:305-312`) is therefore unreachable, and the
+  light theme at `lib/app.dart:34` (`theme: AppTheme.light()`) still hands every `context.palette.*` reader the dark
+  tokens. This is why the parity probe printed `ff14161f`/`ff232736` under a `MaterialApp` configured with
+  `AppTheme.light()`: not a probe bug, and not a counter-example to §39.2's "both palettes" claim - the claim is about
+  the code path being palette-agnostic, and the two card tokens being opaque. The consequence for the app is a separate
+  visual question (a light `ColorScheme` on a `lightBg` scaffold painting dark cards), and it is the owner's call.
+  Reachability, stated exactly: the real app offers light through the persisted appearance setting -
+  `lib/app.dart:34-40` sets `theme: AppTheme.light()`, `darkTheme: AppTheme.dark()` and maps `settings.appearance`
+  (`core/stores.dart:23-24`, `:68-70`) onto `themeMode` - so a viewer who picks «روشن» does get the light
+  `ColorScheme`, and every `context.palette` reader in the same tree still paints `AppPalette.dark`. The
+  startup-failure screen (`lib/main.dart:76`) is the one place that pins dark unconditionally.
+- **`AppFocusable`'s focus ring is painted under its own child.** For the tiles where the child is an opaque rounded
+  `Container` of the same radius, the 2px `AppColors.accentBright` ring from `AnimatedContainer`
+  (`ui/widgets.dart:281-301`) is drawn by the parent's `BoxDecoration` before the child paints, with inside-aligned
+  stroke (§39.2), so the child's fill covers it and only the `boxShadow` glow (`:292-300`) remains visible. Affected
+  pairs: `categories_screen.dart:124`/`:130`, `history_screen.dart:134`/`:138`, `live_screen.dart:625`/`:630`,
+  `live_screen.dart:774`/`:780`, `search_screen.dart:186`/`:190`, `search_screen.dart:416`/`:420`,
+  `home_screen.dart:374`/`:380`, `browse_screen.dart:358`/`:361`, `detail_screen.dart:676`/`:680`,
+  `detail_screen.dart:1075`/`:1080`. **This one is reasoned from paint order, not measured**: no screenshot, no device,
+  and no assertion in the test suite covers it, so it is a candidate for the same follow-up slice rather than a finding
+  of equal standing to §39.4's rows. On a D-pad surface the visible focus feedback is the scale and the glow, which may
+  be enough; that judgement belongs to the owner.
+
+**39.6 Local evidence, every line labelled LOCAL, and none of it the record.** The host mandate is GitHub-only builds:
+these are session-authorized probes, run in the isolated worktree (or in the primary checkout where noted) so the
+primary tree never held a mutation, and the hosted round at the new head is the record.
+
+- `flutter analyze` in the **primary** checkout → `No issues found! (ran in 1.8s)`.
+- `flutter analyze` in the **fresh worktree** → `3 issues found. (ran in 2.6s)`, all three
+  `asset_directory_does_not_exist` for `assets/legal/`, `assets/legal/Legal/`, `assets/legal/Legal/licenses/`
+  (`pubspec.yaml:43-45`). Method note worth keeping: those directories are produced by `Scripts/stage_legal.py` and are
+  not in git, so an isolated worktree cannot reproduce the hosted analyze line until they are staged. The three lines
+  are an environment artifact, not a code finding, and a future round that reads `3 issues found` in a scratch tree is
+  reading this.
+- `flutter test` in the worktree at the final blobs → `00:06 +279: All tests passed!`, zero skipped.
+  The reconciliation with the hosted `278 passed, 1 skipped` is `test/platform_identity_test.dart:40`, which carries
+  `skip: !Platform.isMacOS`: the case is *skipped* on the Linux runner and *run* on this macOS host, so `279 = 278 + 1`
+  is the same set in both places and no count moved because of this round.
+- `flutter test test/settings_screen_flag_test.dart test/live_channels_pane_test.dart` → `00:00 +15: All tests passed!`
+  (13 + 2), re-run after the comment-only insertion.
+- webOS `node --test Tests/webos/` → `ℹ tests 231 | ℹ suites 0 | ℹ pass 231 | ℹ fail 0 | ℹ cancelled 0 |
+  ℹ skipped 0`, byte-identical to §38.9's baseline. No JavaScript file is in this diff.
+- `bash Scripts/typecheck.sh` → `typecheck OK (53 files)`, exit `0`. It prints one pre-existing warning
+  (`let occurrence = fallbackOccurrences[tuple] ?? 0` at `Sources/Core/LivePlaylistParser.swift:479`, "left side of nil
+  coalescing operator `??` has non-optional type"), which belongs to the untouched Swift tree and is recorded so nobody
+  attributes it here.
+- **Swift test count: not run locally, stated as a deviation.** The project mandate bans local build/test workloads, and
+  `git diff --numstat` lists only two `flutter_app` paths, so the `798 (floor 798)` claim for this head rests on the
+  hosted round's own run rather than a LOCAL probe. The typecheck above is the only Swift compilation this round did.
+- `git diff --check` → clean. `git diff --numstat` → `43 15 flutter_app/lib/screens/settings_screen.dart`,
+  `13 30 flutter_app/test/settings_screen_flag_test.dart`. Filtering the added lines to non-comment code leaves exactly
+  the `Material`/`Padding`/`Column` lines, so the widget tree the §39.2 probe measured is the tree being committed and
+  the ten later comment lines changed nothing in it (the targeted tests were re-run green at `b6ce48ef…` regardless).
+
+**39.7 Decisions this round leaves to the leader, and what remains NOT VERIFIED.** Not started, by instruction: the
+three `yes` sites of §39.4 and the `settings_screen.dart:539` row; the `AppPalette` registration question of §39.5;
+the `AppFocusable` ring; W4/W5/W6 (declared in §38.11), the webOS import/save UI, and Swift `composeLiveRows`.
+**NOT VERIFIED**: any rendered pixel of the settings screen - no device, no emulator, no screenshot and no owner app
+was touched, so "the ink is now visible" is a paint-order and framework-assertion conclusion, not a visual
+acceptance; both-theme rendering, because `context.palette` resolves to `AppPalette.dark` on every path today (§39.5);
+the light theme's appearance as a whole; Android TV and webOS behaviour; macOS signing, notarization and UI smoke; the
+Swift assertion count for this head (hosted only); and every release gate. The single-push constraint and the
+predict-then-compare requirement cannot both be satisfied inside the repo: the hosted actuals arrive only after the
+push, so §39.8 is the empty dated slot for them, and writing it needs the leader's authorization for a second
+fast-forward - exactly the shape the #68 round ended in. Verdict unchanged:
+**DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
+
+**39.8 Dated corrections to §39, and the slot the hosted literals land in.** Append-only. The hosted-literal table is
+empty at commit time: §39.1 keeps the pre-push predictions, and the hosted literals at this head - with `Quality`,
+`CI` and `Build all platforms` ids read from the API only after each run reported terminal status at this `head_sha` -
+land here.
+
+- **39.8(1) 2026-11-29, same chain, before the push - a commit body that overstates §39.3.** The message of
+  `f3b0c98` (the test deletion) contains the sentence "The surviving reports were the two sections of the settings
+  screen, not a second intermediate container inside the repaired card". That attribution is not supported by any
+  measurement this round made and is superseded here. What was actually observed is in §39.3's table and nothing more:
+  with I1 reverted the filter-free file printed `Multiple exceptions (10)` in one case and `Multiple exceptions (15)` in
+  the other, `25` report lines in total, and the covering `DecoratedBox` in the dump; with I1 applied it printed
+  `00:00 +2: All tests passed!` with **zero** report lines. No per-section breakdown of those twenty-five was captured -
+  reverting I1 reverts the shared `_Section` class, so every card on the screen becomes the decorated box at once, and
+  the counts cannot be assigned to individual sections after the fact. The conclusion the brief asked for still holds:
+  zero reports survive the fix, so no second intermediate container was found inside the repaired card. Recorded rather
+  than silently rewritten because the commit is already in the chain and amending is not permitted here.
+

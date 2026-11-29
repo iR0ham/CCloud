@@ -1406,3 +1406,49 @@ attempt 1, nineteen terminal jobs.
   write side (item #57) remains open, so W3's persistence leg has no UI path on the TV yet; W4/W5/W6 stay declined
   by ruling and Swift `composeLiveRows` stays unwired by instruction. Verdict unchanged:
   **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
+
+## 2026-11-29 (full-stack engineer, task #70) - the ink defect stopped being a finding and became a fix, and the filter that hid it is gone
+
+Branch `ci/github-first-foundation`, delegated head `36da9573f2e04326108b201d3d38e5c82056c378`, `main`
+`6dfd925095b0090b623443f396388fd4d552db63`, porcelain clean before the edit and holding exactly two modified paths
+after it. This round is the repair of the item the entry above listed under «documented instead of fixing»:
+`_Section` in `flutter_app/lib/screens/settings_screen.dart` is now the `Material` its rows paint on (`43 15`), and
+`flutter_app/test/settings_screen_flag_test.dart` lost the `FlutterError.onError` filter that task #68 had installed to
+get past the same reports (`13 30`). Nothing in the #68 slice was redone; its hosted record is this round's starting
+state.
+
+- **State of the code.** Two files, one private widget class, seven call sites, zero new test cases. No `.github/**`,
+  `Legal/**`, version file or `Tests/fixtures/**` path moved; no Swift, JavaScript or C# file moved; the `798` floor and
+  the `512 KiB` ceiling are untouched. The owner's running app was never launched, rebuilt or inspected.
+- **Evidence for the fix, in the direction that matters.** With I1 reverted the filter-free file reddens
+  `00:00 +0 -2: Some tests failed.` on `Multiple exceptions (10)` and `(15)` with twenty-five ink reports and the opaque
+  `DecoratedBox` named in the dump; with I1 applied the same file prints `00:00 +2: All tests passed!` and no report at
+  all. The widget-tree probe that established parity (radius `22.0`, ring `ff232736` width `1.0` solid
+  `strokeAlign=-1.0`, `elevation=0.0` on both `Material` and `PhysicalShape`, padding `16/14/16/10`, `stretch`) ran in
+  `/private/tmp/ccloud-t70-probe`, an isolated `--detach` worktree, and every mutation was reverted with a
+  `git hash-object` equality proof before the tree was deleted.
+- **LOCAL probes, not the record.** `flutter analyze` → `No issues found! (ran in 1.8s)`; `flutter test` →
+  `00:06 +279: All tests passed!`; `node --test Tests/webos/` → `231 | 231 | 0`; `Scripts/typecheck.sh` →
+  `typecheck OK (53 files)`. Two environment artifacts are recorded so a later round does not misread them: a
+  fresh worktree prints `3 issues found` for the three `assets/legal/` directories that
+  `Scripts/stage_legal.py` creates and git does not carry, and a macOS host runs the case the Linux runner skips
+  (`test/platform_identity_test.dart:40`, `skip: !Platform.isMacOS`), which is the whole of the `279` versus
+  `278 + 1` difference. Swift test count: not run locally, stated as a deviation.
+- **Open items this round created or inherited.** The survey of the twelve remaining `context.palette.card` sites (plan
+  §39.4) found three genuine same-class victims - `history_screen.dart:141`, `detail_screen.dart:686`,
+  `detail_screen.dart:1083`, carrying `IconButton`s at `:191`, `:713`/`:719` and `:1135`/`:1142` - plus
+  `settings_screen.dart:539` outside that list, and left all four unchanged for the leader to schedule. §39.5 reports
+  that `AppPalette` is never registered as a `ThemeExtension`, so
+  `context.palette` answers `AppPalette.dark` even in light mode, and that `AppFocusable`'s own focus ring is painted
+  under the child it highlights (reasoned, not measured). §38.12 carries the corrections the acceptance round forced on
+  §38, including the timing rule that a `completed` claim requires a terminal API read at the head's `head_sha`.
+- **Hosted state.** Predictions for this head are committed in plan §39.1 before the push: `No issues found!`,
+  `🎉 278 tests passed, 1 skipped.`, webOS `# tests 231 / # fail 0`, Swift `798 (floor 798)`,
+  `typecheck OK (53 files)`, and an intact Windows installer proof. The actual lines are read from the API after the
+  runs settle and go to the leader in this round's report; §39.8 is the dated slot they belong in, and filling it is a
+  second push that needs authorization.
+- **Still NOT VERIFIED.** Rendered pixels of the settings screen on any platform - no device, emulator or screenshot
+  was taken, so «the ink is visible now» is a paint-order and framework-assertion conclusion, not visual acceptance;
+  light-mode appearance as a whole, since every palette read resolves to the dark tokens; Android TV and webOS
+  behaviour; macOS signing / notarization / UI smoke; the Swift floor for this head until the hosted job reports it;
+  and every release gate. Verdict unchanged: **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
