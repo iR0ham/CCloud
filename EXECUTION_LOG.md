@@ -2822,3 +2822,91 @@ verbatim prose and the predictions.
   test, floor or ledger - was edited to make one disappear.** `24d4b74` (§36.8) is committed **locally and left
   unpushed**: this task authorized exactly one push, which `af7180f` spent.
 
+## 2026-11-29 (full-stack engineer, task #66) - webOS now reads the stored catalog into the Iranian live list
+
+Worktree `/private/tmp/ccloud-pm-webos-writes`, branch `pm/webos-write-guards`, starting head `4fe717c` (clean
+porcelain; remote `ci/github-first-foundation` then at `af7180f`, `main` at `6dfd925`). Local execution was
+authorized **for the targeted suites and the mutation sweep only**; GitHub-hosted runners remain the record.
+Nothing was tagged, signed, notarized, packaged, installed or published, no emulator ran, and the owner's running
+app and authenticated session were not touched. One code commit `152513f` plus this ledger commit. Untouched:
+`live_catalog_store.js`, `live_source_composer.js`, `util.js`, `Sources/**`, `flutter_app/**`,
+`Tests/fixtures/**`, `.github/**`, `Legal/**`, every version file, every CSS file. `MIN_ASSERTIONS` stays 798 and
+no LEDGER entry was added. Plan §37 carries the mechanism, the table and the predictions.
+
+- **What landed.** `webos_app/app/js/live_multi_source.js` (190 lines, new) is the read-through the other two
+  ports already have: `read({ countryCode, enabled, channels, store, composer })` → `{ rows, stage, status,
+  message, credentialRefusals, credentialNote }`, with `stage` ∈ `off | joined | degraded` and a sentence only
+  when degraded. Registered at `webos_app/app/index.html:36`, after `live_source_composer.js` and before the
+  screens. Call site `webos_app/app/js/screens/live.js:95-104` inside the existing success branch, so the composed
+  array becomes `allChannels` and the note paragraph (`#live-note`, `.about-note`) is painted by one `paintNote()`
+  that both branches call; the catch clears `allChannels`, `sourceNote` and `credentialNote` before it paints the
+  error view. Flag default `liveMultiSource: true` at `webos_app/app/js/store.js:39` (the owner's 2026-11-29
+  ruling, restored by `reset`), one `toggleRow` at `screens/settings.js:21` using the existing re-read-after-write
+  idiom, title and subtitle taken from `settings_screen.dart:235-237`. Suite
+  `Tests/webos/live_multi_source.test.js` (852 lines, 24 cases) and one `EXPECTED_FILES` entry at
+  `language_ceiling.test.js:204`. Numstat for the commit:
+  `9 1 Tests/webos/language_ceiling.test.js`, `852 0 Tests/webos/live_multi_source.test.js`,
+  `6 4 webos_app/app/index.html`, `190 0 webos_app/app/js/live_multi_source.js`,
+  `32 1 webos_app/app/js/screens/live.js`, `4 1 webos_app/app/js/screens/settings.js`,
+  `5 1 webos_app/app/js/store.js`.
+- **No write path, re-proved rather than assumed.** `git grep -n -e '\.save(' -e 'hasStored(' --
+  webos_app/app/js/screens` still exits 1 (no matches), and repo-wide `hasStored` appears only at its own
+  definition (`live_catalog_store.js:239`) and its export (`:254`); the only other call sites are tests proving a
+  read wrote nothing. The prerequisite grep for `liveCatalogStore liveSourceComposer` did
+  move, exactly as the brief predicted: the wrapper names both modules (`:64`, `:68`), so the seam has a consumer
+  now and still has no writer.
+- **Declared deviation - the mirrored seam diagnostic** (§37.3). Contract item 4 wants the two oversize sentences
+  chosen by comparing the port's *own* message constant; `live_catalog_store.js` does not export its constant and
+  editing that file is out of scope, so `:61` mirrors it as `oversizeDiagnostic`. It is pinned twice - behaviourally
+  by pushing a seeded over-ceiling document through the real seam (`A5`) and statically by extracting
+  `var MESSAGE_OVERSIZE =` from the seam source - so a seam rewording reddens the suite instead of passing
+  quietly.
+- **Persian copy discipline.** The three sentences are the Flutter ones, injected into the module by a generator
+  rather than retyped, and the suite compares them against
+  `flutter_app/lib/core/live_multi_source.dart` **at run time** rather than hardcoding a length, so the pin cannot
+  rot when the wording changes. Arabic-form `ي`/`ك` are asserted absent, ZWNJ counts are asserted per sentence, and
+  a one-code-point drift (`M9`) reddens the case.
+- **Falsifiability, not green.** Thirty-one mutations, each applied → suite run → `git restore` → hash equality
+  against `git rev-parse HEAD:<path>` → suite re-run green. Twenty-two inside the wrapper (gate short-circuit,
+  caller-array identity on the off and throwing paths, verdict passthrough, symbol-to-symbol size selection,
+  refusal-only counting, constant-vs-literal refusal code, the empty-join guard, zero-renders-no-line, copy drift,
+  mirror drift, `seam.clear()` insertion, re-raised read and join errors, discarded join, truncated list,
+  `noteText` separator, exported surface, a `Date.now(` host call, the Iran clause dropped from the gate alone, and
+  either a row name or the refusal code appended to the count line), four in `screens/live.js` (dropped catch
+  clearing, unpainted success note, flag no longer read at call time, note paragraph moved after the grid), one
+  each in `store.js`, `screens/settings.js`, `index.html` and the ceiling list, plus the nine-case fixture guard
+  falsified at 8 and at 10 cases **in a scratch tree copy** so the
+  repository fixture was never written. §37.4 holds the table with each row's reddened cases, first literal
+  `AssertionError` and revert hash. **Every one of the 24 cases is named by at least one mutation; nothing in the
+  suite is decoration, and no mutation left the tree modified** (`git status --porcelain` empty at the end,
+  `live_multi_source.js` back to `b80698667e8cf5bfda226f738754f31d89c3e919`).
+- **Screen glue, stated honestly.** The committed harness seals `document`, `localStorage`, `fetch`,
+  `TextEncoder`, `require`, `process` (`store_writes.test.js:60-64`) and its DOM double is `documentElement` plus
+  `createElement → {classList}` (`:100-112`), so `screens/live.js` cannot be rendered without stubbing the screen
+  rather than the seam. What is committed is therefore a source-text proof that goes red when the clearing line is
+  deleted (`M20`-`M23` all redden `live.js runs the wrapper in the success path and clears both note fields in its
+  catch`). **NOT VERIFIED, device-only:** wrap and height of a 68/93/114-code-point sentence in `.about-note`
+  (`app.css:304`) at 1280×720, whether a two-line note pushes the grid below the fold, remote-key focus traversal
+  with the paragraph present, and Chromium 68's handling of `hidden` on a `<p>`. No screenshot, no browser render,
+  no emulator is offered as evidence for any of them.
+- **Checks actually run on the final tree (LOCAL).** `node --test Tests/webos/live_multi_source.test.js` →
+  `ℹ tests 24 | ℹ pass 24 | ℹ fail 0`; `node --test Tests/webos/` →
+  `ℹ tests 229 | ℹ pass 229 | ℹ fail 0`; `node --check` over the 26 files of `webos_app/app/js` prints nothing.
+  Drivers `/tmp/mutation_sweep.js`, `/tmp/build_table.py`, `/tmp/append37.py` and the scratch tree
+  `/tmp/falsify_tree` were throwaway, live outside the repository, and the tree was removed; nothing in `/tmp` is
+  in any commit.
+- **Hosted predictions, arithmetic shown.** At `4fe717c` the webOS suites register 197 static `test(` sites
+  (67 + 40 + 22 + 21 + 20 + 11 + 6 + 10, per-file `git grep -c`), one of them
+  (`live_source_composer.test.js:310`) iterating the 9 fixture cases → `197 − 1 + 9 = 205`, the number job
+  `141251558992` printed for `af7180f`. This slice adds 24 static non-loop sites → **`205 → 229`**, and the local
+  full-suite run printed exactly `ℹ tests 229`. Unchanged by this commit and therefore predicted unchanged:
+  Flutter `🎉 276 tests passed, 1 skipped` + `No issues found!`, Swift
+  `==> live foundation assertions: 798 (floor 798)` + `live foundation OK`, `typecheck OK (53 files)`,
+  `node --check` gaining one file with no printed count, `Live API verification` still `completed/skipped`, the
+  macOS build job's 4 standing skipped steps, the Windows installer install-and-launch proof. A mismatch is a
+  finding to report verbatim, not a number to move; the hosted round of this head is reported in the task answer
+  and lands in this log with the next ledger commit.
+- **Non-goals kept.** No import UI, no catalog save, no success toast for a save that has no call site, no Swift
+  wiring, no fixture case added or edited, no CSS edited, F-3 recorded rather than implemented, and
+  `live_source_composer.js`'s now-stale "no screen imports this file yet" comments were left alone with §37.6 as
+  the pointer. Verdict unchanged: **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**

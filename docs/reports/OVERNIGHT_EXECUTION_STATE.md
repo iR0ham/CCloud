@@ -61,6 +61,14 @@ dated evidence below is a ledger and must not be restated as history that did no
   follow-ups on top of it in the same worktree: `0b31e31` plus this ledger commit. `main` remains
   `6dfd925095b0090b623443f396388fd4d552db63`, untouched. Any head written here is a snapshot; on resume re-run
   `git ls-remote` rather than trusting it.
+  **Superseded 2026-11-29 (task #66, the current state):** four commits sit above `af7180f` in
+  `/private/tmp/ccloud-pm-webos-writes` on `pm/webos-write-guards` - `24d4b74` (§36.8), `4815366` (§36.9
+  closure), `4fe717c` (the worktree that fails its own removal test) and `152513f`, the webOS read-path slice
+  plan §37 describes. `git ls-remote origin ci/github-first-foundation` re-read
+  `af7180f5cbfafcfda80c4f8200e9d690c8d30597` and `main` `6dfd925095b0090b623443f396388fd4d552db63` at the start
+  of this task, so none of the four has been seen by any hosted run yet. Task #66's single authorized push
+  carries the whole range `af7180f..<new head>`; the hosted numbers it must print are in the dated section
+  below, and the closure of that round belongs to the next ledger commit.
 - `main`: `6dfd925095b0090b623443f396388fd4d552db63` — untouched, never developed on.
 - Worktree: leader-authored slices keep running in isolated git worktrees because member agents share the primary
   checkout at `/Users/roham/Documents/CCloudMac`. `#55` used `/private/tmp/ccloud-pm-toggle`
@@ -1170,3 +1178,71 @@ means one push per round. Then either take B1-S (the Swift/webOS composer-and-re
 documented divergence) or re-open D3 from the real tree with the corrected premise above; D3 needs an owner
 decision about whether a hand-entered source that does not merge into an existing channel is the intended product
 behaviour before any code changes. Verdict unchanged: **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
+
+## 2026-11-29 (full-stack engineer, task #66) — webOS grew its read-through: the Iranian live list now joins the stored catalog
+
+**Where the branch stands at push time.** `ci/github-first-foundation` was `af7180f5cbfafcfda80c4f8200e9d690c8d30597`
+when this task began (re-read with `git ls-remote`, `main` `6dfd925095b0090b623443f396388fd4d552db63`), and the
+push carries `24d4b74` + `4815366` + `4fe717c` + `152513f` plus this task's ledger commit as one fast-forward. No
+force, no amend, no rebase, no second push, no tag, sign, notarize, publish, release or install, no Android
+emulator, and the owner's running app and authenticated session were not touched.
+
+**What this slice is.** Backlog item #57, read path only: `webos_app/app/js/live_multi_source.js` (190 lines) is
+the webOS mirror of `live_multi_source.dart`, registered at `index.html:36` and called from
+`screens/live.js:95-104` inside the existing success branch. `read({ countryCode, enabled, channels, store,
+composer })` returns `{ rows, stage, status, message, credentialRefusals, credentialNote }` with
+`stage` ∈ `off | joined | degraded`, a sentence only when degraded, the caller's own array on every path that adds
+nothing, and the stored bytes never written or cleared. Two fixed Persian lines reach one non-focusable
+`<p class="about-note" id="live-note">` between the search bar and the grid; the catch clears both note fields so
+an error view cannot wear a sentence about a list the viewer is not seeing. The flag `liveMultiSource` defaults to
+`true` in `store.js:39` and is switchable from the existing `نمایش محتوا` section using the re-read-after-write
+idiom. **No write path was added** - `git grep` for `.save(`/`hasStored(` under `app/js/screens` still exits 1.
+Non-goals held: no import UI, no catalog save, no success toast for an uncalled save, no Swift wiring, no fixture
+case added or edited, no CSS touched, F-3 still a recorded constraint, `live_catalog_store.js` /
+`live_source_composer.js` / `util.js` / `Sources/**` / `flutter_app/**` untouched, `MIN_ASSERTIONS` still 798, no
+LEDGER entry for `screens/live.js`.
+
+**Falsification, not green.** Thirty-one mutations across six repository files plus one scratch-tree fixture copy,
+each applied → suite run → `git restore` → `git hash-object` equal to `git rev-parse HEAD:<path>` → suite re-run
+green; §37.4 holds the table with each row's reddened cases and first literal `AssertionError`. Highlights: inserting
+`seam.clear()` reddens six cases, letting the wrapper re-raise a throwing read reddens two, rendering a zero refusal
+count as a line reddens five, a single code point of drift in one sentence reddens the cross-port copy case, and
+shortening the mirrored seam diagnostic reddens both of its pins. The gate was weakened twice - once entirely (`M1`)
+and once by dropping only the Iran clause (`M28`) - and both reddened. The nine-case fixture guard was falsified at 8
+and at 10 cases in a **scratch tree copy**, so the shared fixture in the repository was never written (it still holds
+9 cases and porcelain stayed clean). `M19` and `M27` were additionally re-run against the committed
+`language_ceiling.test.js`, which is the CI tripwire that must catch a host API and an unnamed module. Every one of
+the new suite's 24 cases is named by at least one mutation, so none of them is decoration.
+
+**LOCAL ONLY, and what the hosted round must print.** `node --test Tests/webos/live_multi_source.test.js` →
+`ℹ tests 24 | ℹ pass 24 | ℹ fail 0`; `node --test Tests/webos/` →
+`ℹ tests 229 | ℹ pass 229 | ℹ fail 0`; `node --check` over the 26 files of `webos_app/app/js` prints nothing.
+Those are supplementary; GitHub-hosted runners are the record. Prediction with arithmetic: webOS
+`# tests 205 → # tests 229 / # pass 229 / # fail 0 / # skipped 0` (197 static `test(` sites at `4fe717c`, minus the
+one loop head at `live_source_composer.test.js:310`, plus the 9 fixture cases it runs = 205; this slice registers
+24 more static non-loop sites), Flutter `🎉 276 tests passed, 1 skipped` and `No issues found!` unchanged, Swift
+`==> live foundation assertions: 798 (floor 798)` unchanged, `typecheck OK (53 files)` unchanged, `node --check`
+gaining one file with no printed count, `Live API verification` still `completed/skipped`, the macOS build job's 4
+standing skipped steps, and the Windows installer job still installing and launching the built `setup.exe`. A
+mismatch is a finding, reported verbatim; no code, test, floor or ledger line moves to hide one.
+
+**NOT VERIFIED by this slice, stated rather than smoothed.** The screen glue is proven at source level, not on a
+device: how the 68-, 93- and 114-code-point sentences wrap and how tall the note is at 1280×720, whether a
+two-line note pushes the grid below the fold on a TV remote, focus traversal with the paragraph present, and
+Chromium 68's handling of `hidden` on a `<p>` are all device-only and no screenshot, browser render or emulator run
+backs them. The committed harness seals `document`/`localStorage`/`fetch`/`TextEncoder`
+(`Tests/webos/store_writes.test.js:60-64`) and its DOM double is `documentElement` plus
+`createElement → {classList}` (`:100-112`), which is why the proof is the source-text case that goes red when the
+clearing line is deleted (`M20`-`M23`) instead of a bespoke render harness. Separately, the wrapper's
+"composer answered with nothing over a non-empty list" guard has no committed input that reaches it - it is
+reachable only through a future composer that filters, exactly as in Dart - and the case that labels it says so
+instead of pretending to cover it.
+
+**Consequences for the backlog and the next action.** Item #57's read side is now closed on webOS; its write side
+- an import/save UI - remains open and is the only way a device can ever hold a stored catalog on this port, which
+is why every read-path case in the suite seeds the seam directly. `live_source_composer.js:6`, `:42` and `:72` and
+`live_source_composer.test.js:578` now carry stale call-site claims and citations (see §37.6); they sit in a
+comment-only area this task was told not to edit, so a follow-up should reword them line-count-neutrally. The
+exact next action is the single fast-forward push of `af7180f..<this head>`, then watch Quality, CI and Build to
+terminal status and append the literal hosted lines to `EXECUTION_LOG.md`, plan §37 and this file as the next
+ledger commit. Verdict unchanged: **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**

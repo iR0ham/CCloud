@@ -2304,3 +2304,187 @@ test.`, `CCloud 2.0.0 (build 22)`, PID 6944). So §36 is now hosted evidence rat
 exception stated rather than smoothed over: §36.8's retraction commit `24d4b74` is **local and unpushed**, because
 this task's authorization covered exactly one push. Verdict unchanged: **DEVELOPMENT BUILDS VERIFIED — RELEASE
 BLOCKED.**
+
+## 37. TASK #66 - webOS reads the stored catalog into the Iranian live list (backlog item #57)
+
+Built on `4fe717c` as instructed, one implementation commit `152513f`, six paths, read side only: the wrapper
+`webos_app/app/js/live_multi_source.js` (190 lines), its registration at `webos_app/app/index.html:36`, the call
+site and the note paragraph in `webos_app/app/js/screens/live.js`, the flag default at
+`webos_app/app/js/store.js:39`, the settings row at `webos_app/app/js/screens/settings.js:21`, and
+`Tests/webos/live_multi_source.test.js` (852 lines, 24 cases). `live_catalog_store.js`, `live_source_composer.js`,
+`util.js`, `Sources/**`, `flutter_app/**`, `Tests/fixtures/**`, `.github/**`, `Legal/**` and every version file are
+untouched; `MIN_ASSERTIONS` stays 798 and no LEDGER entry was added. **No write path exists after this slice**:
+nothing here can create, persist or clear a stored catalog.
+
+**37.1 The prerequisite, re-checked, and the one grep this slice changed.** Both prerequisite greps held at
+`4fe717c` and were re-run at this head rather than trusted:
+
+```
+$ git grep -n -e liveCatalogStore -e liveSourceComposer -- webos_app
+webos_app/app/js/live_catalog_store.js:243:  CC.liveCatalogStore = {
+webos_app/app/js/live_multi_source.js:12: * (`git grep -n liveCatalogStore liveSourceComposer -- webos_app` answered only the two definitions), so a s
+webos_app/app/js/live_multi_source.js:64:    return CC.liveCatalogStore;
+webos_app/app/js/live_multi_source.js:68:    return CC.liveSourceComposer;
+webos_app/app/js/live_source_composer.js:532:  CC.liveSourceComposer = {
+
+$ git grep -n -e '\.save(' -e 'hasStored(' -- webos_app/app/js/screens ; echo "EXIT $?"
+EXIT 1 (no matches)
+```
+
+The first grep is the one the brief predicted would move: the wrapper names both modules at `:64` and `:68`, so
+the seam now has a consumer instead of only a definition. The second is still empty. `hasStored` in production
+code is only the definition (`live_catalog_store.js:239`) and its export (`:254`); every other call site is a
+test asserting that a read wrote nothing. So the read door this slice opens is the only
+new one, and the write door the prerequisite said did not exist still does not.
+
+**37.2 The interface as landed, contract item by item.** Line numbers are `live_multi_source.js` unless stated.
+
+1. Iran gate and flag gate short-circuit before storage is touched: `:133-135` returns before `var seam = …` at
+   `:137`, so an off flag or a non-Iranian pane performs no read at all. `A1`/`A2` assert a load counter that
+   never moved; `M1` and `M28` redden them.
+2. The flag ships ON (`store.js:39`, `liveMultiSource: true`), which is the owner's ruling of 2026-11-29, and
+   `reset` restores it because it lives in `DEFAULTS`.
+3. Three stages, message only when degraded: `STAGE_OFF`/`STAGE_JOINED`/`STAGE_DEGRADED` at `:45-47`,
+   `view()` at `:107-117` defaulting `message` to null, and only the five degraded returns (`:144`, `:152`,
+   `:160`, `:164`, `:172`) pass a sentence - the off return at `:134` and the joined return at `:175` pass null.
+4. The oversized sentence is chosen symbol to symbol - `:151` compares `outcome.message` with
+   `OVERSIZE_DIAGNOSTIC` - never by reading the document, and no `document.` token exists in the file (`A12`'s
+   host-token probe covers all thirteen).
+5. Fail-open and bytes untouched: every non-join path returns the caller's list (`:134`, `:144`, `:152`,
+   `:160`, `:164`, `:172`) and the seam is never asked to clear; `A4`, `A10` and the byte-identity case pin it,
+   and `M11` - inserting `seam.clear()` - reddens six cases.
+6. The count line counts **addresses** withheld, never channels, and zero refusals means no line at all:
+   `refusalCount` at `:96-105` sums only `composer().issueSecretRefusal`, and `view()` renders the sentence only
+   when the count is positive (`:115`). `M5` (sum everything) reddens the fold-gap case, `M8` (render zero)
+   reddens five.
+7. The Persian copy is the owner-approved Flutter wording, code point for code point: `:52` generic-unreadable
+   (68 code points), `:53` oversized (93), `:57` the count tail (114, leading space, because the count is
+   prepended by `credentialNote` at `:72-74`). The suite reads
+   `flutter_app/lib/core/live_multi_source.dart` at run time and compares the literals to those constants, so a
+   rewording on either port reddens `M9` rather than drifting silently. The three sentences as committed:
+   `فهرست ذخیره‌شدهٔ شبکه‌ها خوانده نشد؛ فهرست پیش‌فرض نمایش داده می‌شود`, `فهرست ذخیره‌شدهٔ شبکه‌ها بزرگ‌تر از حد مجاز است و خوانده نشد؛ فهرست پیش‌فرض نمایش داده می‌شود`, ` نشانی از فهرست ذخیره‌شده به‌دلیل داشتن نشان ورود استفاده نشد؛ شبکه‌ای که نشانی سالم دیگری نداشت در این فهرست نیست`.
+8. `issueSecretRefusal` is read from the composer's exported surface (`:98`); no literal appears in this file,
+   which `A12` asserts in both directions and `M6` reddens.
+9. Caller-array identity holds on every path that adds nothing (`view(built, …)`), and the composed array is what
+   the screen then renders; `A11` asserts it by reference for off, non-Iran, absent, corrupt, oversized and
+   throwing reads, and `M2`/`M12`/`M13` each redden it.
+10. No disclosure string carries data: `credentialNote(n)` is `CC.faDigits(n) + NOTE_TAIL` and nothing else, so no
+    address, query key, host, channel name or codec text can reach it. `M30` (append a row name) and `M31`
+    (append the refusal code) both redden `A8`.
+
+**37.3 Declared deviation - the mirrored seam diagnostic.** Contract item 4 asks for a symbol comparison, and
+`live_catalog_store.js` keeps its oversize sentence private: `MESSAGE_OVERSIZE` (`live_catalog_store.js:58`) is
+not part of the exported surface at `:243-255`. Editing that file is outside this task's scope, so `:61` mirrors it as
+`OVERSIZE_DIAGNOSTIC = 'live catalog document exceeds the storage size limit'` and exports it as
+`oversizeDiagnostic`. The mirror is pinned twice, which is what makes the deviation defensible instead of
+merely convenient: behaviourally, a seeded over-ceiling
+document goes through the real seam and the wrapper must answer with the size sentence (`A5`), and statically,
+the suite extracts the `var MESSAGE_OVERSIZE =` literal from `live_catalog_store.js` and asserts the two strings
+are equal. `M10` - shortening the mirror - reddens both, so a seam rewording can no longer pass quietly. The
+alternative that removes the duplication (export the constant from the seam) edits a file this task may not touch
+and is left for whoever owns that module.
+
+**37.4 Falsifiability - thirty-one mutations, none of them a no-op.** Every mutation below was applied, the suite
+run, the file reverted with `git restore`, and the revert proven by
+`git hash-object <path>` equal to `git rev-parse HEAD:<path>`, then the suite re-run. Driver:
+`/tmp/mutation_sweep.js` (throwaway, not committed). Command:
+`cd /private/tmp/ccloud-pm-webos-writes && node /tmp/mutation_sweep.js`.
+
+| # | mutation | file | fail | cases that reddened | first literal assertion | revert / re-run |
+| --- | --- | --- | --- | --- | --- | --- |
+| M1 | gate stops short-circuiting | `live_multi_source.js` | 3 | `A1 an off flag hands back the caller list untouched and reaches no storage`<br>`A2 a non-Iran country hands back the caller list untouched and reaches no storage`<br>`A11 every path that adds nothing returns the caller array itself` | `AssertionError: an off flag is not a join and not a failure` | EQUAL / green |
+| M2 | off path copies the caller list | `live_multi_source.js` | 3 | `A1 an off flag hands back the caller list untouched and reaches no storage`<br>`A2 a non-Iran country hands back the caller list untouched and reaches no storage`<br>`A11 every path that adds nothing returns the caller array itself` | `AssertionError: the caller's own array is what the screen renders` | EQUAL / green |
+| M3 | corrupt path invents its verdict | `live_multi_source.js` | 2 | `A4 undecodable bytes degrade to the caller list, disclosed, with the document left where it is`<br>`A5 a document over the ceiling gets the size sentence, not the generic one` | `AssertionError: and the seam's word, not a wrapper-invented one` | EQUAL / green |
+| M4 | size sentence compared to the wrong constant | `live_multi_source.js` | 1 | `A5 a document over the ceiling gets the size sentence, not the generic one` | `AssertionError: the size reason, chosen from the seam's own diagnostic` | EQUAL / green |
+| M5 | count sums every issue code | `live_multi_source.js` | 1 | `the count sums only refusals, so a fold-gap diagnostic never inflates it` | `AssertionError: a measured normalisation gap is not a withheld address` | EQUAL / green |
+| M6 | refusal code restated as a literal | `live_multi_source.js` | 1 | `A12 the new module and the patched screen are clean under the ceiling union without a LEDGER entry` | `AssertionError: the refusal code is read from the composer's exported constant, never restated as a literal here` | EQUAL / green |
+| M7 | empty-join guard removed | `live_multi_source.js` | 1 | `a join that answers with nothing over a non-empty list is refused, not shown` | `AssertionError: an empty answer over a real list is the empty screen D3 forbids` | EQUAL / green |
+| M8 | zero renders as a count line | `live_multi_source.js` | 5 | `A1 an off flag hands back the caller list untouched and reaches no storage`<br>`A3 a device that never stored a catalog joins to the same list and owes no sentence`<br>`A9 a join that withheld nothing has no count line at all`<br>`the count sums only refusals, so a fold-gap diagnostic never inflates it`<br>`A10 no fixture case ever shortens the built-in list` | `AssertionError: and no count line either` | EQUAL / green |
+| M9 | one code point of the approved copy drifts | `live_multi_source.js` | 1 | `the webOS sentences are the Flutter sentences, code point for code point` | `AssertionError: the generic unreadable sentence drifted from Flutter` | EQUAL / green |
+| M10 | mirrored seam diagnostic drifts | `live_multi_source.js` | 2 | `the mirrored seam diagnostic is the literal the seam really emits`<br>`A5 a document over the ceiling gets the size sentence, not the generic one` | `AssertionError: the wrapper compares the seam's fixed diagnostic symbol to symbol, so if the seam rewords it this mirror has to move with it` | EQUAL / green |
+| M11 | the read clears what it just read | `live_multi_source.js` | 6 | `A2 a non-Iran country hands back the caller list untouched and reaches no storage`<br>`A4 undecodable bytes degrade to the caller list, disclosed, with the document left where it is`<br>`A5 a document over the ceiling gets the size sentence, not the generic one`<br>`a throwing join degrades too, and keeps the verdict the read did reach`<br>`a join that answers with nothing over a non-empty list is refused, not shown`<br>`the read path writes nothing: a composed list leaves the stored document byte-identical` | `AssertionError: rule 2: an unreadable document is reported, never cleared` | EQUAL / green |
+| M12 | throwing-read path copies the list | `live_multi_source.js` | 2 | `A6 a throwing read degrades with no verdict, and no exception reaches the screen`<br>`A11 every path that adds nothing returns the caller array itself` | `AssertionError: a crashing read costs the viewer their list nothing` | EQUAL / green |
+| M13 | a throwing read is re-raised | `live_multi_source.js` | 2 | `A6 a throwing read degrades with no verdict, and no exception reaches the screen`<br>`A11 every path that adds nothing returns the caller array itself` | `Error: storage answered a different shape` | EQUAL / green |
+| M14 | a throwing join is re-raised | `live_multi_source.js` | 1 | `a throwing join degrades too, and keeps the verdict the read did reach` | `Error: the composer met a document shape it did not expect` | EQUAL / green |
+| M15 | the join result is discarded | `live_multi_source.js` | 1 | `A7 a stored row the built-in list lacks lands in the composed list` | `AssertionError: the fixture's own user-only row reached the list` | EQUAL / green |
+| M16 | the composed list is truncated | `live_multi_source.js` | 3 | `A3 a device that never stored a catalog joins to the same list and owes no sentence`<br>`A7 a stored row the built-in list lacks lands in the composed list`<br>`A10 no fixture case ever shortens the built-in list` | `AssertionError: the built-in rows are the whole list` | EQUAL / green |
+| M17 | noteText drops the space between lines | `live_multi_source.js` | 1 | `noteText joins at most the two lines, degradation first, and never a third` | `AssertionError: the degradation line leads, because it explains the list` | EQUAL / green |
+| M18 | the gate constant leaves the surface | `live_multi_source.js` | 1 | `the wrapper attaches to the shared namespace and exports the three stage words and three sentences` | `AssertionError: the surface is the gate constant, the three stage words, the fixed sentences, the joiner and read, no more` | EQUAL / green |
+| M19 | a host API reaches the wrapper | `live_multi_source.js` | 1 | `A12 the new module and the patched screen are clean under the ceiling union without a LEDGER entry` | `AssertionError: live_multi_source.js reaches Date.now(, which belongs to another file` | EQUAL / green |
+| M20 | the catch keeps the withheld-address line | `screens/live.js` | 1 | `live.js runs the wrapper in the success path and clears both note fields in its catch` | `AssertionError: and neither may the withheld-address line (F-a rule)` | EQUAL / green |
+| M21 | the success path never paints the note | `screens/live.js` | 1 | `live.js runs the wrapper in the success path and clears both note fields in its catch` | `AssertionError: the success repaint and the error path are its two callers` | EQUAL / green |
+| M22 | the flag stops being read at call time | `screens/live.js` | 2 | `live.js runs the wrapper in the success path and clears both note fields in its catch`<br>`the flag ships on and the settings screen can turn it back off` | `AssertionError: the flag is read at call time` | EQUAL / green |
+| M23 | the note paragraph moves after the grid | `screens/live.js` | 1 | `live.js runs the wrapper in the success path and clears both note fields in its catch` | `AssertionError: the paragraph sits between the search bar and the grid` | EQUAL / green |
+| M24 | the toggle ships off | `store.js` | 1 | `the flag ships on and the settings screen can turn it back off` | `AssertionError: D1 as the owner ruled on 2026-11-29: default on` | EQUAL / green |
+| M25 | the settings row points at another key | `screens/settings.js` | 1 | `the flag ships on and the settings screen can turn it back off` | `AssertionError: one row for one key, so two switches cannot disagree` | EQUAL / green |
+| M26 | the module is not loaded by the page | `index.html` | 1 | `index.html registers the wrapper after the modules it calls and before the screens` | `AssertionError: live_multi_source.js is never loaded by index.html, so the device cannot use it` | EQUAL / green |
+| M27 | the ceiling walk stops naming the module | `language_ceiling.test.js` | 1 | `A12 the new module and the patched screen are clean under the ceiling union without a LEDGER entry` | `AssertionError: the ceiling walk does not name the new module yet` | EQUAL / green |
+| M28 | the gate keeps the flag test but drops the Iran clause | `live_multi_source.js:133` | 2 | `A2 a non-Iran country hands back the caller list untouched and reaches no storage`<br>`A11 every path that adds nothing returns the caller array itself` | `AssertionError: GB is not the Iranian pane` | EQUAL / green |
+| M29 | the shared fixture holds 8 cases, then 10, instead of nine | scratch-tree copy of `composer_cases.json` | 2 / 1 | `the fixture this suite sweeps is still the nine shared cases`<br>`the count sums only refusals, so a fold-gap diagnostic never inflates it` | `AssertionError: the shared fixture no longer carries the fold-gap-diagnostic case this suite reads` then `AssertionError: this suite's sweep is defined by that number` | the repository fixture was never written (still 9 cases, clean porcelain)<br>re-run green |
+| M30 | a row name reaches the count line | `live_multi_source.js:115` | 1 | `A8 the count line counts withheld addresses and carries no address text` | `AssertionError: the view's line is the module's own sentence` | EQUAL / green |
+| M31 | the count line quotes the refusal code | `live_multi_source.js:115` | 1 | `A8 the count line counts withheld addresses and carries no address text` | `AssertionError: the view's line is the module's own sentence` | EQUAL / green |
+
+`M19` and `M27` were re-run against the **committed** ceiling suite rather than only against this slice's copy of
+its rules, because that suite is the CI tripwire: `Date.now(` in the wrapper reddens
+`every module is inside the ceiling union, or the construct it uses is named in the ledger`, and deleting the
+module from `EXPECTED_FILES` (`language_ceiling.test.js:204`) reddens
+`the walk covers exactly the modules of webos_app/app/js, and no module escapes it`. Both reverted
+(`b80698667e8cf5bfda226f738754f31d89c3e919`, `f9a9e36e1ba9b7e42f80f0affd1dc363c17ee292`). `M29` runs the same
+suite in a scratch tree whose fixture copy holds 8 and then 10 cases, so the nine-case guard is proven
+sensitive in both directions without `Tests/fixtures/**` ever being written. Result: **all 24 cases in the new
+suite are named by at least one mutation**, and no case stayed green under its own mutation, so none of them is
+decoration.
+
+**37.5 Screen glue - what the committed proof is, and what is NOT VERIFIED.** The committed harness seals
+`document`, `localStorage`, `fetch` and `TextEncoder` (`Tests/webos/store_writes.test.js:60-64`) and its fake DOM
+is `documentElement` plus `createElement → {classList}` (`:100-112`). Rendering `screens/live.js` would mean
+stubbing `container.querySelector`, `innerHTML` parsing, `CC.ui.*`, `CC.live.channels` and `CC.player.open` - the
+screen, not the seam - and the brief forbids both a bespoke harness and editing another suite's shared one. The
+committed proof is therefore source-text: `live.js runs the wrapper in the success path and clears both note
+fields in its catch` reads the file and pins the wrapper call inside the success branch, `allChannels =
+view.rows`, both note fields cleared in the catch, the paragraph's position between `.live-bar` and
+`#live-channels`, and that it carries no `focusable`/`tabindex`. `M20`, `M21`, `M22` and `M23` each redden it,
+which is the "goes red when the clearing line is deleted" requirement, met without a DOM. **NOT VERIFIED, and
+device-only:** how the two fixed sentences wrap and how tall the paragraph is at 1280×720, whether a two-line
+note pushes the grid below the fold on a remote, focus traversal with the paragraph present, and Chromium 68's
+handling of `hidden` on a `<p>`. No screenshot, no emulator, no browser render backs those; `.about-note`
+(`webos_app/app/css/app.css:304`) is used as the existing render home precisely because it needs no CSS change,
+and `#live-count` was avoided because it is `white-space: nowrap`.
+
+**37.6 Dated pointers this slice makes stale (comment-only areas, deliberately not edited).** Three comments in
+`live_source_composer.js` describe a world where the join had no consumer, and `152513f` ends that: `:6` ("no
+screen imports this file yet, and `js/screens/live.js` still renders the fetch's own list"), `:72` ("the two
+values `js/screens/live.js` will pass in S2" - the wrapper passes `channels` and `state` and lets the composer
+supply both ids itself), and `:42`'s citation `screens/live.js:67` → now `:74`, inside the
+`CC.player.open` call that starts at `:72`. `live_source_composer.test.js:578`
+cites `screens/live.js:49` for the label filter → now `:56`. Nothing edits those files; this paragraph is the
+pointer.
+
+**37.7 The identity claim, stated exactly.** `screens/live.js:100` assigns `view.rows` to `allChannels`;
+`paintChannels` then renders `allChannels.filter(…)` (`:54-56`) and the player receives that filtered array as
+`channels:` (`:75`). So the honest statement is: the wrapper's array is the screen's list, and the player's
+up/down list is derived from it - not "the player holds the same array object as `view.rows`", which would be
+false whenever a search term is active. On every path that adds nothing, the array the screen renders *is* the
+fetch's array, by reference, and that is what `A11` pins.
+
+**37.8 Local evidence, and the hosted predictions this state must show.** Local, session-authorized, and labelled
+LOCAL - the hosted runner is the record. `node --test Tests/webos/` → `ℹ tests 229 | ℹ pass 229 | ℹ fail 0`;
+`node --test Tests/webos/live_multi_source.test.js` → `ℹ tests 24 | ℹ pass 24 | ℹ fail 0`; `node --check` over
+the 26 files of `webos_app/app/js` prints nothing. The arithmetic for the sweep count, so the hosted number is a
+prediction rather than a hope: at `4fe717c` the nine webOS suites hold 197 static `test(` registration sites
+(`channel_identity` 67, `playlist_parser` 40, `live_catalog_store` 22, `store_writes` 21, `live_contracts` 20,
+`live_source_composer` 11, `language_ceiling` 6, `transport` 10), one of which
+(`live_source_composer.test.js:310`) runs once per fixture case, so `197 − 1 + 9 = 205` - the exact figure
+§36.9 recorded from job `141251558992`. This slice adds 24 static, non-loop sites, so the bundle now holds
+`221` static sites: `220` at column zero plus the one indented loop head. The hosted webOS run must therefore
+print `# tests 229 / # pass 229 / # fail 0 /
+# skipped 0`. Everything outside the webOS bundle is unchanged by this commit, so: Flutter
+`🎉 276 tests passed, 1 skipped` and `No issues found!`, Swift `==> live foundation assertions: 798 (floor 798)`
+and `live foundation OK`, `typecheck OK (53 files)`, `node --check` gaining exactly one file with no printed
+count, `Live API verification` still `completed/skipped`, the macOS build job's 4 standing skipped steps, and the
+Windows installer job still installing and launching. Any mismatch is a finding to report verbatim, not a number
+to move.
+
+**37.9 Non-goals kept.** No import UI, no catalog save, no success toast for a save with no call site, no Swift
+wiring, no fixture case added or edited, no CSS file touched, no `app.css` change, and F-3 is recorded rather
+than implemented. Verdict unchanged: **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
