@@ -449,3 +449,66 @@ test('the settings screen re-reads stored values instead of trusting the click',
   assert.match(src, /CC\.settings\.get\('fontScale'\)/,
     'the font-scale stepper must print the stored scale, not the requested one');
 });
+
+// ---- the multi-source toggle is a stored setting, not a screen state (task #68, W3) ----
+
+// Every settings case above this line is about a write the device refused. None of them says that a write the
+// device *accepted* can outlive the process that made it, which is the half a viewer actually depends on: turn
+// the catalog join off in the living room, switch the TV off, and it must still be off tomorrow. `screens/live.js`
+// reads this key at call time, so a flag that lived only in memory would silently return on every relaunch.
+//
+// Three separable claims are checked, because each has its own way of passing for the wrong reason. A `set` and a
+// `get` inside one boot would pass with the value held only in the in-memory object, so the bytes under
+// `ccloud.settings` are parsed and compared. A `get` after `relaunch` would pass on a document that stored the
+// four characters `true` or the string `'false'`, so the parsed type is asserted too. And `Object.assign` in
+// `store.js` puts `DEFAULTS` underneath the stored document, which means a stored `false` beating the default
+// `true` is a property of that merge order rather than of this test — so the default half is read from a boot
+// with no document at all, where the key exists in memory and nowhere in storage, and the persisted half is read
+// back from a relaunch over the same storage double.
+//
+// The key name is written literally here, which the three-site contract in
+// `Tests/webos/live_multi_source.test.js` exists to avoid: this file owns the persistence seam, and the shared-name
+// assertions live there so a rename reddens one named contract rather than every file that spells the key.
+test('a stored multi-source off survives a relaunch and beats the default on', function () {
+  const fresh = boot();
+  assert.equal(
+    fresh.settings.get('liveMultiSource'),
+    true,
+    'with no stored document at all the flag reads on, which is a team leader decision of 2026-11-29 awaiting ' +
+    'owner ratification, not an owner ruling'
+  );
+  assert.equal(
+    fresh.__storage.data['ccloud.settings'],
+    undefined,
+    'and that reading is the default, not a document this boot wrote to look like one'
+  );
+
+  const CC = boot();
+  assert.equal(
+    CC.settings.set('liveMultiSource', false),
+    true,
+    'the device has to accept the change before anything can persist through it'
+  );
+  assert.equal(CC.writes.failed(), false, 'and the recorder must say the write landed');
+
+  const stored = CC.__storage.data['ccloud.settings'];
+  assert.equal(typeof stored, 'string',
+    'a write the store reports as landed has to leave a document behind, not only a new in-memory value');
+  assert.equal(typeof JSON.parse(stored).liveMultiSource, 'boolean',
+    'the document must hold a boolean, because a stored string "false" would read as on through any truthiness test');
+  assert.equal(JSON.parse(stored).liveMultiSource, false, 'the bytes under ccloud.settings say off');
+
+  const relaunched = relaunch(CC);
+  assert.equal(relaunched.settings.get('liveMultiSource'), false,
+    'a relaunch reads the stored off, so DEFAULTS did not shadow the viewer\'s choice');
+  assert.equal(relaunched.writes.failed(), false, 'reading is not writing: a clean relaunch records no fault');
+
+  // The other direction, so the case is about persistence rather than about one value happening to stick.
+  assert.equal(relaunched.settings.set('liveMultiSource', true), true);
+  assert.equal(JSON.parse(relaunched.__storage.data['ccloud.settings']).liveMultiSource, true);
+  assert.equal(
+    relaunch(relaunched).settings.get('liveMultiSource'),
+    true,
+    'and on survives a relaunch exactly the way off does'
+  );
+});

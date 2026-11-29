@@ -58,6 +58,16 @@ const COMPOSER_MODULE = 'live_source_composer.js';
 const MODULE = 'live_multi_source.js';
 const LIVE_SCREEN = 'screens/live.js';
 
+// Task #68 (W2): the one name the three webOS sites share. Before this round the file asserted each site with its
+// own copy of the string, so a rename at one site could still read as «present» because the same text survived
+// somewhere else in the same file. Everything that compares keys now goes through this constant, and the literal
+// only ever appears here.
+const MULTI_SOURCE_KEY = 'liveMultiSource';
+
+// The exact `enabled` initializer the live screen has to hand the wrapper (task #68, W1). `=== true` rather than a
+// truthiness test is §26.4 D3's rule: a stored value that is not the boolean true must not switch the join on.
+const ENABLED_ARGUMENT = "CC.settings.get('" + MULTI_SOURCE_KEY + "') === true";
+
 // The modules this slice needs, in `index.html` order: the eight the two seam suites already boot, plus the
 // wrapper on top. Keeping the list identical to `Tests/webos/live_catalog_store.test.js:37-46` is the point —
 // a device that boots one of these suites boots the same stack.
@@ -680,7 +690,20 @@ test('live.js runs the wrapper in the success path and clears both note fields i
     'the list is composed before it is painted'
   );
   assert.notEqual(success.indexOf('countryCode: selected.code'), -1, 'the gate country is the pane the viewer chose');
-  assert.notEqual(success.indexOf("CC.settings.get('liveMultiSource')"), -1, 'the flag is read at call time');
+  // Task #68 (W1): scraped out of the wrapper call's own argument list, not searched for in the file. The check
+  // this replaces was `success.indexOf("CC.settings.get('liveMultiSource')") !== -1`, which a decoy survived: the
+  // string could live in the catch path or in an unused local while the call passed `enabled: true`, and the
+  // screen would then join a stored catalog for every viewer regardless of the setting.
+  const enabled = scrapeReadEnabled(source);
+  assert.equal(
+    enabled.value,
+    ENABLED_ARGUMENT,
+    'the flag is read at call time, by the very call that asks the wrapper to join'
+  );
+  assert.ok(
+    enabled.at > enabled.from && enabled.at < enabled.to && enabled.from > enabled.call,
+    'and that read sits inside the argument list of the call this suite anchors on, not merely in the same file'
+  );
   assert.notEqual(success.indexOf('sourceNote = view.message'), -1, 'the F-a line comes from the view');
   assert.notEqual(success.indexOf('credentialNote = view.credentialNote'), -1, 'and so does the F-b line');
 
@@ -722,7 +745,46 @@ test('the flag ships on and the settings screen can turn it back off', function 
   );
 
   const live = fs.readFileSync(path.join(JS_DIR, LIVE_SCREEN), 'utf8');
-  assert.notEqual(live.indexOf("CC.settings.get('liveMultiSource')"), -1, 'the screen reads the key the toggle writes');
+  // Task #68 (W1), second site: the key the screen reads is compared as the extracted name of the settings call
+  // inside the scraped argument list, so a presence check elsewhere in the file can no longer carry this claim.
+  const enabled = scrapeReadEnabled(live);
+  assert.equal(readKeyOf(enabled.value), MULTI_SOURCE_KEY, 'the screen reads the key the toggle writes');
+  assert.ok(
+    enabled.at > enabled.from && enabled.at < enabled.to,
+    'and it reads it from the wrapper call, which is the only read whose result can change what is painted'
+  );
+});
+
+// ---- the one key, three sites (task #68, W2) ----------------------------------
+
+// `store.js` defaults it, `screens/settings.js` writes it, `screens/live.js` reads it. Each of the three used to be
+// asserted with its own literal in its own test, which proved three files contain a string and proved nothing
+// about them agreeing: the copy could be identical while the wiring named different keys. Here each site is located
+// without its neighbours (the read by its call argument, the row by its title copy, the default by the DEFAULTS
+// key list), the name is extracted from that location, and only then are the three compared — to each other and
+// to the one constant this file names. Rename any single site and a different assertion goes red each time,
+// which is the point of writing it as a contract instead of three presence checks.
+test('one settings key is shared by the default, the row that writes it and the screen that reads it', function () {
+  const store = fs.readFileSync(path.join(JS_DIR, 'store.js'), 'utf8');
+  const settings = fs.readFileSync(path.join(JS_DIR, 'screens', 'settings.js'), 'utf8');
+  const live = fs.readFileSync(path.join(JS_DIR, LIVE_SCREEN), 'utf8');
+
+  const readKey = readKeyOf(scrapeReadEnabled(live).value);
+  const rows = toggleRowKeys(settings).filter(function (row) {
+    return row.title.indexOf('چندمنبعی') !== -1;
+  });
+  assert.equal(rows.length, 1, 'exactly one settings toggle carries the multi-source title copy');
+  const entries = defaultsEntries(store).filter(function (entry) { return entry.key === readKey; });
+  assert.equal(entries.length, 1, 'the key the screen reads has exactly one declared default to fall back on');
+
+  assert.equal(readKey, MULTI_SOURCE_KEY, 'the read moved to its own key name');
+  assert.equal(rows[0].key, MULTI_SOURCE_KEY, 'the settings row writes a different key than the screen reads');
+  assert.equal(entries[0].key, MULTI_SOURCE_KEY, 'the store defaults a different key than the screen reads');
+  assert.equal(
+    entries[0].value,
+    'true',
+    'and the shared key is the one the 2026-11-29 team leader decision defaults on, awaiting owner ratification'
+  );
 });
 
 // ---- shared fixture guard: this suite reads what the other two ports read ------
@@ -830,6 +892,150 @@ function dartLiteral(source, name) {
   const parts = body.match(/'([^']*)'/g);
   assert.ok(parts && parts.length > 0, name + ' has no string literal left to compare against');
   return parts.map(function (part) { return part.slice(1, -1); }).join('');
+}
+
+// ---- structural scrapes (task #68, W1 and W2) ---------------------------------
+
+// These four read a call or an object literal out of a source file instead of searching it for a string, and the
+// difference is the whole reason they exist: a presence check cannot tell «the screen reads the flag where the
+// join is asked for» from «the file mentions reading the flag somewhere». All of them work on `codeOnly` output,
+// the same comment-removed text `language_ceiling.test.js` walks, so a commented-out call can no longer satisfy a
+// check either. Offsets are positions in that comment-stripped text, never in the file as bytes, and they are only
+// ever compared to each other.
+
+/** Index past the run of whitespace starting at `at`. */
+function skipSpace(text, at) {
+  while (at < text.length && /\s/.test(text.charAt(at))) at += 1;
+  return at;
+}
+
+/** Index of the `}` that closes the `{` at `open`, or -1. Quotes are skipped so `'{'` cannot end a literal early. */
+function matchBrace(text, open) {
+  let depth = 0;
+  for (let i = open; i < text.length; i += 1) {
+    const character = text.charAt(i);
+    if (character === "'" || character === '"') {
+      i = endOfString(text, i, character);
+      continue;
+    }
+    if (character === '{') depth += 1;
+    else if (character === '}') {
+      depth -= 1;
+      if (depth === 0) return i;
+    }
+  }
+  return -1;
+}
+
+/** Index of the quote closing the string that opens at `open`. An unterminated string ends at the file's end. */
+function endOfString(text, open, quote) {
+  for (let i = open + 1; i < text.length; i += 1) {
+    const character = text.charAt(i);
+    if (character === '\\') {
+      i += 1;
+      continue;
+    }
+    if (character === quote) return i;
+  }
+  return text.length;
+}
+
+/**
+ * The comma-separated top level of an object literal body, as `{ start, text }` with absolute `start` offsets.
+ * Commas inside nested braces, brackets, parentheses or strings do not split, so a property's own text is
+ * whatever the object passes under that name and nothing deeper.
+ */
+function splitTopLevel(body, base) {
+  const parts = [];
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < body.length; i += 1) {
+    const character = body.charAt(i);
+    if (character === "'" || character === '"') {
+      i = endOfString(body, i, character);
+      continue;
+    }
+    if (character === '{' || character === '[' || character === '(') depth += 1;
+    else if (character === '}' || character === ']' || character === ')') depth -= 1;
+    else if (character === ',' && depth === 0) {
+      parts.push({ start: base + start, text: body.slice(start, i) });
+      start = i + 1;
+    }
+  }
+  parts.push({ start: base + start, text: body.slice(start) });
+  return parts;
+}
+
+/**
+ * The `enabled` argument of the live screen's single `CC.liveMultiSource.read({ ... })` call: its initializer text
+ * plus the offsets that place it inside that call. One call site is asserted because two would make «the» read
+ * ambiguous, and an unquoted-`enabled`-key shape change fails with a stated reason rather than returning a
+ * silently different property.
+ */
+function scrapeReadEnabled(source) {
+  const code = codeOnly(source);
+  const marker = 'CC.liveMultiSource.read(';
+  const call = code.indexOf(marker);
+  assert.notEqual(call, -1, 'the live screen no longer asks the wrapper to join, so there is no argument list left');
+  assert.equal(code.lastIndexOf(marker), call, 'the wrapper must be called from one place, or this scrape has no anchor');
+
+  const open = skipSpace(code, call + marker.length);
+  assert.equal(code.charAt(open), '{', 'the wrapper is no longer called with an object literal, so this scrape needs rewriting');
+  const close = matchBrace(code, open);
+  assert.notEqual(close, -1, 'the read call\'s object literal never closes');
+
+  let found = null;
+  const parts = splitTopLevel(code.slice(open + 1, close), open + 1);
+  for (const part of parts) {
+    const key = /^\s*([A-Za-z_$][A-Za-z0-9_$]*)\s*:/.exec(part.text);
+    if (!key || key[1] !== 'enabled') continue;
+    assert.equal(found, null, 'the read call passes `enabled` twice, so the screen gates the join twice');
+    found = { at: part.start + key[0].length, value: part.text.slice(key[0].length).trim() };
+  }
+  assert.notEqual(found, null, 'the read call no longer passes an `enabled` argument at all');
+  return { call: call, from: open, to: close, at: found.at, value: found.value };
+}
+
+/** The storage key an `enabled` initializer names, and nothing else: the strict read is part of the contract. */
+function readKeyOf(expression) {
+  const match = /^CC\.settings\.get\('([^']*)'\)\s*===\s*true$/.exec(expression);
+  assert.ok(match, 'the `enabled` argument is no longer a strict settings read of one key, so there is no key to ' +
+    'compare: ' + expression);
+  return match[1];
+}
+
+/** Every `toggleRow(title, key, ...)` pair in the settings screen, in source order. */
+function toggleRowKeys(source) {
+  const code = codeOnly(source);
+  const rows = [];
+  const pattern = /toggleRow\(\s*'([^']*)'\s*,\s*'([^']*)'/g;
+  let match = pattern.exec(code);
+  while (match !== null) {
+    rows.push({ title: match[1], key: match[2] });
+    match = pattern.exec(code);
+  }
+  assert.ok(rows.length > 0, 'the settings screen no longer builds toggles this contract can name');
+  return rows;
+}
+
+/** Every `key: literal` pair in `store.js`'s `DEFAULTS` object, with the literal kept as written. */
+function defaultsEntries(source) {
+  const code = codeOnly(source);
+  const anchor = 'var DEFAULTS = {';
+  const from = code.indexOf(anchor);
+  assert.notEqual(from, -1, 'store.js no longer declares its defaults where this contract reads them');
+  const open = from + anchor.length - 1;
+  const close = matchBrace(code, open);
+  assert.notEqual(close, -1, 'the DEFAULTS object literal never closes');
+  const entries = [];
+  const parts = splitTopLevel(code.slice(open + 1, close), open + 1);
+  for (const part of parts) {
+    const key = /^\s*([A-Za-z_$][A-Za-z0-9_$]*)\s*:/.exec(part.text);
+    if (!key) continue;
+    entries.push({ key: key[1], value: part.text.slice(key[0].length).replace(/\s+/g, '') });
+  }
+  assert.ok(entries.length > 0, 'DEFAULTS no longer declares any key this contract can read');
+  return entries;
 }
 
 /** The credential sentence as Dart writes it, interpolation marker still in front of the literal tail. */
