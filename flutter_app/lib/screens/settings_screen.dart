@@ -733,24 +733,52 @@ class _Section extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
-      decoration: BoxDecoration(
-        color: context.palette.card,
+    // Task #70 (I1): the card *is* the Material. This was a `Container` with a `BoxDecoration`, and
+    // `_findIntermediateWidget` (SDK `list_tile.dart:1181-1200`) stops the ancestor walk at the first `Material`
+    // while reporting any `DecoratedBox`/`ColoredBox` with a non-zero alpha it crosses on the way
+    // (`list_tile.dart:1147-1177`, summary at `:1154`). `AppColors.darkCard` / `lightCard` are both opaque, so the
+    // card was exactly that intermediate painted box: the `Scaffold`'s Material at `ui/shell.dart:356`/`:386`
+    // painted the rows' splash, hover and `tileColor` *under* it, and no build configuration could see them.
+    // `elevation: 0` keeps that shadow absent by construction - the SDK skips `drawShadow` unless elevation is
+    // non-zero (`proxy_box.dart:2337`, `:2232`) - and `applySurfaceTint` returns the colour untouched when no
+    // `surfaceTintColor` is given (`elevation_overlay.dart:31-39`), so the fill stays `context.palette.card` in both
+    // themes. The border is parity, not approximation: `Border.all` defaults to `width: 1.0` with
+    // `strokeAlignInside` (`box_border.dart:466-471`) and `BorderSide`'s own default is the same (`borders.dart:73`,
+    // `:167`), which makes `RoundedRectangleBorder.paint` draw a 1.0px ring entirely inside the rect
+    // (`rounded_rectangle_border.dart:124-139`) - the same pixels the `BoxDecoration` drew, and nothing for the
+    // shape clip to trim. Padding moves to the inner `Padding` because `Material` adds no dimensions of its own, so
+    // the content still starts 16/14/16/10 from the card edge and the `Column` keeps stretching its children.
+    // Passing `shape` (rather than `borderRadius`) puts the build on the `_MaterialInterior` path, because the
+    // shadowless `AnimatedPhysicalModel` fast path needs `shape == null` (`material.dart:511`, `:548-559`); that
+    // path is also what gives the rows an ink owner, since the widget order is `PhysicalShape` fill ->
+    // `_ShapeBorderPaint` (`material.dart:955-963`) -> `_InkFeatures` (`material.dart:489`), and
+    // `_RenderInkFeatures.paint` draws the features before `super.paint` (`material.dart:621-635`) - so a ripple
+    // lands above the card colour and below the row content instead of under the card. One semantic genuinely
+    // differs: `Material.borderOnForeground` defaults to `true` (`material.dart:203`), so the 1.0px ring is a
+    // foreground painter where the old `DecoratedBox` painted it before its child. Nothing reaches the ring here -
+    // every row sits inside the 16/14/16/10 padding - so the difference is unobservable on this screen, and it is
+    // recorded because a future child that bleeds to the card edge would find the ring on top of it.
+    return Material(
+      color: context.palette.card,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadii.large),
-        border: Border.all(color: context.palette.stroke),
+        side: BorderSide(color: context.palette.stroke),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(title, style: Theme.of(context).textTheme.titleMedium),
-          if (subtitle != null) ...[
-            const SizedBox(height: 2),
-            Text(subtitle!, style: Theme.of(context).textTheme.bodySmall),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(title, style: Theme.of(context).textTheme.titleMedium),
+            if (subtitle != null) ...[
+              const SizedBox(height: 2),
+              Text(subtitle!, style: Theme.of(context).textTheme.bodySmall),
+            ],
+            const SizedBox(height: 10),
+            ...children,
           ],
-          const SizedBox(height: 10),
-          ...children,
-        ],
+        ),
       ),
     );
   }
