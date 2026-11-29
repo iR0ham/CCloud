@@ -338,7 +338,7 @@ extension LiveSourceComposer {
             // C. The drop is still recorded, because a silent `continue` here would leave a dropped source with
             // no trace in any composer output. The sentence carries no reference, no address and no document
             // text, and the code is deliberately not `secretRefusal`: the F-b disclosure count filters on that
-            // code alone, and this port has no such count to inflate.
+            // code alone; `Sources/Core/LiveMultiSource.swift:153` sums only that code, so an exclusion cannot inflate it.
             if source.streamSecretRef != nil {
                 issues.append(CatalogIssue(
                     code: LiveComposerIssueCode.credentialExcluded,
@@ -357,15 +357,15 @@ extension LiveSourceComposer {
                     message: "Credential-bearing address withheld from the composed row list",
                     line: nil
                 ))
-                // F-b disclosure seam, Flutter-only at this head (2026-11-29): the Dart wrapper counts these
+                // F-b disclosure seam, Flutter-rendered at this head (2026-11-29): the Dart wrapper counts these
                 // refusals and its `LiveScreen` pane renders one fixed Persian line carrying the count and
-                // nothing else (`flutter_app/lib/core/live_multi_source.dart`,
-                // `liveMultiSourceCredentialNote`). This port has no production call site for the composer
-                // yet, so there is no surface here to show a count in — and when one lands, it must carry the
-                // COUNT ONLY: no address, no query-key name, no channel or document text, in the app's Persian
-                // digit convention. The `sole-credential-url` case in
-                // `Tests/fixtures/live-composer/composer_cases.json` pins the leak boundary on all three
-                // ports, so a pane that echoed more than a number stays one fixture case away from red.
+                // nothing else (`flutter_app/lib/core/live_multi_source.dart`, `liveMultiSourceCredentialNote`).
+                // The Swift wrapper from the task #76 A-slice (`Sources/Core/LiveMultiSource.swift`) does call
+                // this composer now and exposes the same count as a bare number, because no `Sources/UI/**` pane
+                // consumes it yet — and when one lands it must carry the COUNT ONLY: no address, no query-key
+                // name, no channel or document text, in the app's Persian digit convention. The
+                // `sole-credential-url` case in `Tests/fixtures/live-composer/composer_cases.json` pins the leak
+                // boundary on all three ports, so a pane that echoed more than a number stays one case from red.
                 continue
             }
             let key = canonical.lowercased()

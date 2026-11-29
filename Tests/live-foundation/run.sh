@@ -7,8 +7,8 @@
 # `Models.swift` and `LiveTVModels.swift` (the runtime row types the built-in adapter reads),
 # `LiveTVM3UText.swift`, `LiveTVContracts.swift`, `LiveTVCatalogCodec.swift`, `LivePlaylistParser.swift`,
 # `LiveTVChannelIdentity.swift`, `UnifiedLiveCatalog.swift`, `BuiltInLiveCatalogAdapter.swift`,
-# `LiveSourceComposer.swift` (the task B4-3 S1 display join) and
-# `LiveCatalogStore.swift` (the task B4-2 persistence seam, which is why the harness now writes to a temporary
+# `LiveSourceComposer.swift` (the task B4-3 S1 display join), `LiveMultiSource.swift` (the task #76 A-slice wrapper over
+# it) and `LiveCatalogStore.swift` (the task B4-2 persistence seam, which is why the harness now writes to a temporary
 # directory) —
 # together with `main.swift`, so the binary under test is the code the
 # app ships rather than a copy of it. The list is explicit rather than a glob: a new production file that
@@ -75,7 +75,14 @@ ROOT="$(cd "$HERE/../.." && pwd)"
 # macOS 27.2 / arm64 host: `==> live foundation assertions: 798 (floor 796)`. Same provenance caveat as the two
 # entries above it - a local measurement taken under the overnight mandate, closed by the hosted macOS job for
 # this commit, which moves the floor to the hosted figure if it differs.
-MIN_ASSERTIONS=798
+# Raised 798 -> 833 with the task #75 credential-exclusion slice, because the hosted runner printed
+# `==> live foundation assertions: 833 (floor 798)` — CI run 46267543886, macOS arm64 typecheck job 141360815001, head
+# 5573ec41ef7fdedfe83a8cd6a452bec39f9bb9e1, read from the API after all three workflows at that head went terminal. The
+# +35 is the tenth shared fixture case's loop-expanded per-case checks plus the 3 check sites at `main.swift:2511-2540`;
+# it is copied from the log line, never computed from the diff, and the diff's own arithmetic was deliberately left
+# unmade (§42.6 of docs/reports/PENDING_WORK_COMPLETION_PLAN.md). The next bump comes from whatever the runner prints at
+# the A-slice head, which will be higher again — this floor is the *last hosted figure*, not this commit's count.
+MIN_ASSERTIONS=833
 
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
@@ -101,6 +108,7 @@ xcrun swiftc \
   "$ROOT/Sources/Core/UnifiedLiveCatalog.swift" \
   "$ROOT/Sources/Core/BuiltInLiveCatalogAdapter.swift" \
   "$ROOT/Sources/Core/LiveSourceComposer.swift" \
+  "$ROOT/Sources/Core/LiveMultiSource.swift" \
   "$ROOT/Sources/Core/LiveCatalogStore.swift" \
   "$HERE/main.swift" \
   -o "$BIN"

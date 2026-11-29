@@ -2711,6 +2711,160 @@ check(ceilingStore.load().status == .ok, "and the store reads normally again")
 
 try? ceilingFM.removeItem(at: ceilingRoot)
 
+// MARK: A-slice phase 1: the Swift wrapper is a view builder, not a second composer
+//
+// `Sources/Core/LiveMultiSource.swift` is the Swift half of `flutter_app/lib/core/live_multi_source.dart` and
+// `webos_app/app/js/live_multi_source.js`, and until this commit this port had no wrapper at all: the composer had
+// zero call sites, so the gate, the stage vocabulary and the refusal filter existed only as prose in a header comment.
+// Nothing under `Sources/UI/**` calls the new function — `Sources/UI/Live/LiveTVView.swift:85` still fills its list
+// from `LiveTVCatalog.shared.channels(for:)` — so every check below is a *contract* check on a pure function, which is
+// the only kind of Swift evidence this repository is allowed to claim under the GitHub-only mandate.
+//
+// Each input is a shared fixture case read the way the sweep above reads it, never a hand-built row list: an invented
+// input would let the wrapper pass while the composer it delegates to disagreed, and the whole point of the wrapper is
+// that it adds no rule of its own. `expect.neutral` in the fixture is not consulted here — these checks pin the
+// wrapper's *stage* and *count*, which is the half the fixture cannot express.
+func wrapperCase(_ caseID: String) -> (id: String, built: [LiveTVChannel], state: LiveCatalogState?) {
+    guard let caseJSON = composerCases.first(where: { ($0["id"] as? String) == caseID }) else {
+        fail("the shared fixture must carry a `\(caseID)` case for the wrapper to read")
+    }
+    var state: LiveCatalogState?
+    if let document = caseJSON["document"] as? [String: Any] {
+        let text = must("\(caseID): the wrapper's fixture document re-serialises") {
+            String(decoding: try JSONSerialization.data(withJSONObject: document), as: UTF8.self)
+        }
+        state = decoded(text, "\(caseID): the wrapper's document decodes through the real codec")
+    }
+    return (caseID, composerRows(composerStrings(caseJSON["rows"])), state)
+}
+
+// (a) — brief item 3(a). The toggle is a parameter, and off means off: Dart `:168`'s first clause. `user-only-row` is
+// the case used here because its document really does add a row: if the `!enabled` clause were deleted, the stage below
+// would become `.joined`, the row count would grow by one, and all three checks would go red together.
+let wrapperAdditive = wrapperCase("user-only-row")
+let wrapperToggleOff = readLiveMultiSource(
+    countryCode: "IR", enabled: false, built: wrapperAdditive.built, state: wrapperAdditive.state
+)
+check(wrapperToggleOff.stage == .off,
+      "LiveMultiSource: an off toggle reports the off stage rather than a join that never ran")
+check(wrapperToggleOff.rows == wrapperAdditive.built,
+      "and hands back the caller's list element for element, even when a document was available")
+check(wrapperToggleOff.credentialRefusals == 0,
+      "with no count at all, because the composer was never asked to run")
+
+// (b) — brief item 3(b). The Iran gate: Dart `:33` applied at `:168-170`. Both halves are pinned: a foreign country
+// must not join, and a lowercase code must, because the Dart expression uppercases its input. Drop `uppercased()` and
+// the third check goes red; drop the comparison and the first two do.
+let wrapperForeign = readLiveMultiSource(
+    countryCode: "DE", enabled: true, built: wrapperAdditive.built, state: wrapperAdditive.state
+)
+check(wrapperForeign.stage == .off,
+      "LiveMultiSource: a non-Iranian list is never joined, however usable the stored document is")
+check(wrapperForeign.rows == wrapperAdditive.built,
+      "and that list is the caller's own, untouched")
+let wrapperLowerCased = readLiveMultiSource(
+    countryCode: "ir", enabled: true, built: wrapperAdditive.built, state: wrapperAdditive.state
+)
+check(wrapperLowerCased.stage == .joined,
+      "the gate uppercases its input, exactly like Dart's countryCode.toUpperCase(), so 'ir' is not a silent off")
+check(wrapperLowerCased.rows.count == wrapperAdditive.built.count + 1
+      && wrapperLowerCased.rows.contains { $0.name == "BBC Persian" },
+      "and that join really merged: the stored-only row arrived through the wrapper")
+check(liveMultiSourceCountryCode == "IR",
+      "the Swift gate names the same country as `liveMultiSourceCountryCode = 'IR'` in the Dart port, not a fourth spelling")
+
+// (c) — brief item 3(e), the degraded half. The gate's other input: a nil state is the wrapper's single "the stored
+// catalog could not take part" value, and it must fall back rather than empty the screen — Dart `:192-202`.
+// `absent-document` is the fixture's own no-document case. Delete this branch and the composer's nil path still
+// returns the caller's list, so only the first check tells a degraded read from a join — which is exactly why it exists.
+let wrapperNoDocument = wrapperCase("absent-document")
+let wrapperDegraded = readLiveMultiSource(
+    countryCode: "IR", enabled: true, built: wrapperNoDocument.built, state: nil
+)
+check(wrapperDegraded.stage == .degraded,
+      "LiveMultiSource: an unusable document degrades instead of pretending a join happened")
+check(wrapperDegraded.rows == wrapperNoDocument.built,
+      "and the disclosure path is today's list, never an empty screen")
+check(wrapperDegraded.credentialRefusals == 0,
+      "with no invented count: a composer that never ran leaves nothing to report, which is the rule `status` follows in Dart")
+
+// (d) — brief items 3(c) and 3(d), plus the positive control and the other half of 3(e). The count is filtered on the
+// refusal code alone, so neither of the two non-refusal codes reaches it. Three fixture inputs are used, in the order
+// that makes each claim falsifiable on its own:
+//
+//   * `fold-gap-diagnostic`'s row groups over an empty-but-usable state produce exactly one `builtinFoldGap` and no
+//     refusal (fixture `:805`), so a wrapper that counted issues by total would return 1 here. The first check pins
+//     that the input really carries the gap — without it the zero below would be vacuous.
+//   * `sensitive-merged-url` withholds one clean-but-credential-bearing address (fixture `'secretStorageUnavailable': 1`),
+//     so the count must be 1. This is the positive control: a filter written to always return zero would pass every
+//     other check in this section and fail this one.
+//   * `sole-secret-ref-source` carries the task #75 exclusion and no refusal, so the count must stay 0. Widen the
+//     filter to include `credentialSourceExcluded` and the last check goes red — that is the exact drift that would
+//     make a Persian sentence claim a concealment the document never contained.
+//
+// The `joined` stage on the fold-gap case is the second half of item 3(e): an empty stored document that adds nothing is
+// the designed outcome, not a degradation (Dart `:104-111`), so a change that reported "nothing to add" as `degraded`
+// would warn a user whose setup is fine and turn these checks red.
+let wrapperFold = wrapperCase("fold-gap-diagnostic")
+let wrapperFoldIssues = composeLiveRows(wrapperFold.built, LiveCatalogState.empty)
+check(issueCodes(wrapperFoldIssues.issues).filter { $0 == LiveComposerIssueCode.foldGap }.count == 1,
+      "the fold-gap input really reaches the composer once, so the zero below is a filter result and not an empty list")
+let wrapperEmptyDocument = wrapperCase("empty-document")
+check(wrapperEmptyDocument.state == LiveCatalogState.empty,
+      "the empty state used below is the fixture's own valid-but-empty document, not a hand-built stand-in for it")
+let wrapperFoldView = readLiveMultiSource(
+    countryCode: "IR", enabled: true, built: wrapperFold.built, state: LiveCatalogState.empty
+)
+check(wrapperFoldView.stage == .joined,
+      "a usable document with nothing to add is a join, not a warning the user cannot act on")
+check(wrapperFoldView.rows == wrapperFold.built,
+      "and joining with nothing changes nothing about the list")
+check(wrapperFoldView.credentialRefusals == 0,
+      "so a measured normalisation gap never reaches a count a user could read")
+
+let wrapperSensitive = wrapperCase("sensitive-merged-url")
+let wrapperSensitiveView = readLiveMultiSource(
+    countryCode: "IR", enabled: true, built: wrapperSensitive.built, state: wrapperSensitive.state
+)
+check(wrapperSensitiveView.stage == .joined,
+      "LiveMultiSource: the refusal case is a join, because the composer ran and chose to withhold")
+check(wrapperSensitiveView.credentialRefusals == 1,
+      "and one withheld address reads as exactly one refusal — the count is not hardwired to zero")
+
+let wrapperExcluded = wrapperCase("sole-secret-ref-source")
+let wrapperExcludedCodes = issueCodes(composeLiveRows(wrapperExcluded.built, wrapperExcluded.state).issues)
+check(wrapperExcludedCodes.filter { $0 == LiveComposerIssueCode.credentialExcluded }.count == 1,
+      "the exclusion input really carries one credentialSourceExcluded issue for the wrapper to look past")
+check(wrapperExcludedCodes.filter { $0 == LiveComposerIssueCode.secretRefusal }.isEmpty,
+      "and no refusal, which is what makes the count below a filter result rather than a coincidence")
+let wrapperExcludedView = readLiveMultiSource(
+    countryCode: "IR", enabled: true, built: wrapperExcluded.built, state: wrapperExcluded.state
+)
+check(wrapperExcludedView.stage == .joined,
+      "the excluded source still composes over a usable document")
+check(wrapperExcludedView.credentialRefusals == 0,
+      "and an address the document never held is not counted as an address withheld from the user")
+
+// (e) — beyond the brief's five items: the caller's list survives the read, and its order survives inside the result.
+// Dart states the same rule at `:159-161` (G7). Swift arrays are value types, so this pins the observable property
+// rather than trusting the type system: a wrapper that sorted or filtered `built` in place would still compile and
+// would fail here, and so would one that handed the catalog's `userOrder` sort back to the screen.
+let wrapperBuiltBefore = wrapperAdditive.built
+let wrapperJoined = readLiveMultiSource(
+    countryCode: "IR", enabled: true, built: wrapperAdditive.built, state: wrapperAdditive.state
+)
+check(wrapperAdditive.built == wrapperBuiltBefore,
+      "LiveMultiSource: reading through the wrapper never mutates the caller's list")
+check(wrapperJoined.rows != wrapperAdditive.built,
+      "LiveMultiSource: a real join is observable in the rows, so the order check below is not comparing a list with itself")
+// The order claim compares **names**, not rows: a merged built row is a `union` of the caller's row and the member,
+// so full-row equality would test the composer's merge semantics instead of the property here, which is only that the
+// caller's rows keep their relative sequence whatever the join inserted around them.
+let wrapperBuiltNames = wrapperAdditive.built.map(\.name)
+check(wrapperJoined.rows.filter { wrapperBuiltNames.contains($0.name) }.map(\.name) == wrapperBuiltNames,
+      "and the caller's rows keep their relative order inside the joined list — the built-in prefix is never re-sorted, "
+      + "so a refresh cannot swap two rows the user already counted")
+
 // MARK: - Result
 
 print("live foundation fixtures: \(fixtureDirectory)")
