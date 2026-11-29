@@ -176,8 +176,20 @@ enum LiveCatalogStateCodec {
     }
 
     /// An encoder that writes the canonical timestamp form and nothing else.
+    ///
+    /// `.sortedKeys` is not cosmetics: without it the emitted bytes depend on `JSONEncoder`'s internal
+    /// keyed-container order, which is seeded per compilation, so one build of this source can emit the same
+    /// document in several key orders across launches. That made every byte-level statement about a stored Mac
+    /// document launch-dependent - the harness check at `Tests/live-foundation/main.swift:1833` failed on one of
+    /// four independently compiled builds with nothing changing but the encoder - and it is what would make a
+    /// future golden document, content hash or "unchanged after read-through" claim unreliable on this port
+    /// (`DownloadsStore.swift:71` already sorts for the same reason). Readers on all three ports address keys by
+    /// name and the cross-port contract compares parsed values, never raw text (see the header above), so
+    /// canonicalising the order costs no migration and changes no byte count; it only fixes which of the
+    /// equally-valid orders this port writes.
     static func makeEncoder() -> JSONEncoder {
         let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
         encoder.dateEncodingStrategy = .custom { date, encoder in
             // `singleValueContainer()` is a *mutating* member of `Encoder`, so the container
             // needs a mutable binding; chaining it onto the call is what the host compile

@@ -1830,8 +1830,18 @@ for idnLeft in idnInvalidState.members {
         _ = findChannelCandidate(idnLeft, idnRight)
     }
 }
-check(encodedText(idnInvalidState, "state after scanning pairs") == idnScanBefore,
+let idnScanAfter = encodedText(idnInvalidState, "state after scanning pairs")
+check(idnScanAfter == idnScanBefore,
       "scanning every pair for the suggestion screen cannot change stored state")
+// The byte comparison above is the strict one, and it is only honest because `makeEncoder()` sorts keys
+// (`LiveTVCatalogCodec.swift`): before that, an unmutated document could still come back in another key order
+// and redden this line on some builds. These two carry the same claim in the vocabulary the label uses, so the
+// check survives any future change to layout while still noticing a change in content - and the length is what
+// the S3 ceiling counts, so a scan that could not alter the document also cannot alter its size.
+check(decoded(idnScanAfter, "state after scanning pairs, read back") == idnInvalidState,
+      "read back as a value, the document the scan touched is the document that was stored")
+check(idnScanAfter.utf8.count == idnScanBefore.utf8.count,
+      "and the UTF-8 length the size gates measure is unchanged by scanning")
 
 // --- The unified view -----------------------------------------------------------------------------
 

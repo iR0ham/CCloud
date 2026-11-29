@@ -69,7 +69,13 @@ ROOT="$(cd "$HERE/../.." && pwd)"
 # read gate landed: `==> live foundation assertions: 796 (floor 765)`. Provenance matches the 765 entry: a
 # local measurement under the overnight mandate, not a hosted count — the hosted macOS job for the same
 # commit is the number that closes it, and if the hosted count differs the floor moves to that figure.
-MIN_ASSERTIONS=796
+# Raised 796 -> 798 with the encoder-canonicalisation slice: `makeEncoder()` gained `.sortedKeys`
+# (`Sources/Core/LiveTVCatalogCodec.swift`) and the `main.swift:1833` scan-immutability check now carries its
+# claim three ways (bytes, decoded value, UTF-8 length). The harness counted exactly 798 checks on the local
+# macOS 27.2 / arm64 host: `==> live foundation assertions: 798 (floor 796)`. Same provenance caveat as the two
+# entries above it - a local measurement taken under the overnight mandate, closed by the hosted macOS job for
+# this commit, which moves the floor to the hosted figure if it differs.
+MIN_ASSERTIONS=798
 
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
