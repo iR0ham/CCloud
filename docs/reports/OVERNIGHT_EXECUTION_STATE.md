@@ -1363,3 +1363,46 @@ hosted round belongs to the next commit, not to this one.
   layout on hardware, the ink-visibility defect itself, macOS signing and UI smoke, and every release gate stay
   **NOT VERIFIED**; W4/W5/W6 stay declined by ruling and Swift `composeLiveRows` stays unwired. Verdict unchanged:
   **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
+
+## 2026-11-29 (full-stack engineer, task #68 addendum) - the `809ea33` round settled hosted-green, and the webOS total was one below the brief
+
+Checkpoint only; no line of production or test code moved in this section. It closes the promise the entry above
+deferred ("the closure of the hosted round belongs to the next commit") and corrects one predicted literal.
+`Quality` `46245216751`, `CI` `46245216673`, `Build all platforms` `46245216645` - all `completed/success`,
+attempt 1, nineteen terminal jobs.
+
+- **Hosted literals read from runner logs, not inferred.** webOS job `141290740096`: `# tests 231`,
+  `# suites 0`, `# pass 231`, `# fail 0`, `# cancelled 0`, `# skipped 0`, with the two new cases named
+  (`ok 138 - one settings key is shared by the default, the row that writes it and the screen that reads it`,
+  `ok 221 - a stored multi-source off survives a relaunch and beats the default on`). Flutter job `141290739917`:
+  `No issues found! (ran in 12.6s)` then `🎉 278 tests passed, 1 skipped.` - the predicted floor held, and the
+  skipped case is `platform_identity_test.dart:40`'s `skip: !Platform.isMacOS`, which is why the same suite prints
+  `+279` locally. The Swift live-foundation checks, which run inside job `141290740120` (the workflow's
+  `macOS arm64 typecheck`): `typecheck OK (53 files)` and
+  `==> live foundation assertions: 798 (floor 798)` - byte-identical to the pre-task record, so the comment-only
+  repair cost the `798` floor nothing. `Live API verification` `141290741145` is `completed/skipped` as designed;
+  the macOS build `141290740693` shows the same four skipped steps 11/13/15/16; Android job `141290740706` still
+  produces the
+  `107.0MB` APK and `79.2MB` AAB with `APK/AAB legal assertions passed: 14 files per package`; the Windows
+  installer proof from job `141292330919` (`Installed to:`, the `Add/Remove Programs entry:`,
+  `Started ccloud.exe as PID 1728`, both `OK:` lines, artifact `windows-installer-smoke-evidence` at `717255`
+  bytes / id `15303996392`) is intact through the refactors. Full table in plan §38.10.1.
+- **One prediction was wrong by one, and it is filed as a correction rather than an edit.** The brief's committed
+  `# tests 229 → 232` is unreachable: with `+0 / +1 / +1` and two new cases the arithmetic is `223 − 1 + 9 = 231`.
+  §38.1 printed both figures side by side before the push, §38.10.2 records the runner's literal, and the original
+  cell is unchanged. `# suites 0` is a runner line no prediction slot existed for; it is recorded, not retrofitted.
+  The `24 → 25` per-file figure is **not observable hosted** - the Actions log emits per-test `ok` lines and bundle
+  totals, never per-file counts - so §38.10.2 proves the new case ran (`ok 138` exists) and leaves the direct
+  measurement labelled LOCAL.
+- **Push discipline, and why this addendum is a second push.** The round was one fast-forward push
+  (`bfbaf4f..809ea33`), with `git ls-remote` read before and after; `main` stayed
+  `6dfd925095b0090b623443f396388fd4d552db63`. Writing the ledger earlier would have meant a second push while
+  `cancel-in-progress: true` still had live jobs, which destroys the very evidence being recorded. This commit
+  therefore went out only after all three runs reported terminal success.
+- **Still NOT VERIFIED after the green round.** Device behaviour on a real webOS TV and on Android TV, the rendered
+  settings note at `1280×720`, real `localStorage` quota enforcement, the ink-visibility defect this round
+  documented instead of fixing (`SettingsScreen` rows lose their ink under the `Material` ancestor the screen
+  needs to mount at all), macOS signing / notarization / UI smoke, and every release gate. The webOS import/save
+  write side (item #57) remains open, so W3's persistence leg has no UI path on the TV yet; W4/W5/W6 stay declined
+  by ruling and Swift `composeLiveRows` stays unwired by instruction. Verdict unchanged:
+  **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**

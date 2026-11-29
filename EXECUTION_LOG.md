@@ -3050,3 +3050,38 @@ probes for §38.8 and are labelled LOCAL where they appear.
   can yet exercise from the UI. Swift wiring stays unwired by instruction; W4/W5/W6 stay declined. Verdict unchanged:
   **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
 
+## 2026-11-29 (full-stack engineer, task #68 addendum) - the hosted round closed, and the webOS prediction was one too high
+
+Nothing in this entry is a code change: it records `809ea3308716e189d6e6bd0be83edf8cea972f7c` going
+hosted-green and corrects one predicted literal. `Quality` `46245216751`, `CI` `46245216673` and
+`Build all platforms` `46245216645` are `completed/success`, attempt 1, nineteen terminal jobs, with the webOS
+bundle at job `141290740096` printing `# tests 231 / # suites 0 / # pass 231 / # fail 0 / # cancelled 0 /
+# skipped 0` and naming both new cases (`ok 138 - one settings key is shared…`,
+`ok 221 - a stored multi-source off survives a relaunch…`), Flutter at `141290739917` printing
+`No issues found! (ran in 12.6s)` + `🎉 278 tests passed, 1 skipped.`, the Swift floor unchanged in job
+`141290740120` (the workflow's `macOS arm64 typecheck`, which is where the live-foundation binary runs:
+`typecheck OK (53 files)`, `==> live foundation assertions: 798 (floor 798)`, `live foundation OK`),
+`Live API verification` `141290741145` still `completed/skipped`, the macOS build `141290740693`'s same four
+skipped steps 11/13/15/16 (`Sign and notarize with Developer ID`, `Remove temporary signing keychain`,
+`Hosted UI smoke and snapshots (mandatory when enabled)`, `Upload UI evidence`), the Android job `141290740706`'s
+`107.0MB` APK / `79.2MB` AAB with `APK/AAB legal assertions passed: 14 files per package`, and the Windows
+installer proof from job `141292330919` (`Installed to:`, the `Add/Remove Programs entry:`,
+`Started ccloud.exe as PID 1728`, both `OK:` lines, artifact `windows-installer-smoke-evidence` at `717255` bytes /
+id `15303996392`). Every literal, with ids, is in §38.10.1.
+
+- **The mismatch, stated rather than smoothed.** §38.1 committed the brief's `# tests 229 → 232` beside this
+  round's own arithmetic of `231` and named the disagreement before the push; the runner printed **231**. §38.10.2
+  is the dated correction: the brief's delta table (`+0 / +1 / +1`) cannot produce `232` with two added cases, so
+  the reachable prediction was `229 → 231` and the rest of that line (`# pass`, `# fail`, `# cancelled`,
+  `# skipped`) matched verbatim. `# suites 0` is a line the runner prints that no prediction covered; it is
+  recorded, not retrofitted. The `24 → 25` per-file figure is *not* observable on the runner at all - the hosted
+  log prints per-test `ok` lines and bundle totals, never per-file counts - so §38.10.2 states what does prove it
+  there (`ok 138` exists) and leaves the direct measurement LOCAL. Every id and literal above was re-read from the
+  runner logs after the runs settled, not copied from a pre-push prediction cell.
+- **Push discipline.** One push for the round (`bfbaf4f..809ea33`), verified with `git ls-remote` immediately after,
+  and this addendum's commit was prepared only once all three runs were terminal - a push into an in-flight round on
+  this branch would have cancelled the installer and Android evidence for the head it was meant to record.
+  `main` stayed `6dfd925095b0090b623443f396388fd4d552db63`. No local build, package, sign, install or render
+  workload ran at any point; the `node --test`, `node --check`, `flutter analyze` and `flutter test` figures in the
+  previous entry are labelled LOCAL mutation probes only. Scratch trees and `/tmp/t68` were removed; the primary
+  checkout is the only worktree. Verdict unchanged: **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**

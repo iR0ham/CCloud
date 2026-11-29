@@ -2770,6 +2770,74 @@ or version file moved; `flutter_app/assets/legal/` was never staged.
 **38.10 Dated corrections to §38.** Append-only: §38.1-§38.9 keep what was written before the push, and this
 subsection - empty at commit time - is where the hosted round's literals and any mismatch are recorded later.
 
+**38.10.1 The hosted round at `809ea3308716e189d6e6bd0be83edf8cea972f7c` settled green, and one prediction was
+wrong by one.** The push was `bfbaf4f..809ea33`, one fast-forward, `git ls-remote` re-read that head immediately
+after and `main` still `6dfd925095b0090b623443f396388fd4d552db63`; nothing was pushed while any run was in flight.
+`Quality` `46245216751`, `CI` `46245216673` and `Build all platforms` `46245216645` are all `completed/success`,
+attempt 1, and all nineteen jobs are terminal (six `Quality`, five `CI`, eight `Build`).
+
+| job | id | literal printed on the runner |
+| --- | --- | --- |
+| webOS static JS/JSON/service validation (CI) | `141290740096` | `# tests 231` / `# suites 0` / `# pass 231` / `# fail 0` / `# cancelled 0` / `# skipped 0`<br>`ok 138 - one settings key is shared by the default, the row that writes it and the screen that reads it`<br>`ok 221 - a stored multi-source off survives a relaunch and beats the default on` |
+| macOS arm64 typecheck (CI) | `141290740120` | `typecheck OK (53 files)`<br>`==> live foundation assertions: 798 (floor 798)`<br>`live foundation OK` |
+| Flutter analyze and tests (CI) | `141290739917` | `No issues found! (ran in 12.6s)`<br>`🎉 278 tests passed, 1 skipped.`<br>`⏭️ …/flutter_app/test/platform_identity_test.dart: this macOS host produces the macOS label through the real path (skipped)` |
+| Live API verification (CI) | `141290741145` | `completed/skipped` (standing state, unchanged) |
+| webos / webOS IPK (Build) | `141290740544` | `1137f4378a0ae4cc6fa2818af19c270bd555cb2722b0a0b0e4457473e8797a71  CCloud-webOS-2.0.0-22.ipk`<br>`Artifact release-webOS-2.0.0-22 … Final size is 1415959 bytes. Artifact ID is 15303043617` |
+| macos / macOS arm64 build | `141290740693` | `completed/success`, skipped steps 11 `Sign and notarize with Developer ID`, 13 `Remove temporary signing keychain`, 15 `Hosted UI smoke and snapshots (mandatory when enabled)`, 16 `Upload UI evidence`; `##[notice]Developer ID secrets absent; macOS artifact is ad-hoc signed, not notarized, and not a production-signed artifact.`<br>`Artifact release-macOS-2.0.0-22 … Final size is 23232232 bytes. Artifact ID is 15303429009` |
+| android / Android/TV universal APK + AAB | `141290740706` | `✓ Built build/app/outputs/flutter-apk/app-release.apk (107.0MB)`<br>`✓ Built build/app/outputs/bundle/release/app-release.aab (79.2MB)`<br>`ok: APK badging contains package: name='com.ccloud.ccloud' versionCode='22' versionName='2.0.0'`<br>`APK/AAB legal assertions passed: 14 files per package`<br>`APK/AAB assertions passed.`<br>`Artifact release-Android-2.0.0-22 … Final size is 126538030 bytes. Artifact ID is 15303089481` |
+| windows / Windows release build | `141290740672` | `CCloud-Windows-2.0.0-22-setup.exe` + `.sha256`<br>`Artifact release-Windows-2.0.0-22 … Final size is 61079030 bytes. Artifact ID is 15303926885` |
+| windows / Dart analyze | `141290740834` | `No issues found! (ran in 10.6s)` |
+| windows / Windows installer install + smoke test | `141292330919` | installer proof below |
+| windows / Windows runtime smoke test | `141292330913` | `completed/success` |
+| windows / Windows compatibility package (Skia) | `141292330888` | `completed/success` |
+
+The Windows installer proof block, verbatim - the standing acceptance requirement for that port:
+
+```
+Installed to: C:\Program Files\CCloud
+Add/Remove Programs entry: name=[CCloud 2.0.0 (build 22)] version=[2.0.0] location=[C:\Program Files\CCloud\] key=HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{5A1C0F5E-7E42-4C61-9B7D-2F0C9E4B8A31}_is1
+Started ccloud.exe as PID 1728
+OK: ccloud.exe started, owns a visible window titled CCloud, and stayed alive.
+OK: setup.exe installed CCloud and the installed binary passed the launch smoke test.
+Artifact windows-installer-smoke-evidence has been successfully uploaded! Final size is 717255 bytes. Artifact ID is 15303996392
+```
+
+**38.10.2 Correction: the brief's webOS figure was 232; the runner printed 231.** §38.1's first row keeps both
+cells as written pre-push. Observed, verbatim from job `141290740096`:
+
+```
+# tests 231
+# suites 0
+# pass 231
+# fail 0
+# cancelled 0
+# skipped 0
+```
+
+`231` is the delivered arithmetic this round filed beside it (`223 − 1 + 9`), and the brief's `+0 / +1 / +1`
+delta table implies the same `229 + 2`; the `232` in the brief's literal line was unreachable - it would have needed
+a third new case that no item in the scope adds. The correct prediction for this head was therefore `229 → 231`, and
+`# pass 231 / # fail 0 / # cancelled 0 / # skipped 0` matched. `# suites 0` is a line §38.1 did not predict and the
+runner prints; it is recorded rather than retrofitted. **The one prediction that cannot be checked on the runner at
+all** is the `24 → 25` per-file figure: the hosted `node --test Tests/webos/` log prints per-test `ok` lines and
+bundle totals, never a per-file case count, so `25` is proven on the runner only indirectly - through
+`ok 138 - one settings key is shared…` being present at all - and directly by the LOCAL
+`node --test Tests/webos/live_multi_source.test.js` → `ℹ tests 25`. Flutter's `276 → 278 tests passed, 1 skipped`,
+`No issues found!`, the Swift `798 (floor 798)` and `typecheck OK (53 files)` all matched §38.1 literally.
+
+**38.10.3 Acceptance, checked against that record.** A1 - `N1`/`N2` both reddened three cases on the decoy and the
+hard-code, and the old style of check answered `true` on the decoy (§38.8). A2 - `N3`/`N4`/`N5` each reddened the
+contract for a single-site rename. A3 - `N6`/`N7`/`N8` show W3 sensitive to a lying `persist()`, the merge order and
+the default, and the stored-off assertion is the runner's `ok 221`. A4 - `N9` and `N10` reddened both F1 cases from
+opposite directions, and F1's two cases raised the hosted Flutter total by exactly two. A5 - no production behaviour
+line moved; the only shipped-file diff is the comment block in `live_multi_source.js` (`+9/−6`, every line inside
+the header comment at lines 1-14, verified with `git diff --numstat`). A6 - recorded above: every predicted literal is compared, and the one mismatch has this dated
+correction rather than an edited cell. A7 - `main` untouched, one push for the round, porcelain clean,
+`git worktree list` = primary only, no temporary worktree was created this round and `/tmp/t68` scratch was removed
+without `--force`. A8 - the words "owner ruled"/"owner decision" appear nowhere in this round's new text as the
+provenance of the webOS default; `N1`-`N8`'s observed messages quote "a team leader decision of 2026-11-29 awaiting
+owner ratification" instead, and the owner has still not been asked.
+
 **38.11 Non-goals kept, and what is still NOT VERIFIED.** W4 (booting the screen under a bespoke DOM double) stays
 ruled out by §37.5, W5 (moving the settings read into `live_multi_source.js`) and W6 (renaming the webOS key to
 `ccloud.liveMultiSource`) were declined in the brief and are not implemented, the Swift `composeLiveRows` wiring is
