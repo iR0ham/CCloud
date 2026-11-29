@@ -171,7 +171,7 @@ const String _secretMarker = 'SECRETVALUE';
 ///
 /// Both halves have to be scanned: an address can survive the join inside a row, and it can survive inside the
 /// sentence that explains why it was dropped. The refusal message is written without address text on purpose
-/// (`lib/core/live_source_composer.dart:398-402`), and this is the assertion that keeps it that way. Scanning
+/// (`lib/core/live_source_composer.dart:410-413`), and this is the assertion that keeps it that way. Scanning
 /// the rendered shape rather than `streams` alone also catches a leak that moved into `name` or `nanoid`.
 bool _carriesSecret(List<LiveTvChannel> rows, List<CatalogIssue> issues) {
   final List<String> haystack = <String>[
@@ -203,6 +203,8 @@ void main() {
     test('the issue codes are the words the fixture counts', () {
       expect(LiveComposerIssueCode.secretRefusal, 'secretStorageUnavailable');
       expect(LiveComposerIssueCode.foldGap, 'builtinFoldGap');
+      expect(LiveComposerIssueCode.credentialExcluded, 'credentialSourceExcluded',
+          reason: 'three ports count this literal by name, so no port may rename it alone');
     });
 
     test('the pinned entry point is total on an empty built-in list', () {
@@ -214,8 +216,8 @@ void main() {
   final List<Object?> cases = _list(_fixture['cases']);
 
   group('shared composer cases', () {
-    test('the fixture carries exactly nine cases', () {
-      expect(cases.length, 9, reason: 'this suite and the other two ports read one file, so its size is a contract');
+    test('the fixture carries exactly ten cases', () {
+      expect(cases.length, 10, reason: 'this suite and the other two ports read one file, so its size is a contract');
     });
 
     for (final Object? rawCase in cases) {
@@ -378,6 +380,27 @@ void main() {
         }
       });
     }
+
+    test('a secret-reference drop is recorded under its own code, never as a refusal', () {
+      // The sweep above pins `credentialSourceExcluded: 1` for this case and its total-length check makes that
+      // count exact, so what is pinned *here* is the other half of the rule: the exclusion must not also read as
+      // a refusal. `_contributedUrls` drops a source carrying `streamSecretRef` before the sensitive-URL branch can
+      // see it (`lib/core/live_source_composer.dart:396-402`), so the address was never in the document to be
+      // withheld, and the disclosure sentence would claim a concealment that did not happen. The filter below is
+      // the one `live_multi_source.dart` counts with, applied to the same issue list; the sibling test in
+      // `test/live_multi_source_test.dart` pins the resulting count at the wrapper.
+      final Map<String, Object?> excludedCase = cases
+          .map((Object? value) => _object(value))
+          .firstWhere((Map<String, Object?> value) => value['id'] == 'sole-secret-ref-source');
+      final List<LiveTvChannel> built = _rows(_list(excludedCase['rows']));
+      final LiveCatalogState state = LiveCatalogMigration.migrate(jsonEncode(_object(excludedCase['document'])));
+      final ComposedLiveRows composed = composeLiveRowsWithIssues(built, state);
+      final Map<String, int> codes = _codeCounts(composed.issues);
+      expect(codes[LiveComposerIssueCode.credentialExcluded], 1,
+          reason: 'the dropped source leaves exactly one exclusion behind');
+      expect(codes.containsKey(LiveComposerIssueCode.secretRefusal), isFalse,
+          reason: 'and no refusal issue, so a count filtered on the refusal code reads zero for this case');
+    });
   });
 
   group('the persistence seam cannot smuggle a document into the row list', () {

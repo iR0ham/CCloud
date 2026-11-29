@@ -53,11 +53,14 @@ import Foundation
 /// Issue codes the composer emits, spelled like `LivePlaylistParser` spells its own.
 ///
 /// `secretStorageUnavailable` is that parser's existing refusal word (`LivePlaylistParser.swift:693`), reused
-/// so one condition has one name across the parse and display paths. `builtinFoldGap` is the only code this
-/// file owns. Both are counted by name in the shared fixture, on all three ports.
+/// so one condition has one name across the parse and display paths. `builtinFoldGap` and
+/// `credentialSourceExcluded` are the two codes this file owns: one measures a name-fold gap, the other records
+/// a source whose address the document keeps in a secret reference. All three are counted by name in the shared
+/// fixture, on all three ports.
 enum LiveComposerIssueCode {
     static let secretRefusal = "secretStorageUnavailable"
     static let foldGap = "builtinFoldGap"
+    static let credentialExcluded = "credentialSourceExcluded"
 }
 
 /// The built-in list's playlist and provider identity, mirroring the adapter call sites rather than inventing
@@ -331,8 +334,19 @@ extension LiveSourceComposer {
             // the toggle.
             if !source.enabled { continue }
             // A secret-backed source carries no address in the document at all, so there is nothing to add and
-            // no refusal to report; the recovery chain resolves it through the secret store in Phase C.
-            if source.streamSecretRef != nil { continue }
+            // no credential refusal to report; the recovery chain resolves it through the secret store in Phase
+            // C. The drop is still recorded, because a silent `continue` here would leave a dropped source with
+            // no trace in any composer output. The sentence carries no reference, no address and no document
+            // text, and the code is deliberately not `secretRefusal`: the F-b disclosure count filters on that
+            // code alone, and this port has no such count to inflate.
+            if source.streamSecretRef != nil {
+                issues.append(CatalogIssue(
+                    code: LiveComposerIssueCode.credentialExcluded,
+                    message: "Credential-backed source excluded from the composed row list",
+                    line: nil
+                ))
+                continue
+            }
             let trimmed = source.streamUrl.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !trimmed.isEmpty, let canonical = LivePlaylistParser.canonicalStreamURL(trimmed) else { continue }
             if LivePlaylistParser.isSensitiveURL(trimmed) {

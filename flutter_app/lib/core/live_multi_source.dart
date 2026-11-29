@@ -23,7 +23,7 @@ import 'models.dart' show LiveTvChannel, faDigits;
 //    Every failure mode is fail-open: an unusable document, a throwing read, a throwing join, or a join that
 //    produced nothing from a non-empty list yields **today's list plus a disclosure**, never an empty screen.
 //  * D4 — Iranian rows only. No attribution surface is added, no new dependency, and a credential-bearing address
-//    is still refused by the composer itself (`live_source_composer.dart:396-404`), so this file adds no rule.
+//    is still refused by the composer itself (`live_source_composer.dart:407-415`), so this file adds no rule.
 //
 // The other two ports are deliberately untouched: `Sources/Core/LiveSourceComposer.swift` and
 // `webos_app/app/js/live_source_composer.js` still have zero call sites, which keeps S2 a single-port slice.
@@ -64,8 +64,8 @@ const String liveCatalogOversizedMessage =
 ///
 /// The unit is the address, not the channel, because that is what the composer actually withholds:
 /// `_contributedUrls` emits one `secretRefusal` issue per URL it refuses
-/// (`live_source_composer.dart:396-404`), and a row disappears only when that refusal leaves nothing behind it
-/// (`live_source_composer.dart:357-359`, `_unionRow:340-349`). So the two shapes the same count can describe are
+/// (`live_source_composer.dart:407-415`), and a row disappears only when that refusal leaves nothing behind it
+/// (`live_source_composer.dart:359-361`, `_unionRow:339-352`). So the two shapes the same count can describe are
 /// genuinely different — `sole-credential-url` loses a channel, `sensitive-merged-url` loses an address and keeps
 /// the channel — and a sentence about channels tells the user something false for the second one. Because the
 /// count is per source record, the same address written in two playlists counts twice; that is the composer's
@@ -218,7 +218,7 @@ LiveMultiSourceView readLiveMultiSource({
   //
   // Reachability, stated rather than dressed up as coverage (2026-11-29): no committed input can reach this
   // branch, and the composer's shape is why — `_composeRows` starts its output from the caller's rows
-  // (`live_source_composer.dart:157-162`) and only ever *adds* minted rows to them, so an empty result over a
+  // (`live_source_composer.dart:159-164`) and only ever *adds* minted rows to them, so an empty result over a
   // non-empty `built` would need a composer that filters instead of merges (or an empty `built`, which the
   // `built.isNotEmpty` half already excludes). The wrapper-level sweep (`test/live_multi_source_test.dart`,
   // «every pinned document leaves the built-in rows intact») pins the rows-never-shrink property over every

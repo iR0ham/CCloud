@@ -609,7 +609,7 @@ void main() {
 
   group('F-b: the view counts what the join withheld', () {
     // The wrapper is the only production reader of the composer's issue list, and `sole-credential-url` is the
-    // fixture case whose row vanishes entirely (`live_source_composer.dart:357-359`): the member stays in the
+    // fixture case whose row vanishes entirely (`live_source_composer.dart:359-361`): the member stays in the
     // document, the address stays withheld, and the only thing a build may tell the user is how many. These
     // tests pin the count's existence, its digit convention, and — harder than either — that nothing else
     // travels with it.
@@ -618,7 +618,7 @@ void main() {
     // [liveMultiSourceCredentialNote]: the derived assertions below (`view.credentialNote ==
     // liveMultiSourceCredentialNote(1)`) pin the plumbing and would follow any rewording silently, which is
     // exactly the gap the independent review of `c798b59..74d5e17` recorded as F-1. These bytes say *addresses*,
-    // one per source record, because that is the unit the composer withholds (`live_source_composer.dart:396-404`
+    // one per source record, because that is the unit the composer withholds (`live_source_composer.dart:407-415`
     // emits per URL, while `_rowFor:357-359` drops a row only when nothing is left).
     const String frozenCredentialNote =
         '۱ نشانی از فهرست ذخیره‌شده به‌دلیل داشتن نشان ورود استفاده نشد؛ '
@@ -773,6 +773,37 @@ void main() {
           reason: 'a measured fold gap is not a withheld address');
       expect(view.credentialNote, isNull,
           reason: 'and a measurement is not something the pane owes the user');
+    });
+
+    test('a source the document kept in a secret reference costs no address', () async {
+      // In the tenth fixture case the stored address is clean: the composer dropped the whole *source* because it
+      // carries `streamSecretRef`, which is a different code and a different fact. `test/live_source_composer_test.dart`
+      // pins that emission (one `credentialSourceExcluded`, no refusal issue); what is pinned here is the half only
+      // the wrapper can see — the count filters on the refusal code alone, so an address the document never disclosed
+      // leaves the pane silent. Mutating the filter to `issues.length` reddens this test while the two cases above it
+      // would still pass, which is exactly the inflation F-b must not produce.
+      final SharedPreferences prefs = await _open(<String, Object>{
+        LiveCatalogStore.storageKey: jsonEncode(_case('sole-secret-ref-source')['document']),
+      });
+      final _RecordingStore store = _RecordingStore(prefs);
+      final List<LiveTvChannel> built = _builtRows();
+
+      final LiveMultiSourceView view = readLiveMultiSource(
+        countryCode: 'IR',
+        enabled: true,
+        built: built,
+        store: store,
+      );
+
+      expect(view.status, LiveCatalogStoreStatus.ok, reason: 'setup: the document is a readable one');
+      expect(view.stage, LiveMultiSourceStage.joined);
+      expect(store.loads, greaterThan(0), reason: 'setup: the join ran, so a zero here is a measured zero');
+      expect(view.rows.map((LiveTvChannel row) => row.name), isNot(contains('BBC Persian')),
+          reason: 'the secret-backed source really is absent, so this is not a case of nothing having happened');
+      expect(view.credentialRefusals, 0,
+          reason: 'an exclusion is not a withheld address, so the count stays zero');
+      expect(view.credentialNote, isNull,
+          reason: 'and zero is never rendered: the user is owed no line about addresses');
     });
 
     test('a degraded read reports no credential count', () async {

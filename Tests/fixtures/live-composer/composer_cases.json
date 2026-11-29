@@ -77,7 +77,7 @@
     "rowGeoBlocked": "per row name, the `isGeoBlocked` the returned row must carry",
     "mintedNanoid": "per row name, the exact `nanoid` a composer-minted row must carry",
     "issueCounts": "per issue code, how many issues carry it; an absent code means zero",
-    "issueMessages": "per issue code, the exact message text a composer must emit. Its keys are `issueCounts`' keys, and each value is copied byte-for-byte from the three ports (`Sources/Core/LiveSourceComposer.swift:101,343`, `flutter_app/lib/core/live_source_composer.dart:122,401`, `webos_app/app/js/live_source_composer.js:81,84`), which hold identical literals. Without this pin a rewording keeps all three suites green while the support text a user reads changes on one port only.",
+    "issueMessages": "per issue code, the exact message text a composer must emit. Its keys are `issueCounts`' keys, and each value is copied byte-for-byte from the three ports (`Sources/Core/LiveSourceComposer.swift:104,345,357`, `flutter_app/lib/core/live_source_composer.dart:124,399,412`, `webos_app/app/js/live_source_composer.js:83,86,87`), which hold identical literals. Without this pin a rewording keeps all three suites green while the support text a user reads changes on one port only.",
     "issueLines": "per issue code, the playlist line an issue must blame, or null when it has none to blame. Every composer issue is null here, because a composed row is a join over state rather than a line of a document, so a port that started inventing a line number would be reporting evidence it does not have.",
     "neutral": "true when the composed rows must be element-for-element the input rows, not merely equivalent; a case without this key asserts the opposite, that its rows must differ from its input, so a document that silently stopped meaning anything fails its own suite instead of passing it"
   },
@@ -477,7 +477,7 @@
         "",
         "`rowCount` and `names` pin the visible consequence. The absence of a `mintedNanoid` key is an",
         "assertion too: it pins that no phantom row is minted for a channel with nothing playable",
-        "(`flutter_app/lib/core/live_source_composer.dart:357-359`), so the suite proves the row is genuinely",
+        "(`flutter_app/lib/core/live_source_composer.dart:359-361`), so the suite proves the row is genuinely",
         "gone rather than present-and-broken. `issueCounts` pins that the loss was still recorded, and",
         "`neutral: true` pins the three built-in rows byte-for-byte — which is what makes the two wrong fixes",
         "fail this case: publishing the credential-bearing address breaks neutrality, and adding an empty dead",
@@ -807,6 +807,104 @@
           "builtinFoldGap": "Built-in name keeps a quality token, so its match key differs from the playlist-path display name"
         },
         "issueLines": { "builtinFoldGap": null },
+        "neutral": true
+      }
+    },
+    {
+      "id": "sole-secret-ref-source",
+      "comment": [
+        "`sole-credential-url` from the other side of the same branch: the address is not in the document at all,",
+        "because the source carries a `streamSecretRef`. The stored `streamUrl` here is clean and would be accepted",
+        "on its own, so what the composer drops is the whole source rather than one credential-bearing address, and",
+        "this case is the only place that silent `continue` becomes observable in a composer output.",
+        "",
+        "`credentialSourceExcluded` is a distinct code on purpose. F-b's Persian line counts addresses the",
+        "composer refused for carrying a credential, and a reference the document never disclosed is not such an",
+        "address: counting it would report an address withheld from the user when nothing was. Each port's refusal",
+        "filter reads the refusal code alone, and each port's suite asserts this case leaves that count at zero",
+        "while the new issue is present.",
+        "",
+        "The row outcome matches `sole-credential-url` for the same reason: the member holds no other source, so",
+        "nothing is left to build a row from and no `mintedNanoid` key appears. `neutral: true` pins the three",
+        "built-in rows byte-for-byte, and the reference value stays out of every row and every issue message."
+      ],
+      "rows": ["builtIn"],
+      "document": {
+        "schemaVersion": 1,
+        "playlists": [
+          {
+            "playlistId": "playlist:user-a",
+            "name": "My playlist",
+            "sourceType": "remoteUrl",
+            "locationRef": "https://cdn.example/user-a.m3u",
+            "enabled": true,
+            "createdAt": "2026-01-02T00:00:00Z",
+            "lastUpdatedAt": null,
+            "lastSuccessfulRefresh": null,
+            "refreshStatus": "ready",
+            "lastErrorCode": null,
+            "channelCount": 1,
+            "parsingVersion": 1
+          }
+        ],
+        "members": [
+          {
+            "memberId": "member:user-bbc",
+            "playlistId": "playlist:user-a",
+            "providerNamespace": "iptv-org",
+            "providerChannelId": "BBCPersian.IR",
+            "displayName": "BBC Persian",
+            "normalizedName": "bbc persian",
+            "logoUrl": null,
+            "group": null,
+            "countryCode": "GB",
+            "languages": ["fas"],
+            "tvgId": null,
+            "ordinal": 0
+          }
+        ],
+        "sources": [
+          {
+            "sourceId": "source:user-bbc",
+            "channelId": "member:user-bbc",
+            "memberId": "member:user-bbc",
+            "playlistId": "playlist:user-a",
+            "providerNamespace": "iptv-org",
+            "label": "منبع اصلی",
+            "streamUrl": "https://stream.example/bbc-persian.m3u8",
+            "streamSecretRef": "secret:ccloud-live-s-1",
+            "protocolHint": "hls",
+            "rendererCapability": "Not Yet Verified",
+            "origin": "playlist",
+            "priority": 0,
+            "enabled": true,
+            "health": "unverified",
+            "lastSuccessfulPlaybackAt": null,
+            "lastFailedPlaybackAt": null,
+            "lastErrorCode": null
+          }
+        ],
+        "associations": [],
+        "preferences": [],
+        "recentWatches": [],
+        "logicalIdByMemberId": { "member:user-bbc": "member:user-bbc" }
+      },
+      "expect": {
+        "rowCount": 3,
+        "names": ["IRIB 1", "Jam TV", "Manoto"],
+        "rowStreams": {
+          "IRIB 1": ["https://cdn.example/irib1.m3u8"],
+          "Jam TV": ["https://cdn.example/jamtv.m3u8", "https://cdn.example/jamtv.mp4"],
+          "Manoto": ["https://cdn.example/manoto.m3u8"]
+        },
+        "rowCountry": { "IRIB 1": "IR", "Jam TV": "IR", "Manoto": "IR" },
+        "rowLanguages": { "IRIB 1": ["fas"], "Jam TV": ["fas"], "Manoto": ["fas"] },
+        "rowGeoBlocked": { "IRIB 1": false, "Jam TV": false, "Manoto": true },
+        "issueCounts": { "credentialSourceExcluded": 1 },
+        "issueMessages": {
+          "credentialSourceExcluded": "Credential-backed source excluded from the composed row list"
+        },
+        "issueLines": { "credentialSourceExcluded": null },
         "neutral": true
       }
     }

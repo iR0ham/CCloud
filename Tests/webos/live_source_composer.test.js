@@ -275,6 +275,8 @@ test('the composer exports the built-in identity and the issue words the fixture
   assert.equal(device.composer.issueSecretRefusal, 'secretStorageUnavailable',
     'the refusal word is the parse layer\'s own, so one condition has one name');
   assert.equal(device.composer.issueFoldGap, 'builtinFoldGap', 'and the fold gap is spelled as the fixture counts it');
+  assert.equal(device.composer.issueCredentialExcluded, 'credentialSourceExcluded',
+    'and so is the secret-reference exclusion, which three ports count by that literal');
 });
 
 test('composing an empty built-in list yields an empty list and no issues', function () {
@@ -290,8 +292,8 @@ test('composing an empty built-in list yields an empty list and no issues', func
 
 const cases = objects(SHARED.cases);
 
-test('the shared composer fixture carries exactly nine cases', function () {
-  assert.equal(cases.length, 9, 'three suites are pinned by these bytes, so the count is part of the contract');
+test('the shared composer fixture carries exactly ten cases', function () {
+  assert.equal(cases.length, 10, 'three suites are pinned by these bytes, so the count is part of the contract');
   const ids = cases.map(function (entry) { return entry.id; });
   assert.deepEqual(ids, [
     'absent-document',
@@ -302,7 +304,8 @@ test('the shared composer fixture carries exactly nine cases', function () {
     'sole-credential-url',
     'user-only-row',
     'user-only-row-mid-list',
-    'fold-gap-diagnostic'
+    'fold-gap-diagnostic',
+    'sole-secret-ref-source'
   ], 'renaming a case would silently drop a port\'s coverage of it');
 });
 

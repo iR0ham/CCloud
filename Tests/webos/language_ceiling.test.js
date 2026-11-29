@@ -1,7 +1,7 @@
 /* Task B4-3 S1-H (review finding G6): the language ceiling over the whole webOS bundle.
  *
  * Five suites check a language ceiling today — `live_contracts.test.js:971`, `playlist_parser.test.js:877`,
- * `channel_identity.test.js:1600`, `live_catalog_store.test.js:484`, `live_source_composer.test.js:622` — and
+ * `channel_identity.test.js:1600`, `live_catalog_store.test.js:484`, `live_source_composer.test.js:624` — and
  * together they name seven modules. `webos_app/app/js` holds twenty-five `.js` files, so eighteen sat outside
  * every ceiling check, including the only production line the reviewed range added (`api.js:372`). A rule that
  * covers the newest files by accident is not a rule: `node --check`, which is what CI runs for syntax, accepts
@@ -63,7 +63,7 @@ const SUITE_DIR = __dirname;
 // entries go away, so a phantom would outlive the construct it was blamed on.
 //
 // Two existing idioms were measured against this bundle and neither holds. The global `//`-to-end-of-line slice
-// that `live_catalog_store.test.js:478` and `live_source_composer.test.js:616` use is quote-blind, so on the three
+// that `live_catalog_store.test.js:478` and `live_source_composer.test.js:621` use is quote-blind, so on the three
 // lines that carry a `//` inside a string literal — `playlist_parser.js:338` (`hasPrefix(path, '//')`), `:362` and
 // `:521` (`'://'`) — it deletes an odd number of quotes and leaves the file's apostrophes mis-paired. The next
 // blanking pass then treats a real M3U tag such as `'#EXTM3U'` as code, and the file is reported as using a

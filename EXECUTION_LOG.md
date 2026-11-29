@@ -3278,3 +3278,56 @@ no executable delta.
   §41.10 says the quiet part plainly: this head cannot carry its own hosted literals, they belong to the next dated
   addendum, and a restated prediction is not a result. Scratch logs under `/tmp` were deleted.
   Verdict unchanged: **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
+
+## 2026-11-29 (full-stack engineer, task #75) - the `streamSecretRef` drop stops being silent on all three ports, and the disclosure count is proven not to move
+
+Branch `ci/github-first-foundation`, delegated head `a3d5af3143e29b147d99b292f044aa6a9a673ee3` (the §41 docs head), working
+tree clean at start; `main` `6dfd925095b0090b623443f396388fd4d552db63` untouched and never checked out; no tag, release,
+install, launch, sign, binary or third-party probe. This is the **B-slice** of the research brief: the composer already dropped
+a credential-carrying source correctly, but did it with a bare `continue`, so nothing in any composer output could tell a
+support log that the drop happened. Now each port emits one issue with the new code `credentialSourceExcluded`. No user-visible
+behavior, sentence, digit or setting changed - observability only, and the record of it is §42.
+
+- **What changed, and what was deliberately left alone.** Three emission sites
+  (`flutter_app/lib/core/live_source_composer.dart:396`, `Sources/Core/LiveSourceComposer.swift:342`,
+  `webos_app/app/js/live_source_composer.js:338`), one new shared fixture case `sole-secret-ref-source` making ten
+  (`Tests/fixtures/live-composer/composer_cases.json:814`), four nine-to-ten pins, and one negative-invariant test per port.
+  The F-b disclosure filters were **not** touched and could not have picked the new code up anyway -
+  `flutter_app/lib/core/live_multi_source.dart:250` and `webos_app/app/js/live_multi_source.js:101` each select on the refusal
+  code alone. `Tests/live-foundation/run.sh:78` keeps `MIN_ASSERTIONS=798` unchanged on purpose: a floor moves to a number the
+  hosted runner printed for a completed head, never to one computed from a diff.
+- **The case is discriminating by construction, and the tests say so twice.** The stored `streamUrl` is a clean reserved
+  placeholder that would compose a row on its own, so the only path that can remove the source is the secret-reference branch;
+  `rowCount: 3` and the byte-for-byte message pin then make a silent drop and a mislabelled refusal both fail. Each port asserts
+  the pair - the exclusion code is present once **and** the refusal code is absent - which is the whole distinction the round
+  exists to protect, tested rather than argued.
+- **The hidden coupling this repository keeps teaching me: line numbers are cited in prose.** Inserting into the three
+  composers invalidated seventeen cross-file citation lines, all repaired from **grep output re-measured after the edits**,
+  never by arithmetic on the old number (`composer_cases.json:80` and the case-local citation at `:480`,
+  `Tests/fixtures/live-composer/README.md:49-51`,
+  `main.swift:2331`/`:2451`, `live_source_composer_test.dart:174`, `live_multi_source_test.dart:612`/`:621`,
+  `Tests/webos/live_multi_source.test.js:454`, `Tests/webos/language_ceiling.test.js:4`/`:66`, and the four in
+  `flutter_app/lib/core/live_multi_source.dart` at `:26`/`:67`/`:68`/`:221`). One repair of my own was itself wrong before it
+  was checked - I first wrote `:617`/`:623` for the
+  webOS ceiling site, `awk` showed those lines are blank or the section divider, and grep put them at `:624` (the ceiling
+  `test(`) and `:621` (the quote-blind `//` slice it leans on). Two citations the brief expected to
+  break were verified **unaffected** because they point earlier than the insertion (`main.swift:1833`, `main.swift:2234`).
+  The same re-measurement found four *sibling* citations in that header already stale at this head, from earlier insertions
+  into suites this round never touched; §42.9 item 5 records the measured truth and hands the repair choice to the leader
+  instead of editing files outside the slice.
+- **Where the brief and the tree disagreed** (all four recorded in §42.9 rather than absorbed silently): the webOS composer path
+  is `webos_app/app/js/live_source_composer.js`, not `webos_app/js/…`; Swift's `CatalogIssue` takes an explicit `line: nil`
+  because that port's struct has the field; five extra paths are touched beyond the brief's acceptance sketch, unavoidable once
+  scope item 7 asks for re-measured citations in a repo that pins line numbers in comments; and the "if any port enumerates
+  issue codes into UI" conditional does not fire - no port does, so no owner question is owed and the new code is inert with
+  respect to UI by search, not by hope.
+- **No local runtime evidence, and none claimed.** GitHub-only mandate: no `flutter test`, `flutter analyze`, `dart analyze`,
+  `node --test`, `swift build`, `swiftc`, `xcodebuild`, package, sign, install or launch ran. Every number in §42.10 is a
+  measurement of the tree feeding a **labelled prediction** - Flutter `276 − 1 + 10 = 285` executed ⇒ predicted
+  `🎉 284 tests passed, 1 skipped.`; webOS `224 − 1 + 10 = 233` ⇒ predicted `# tests 233 / # pass 233 / # fail 0`; Swift
+  assertions **unknown until hosted**. Both methods reproduce the previous head's observed figures exactly, which is why they are
+  worth stating - but the hosted run is the record, and this head cannot carry its own literals (§42.11). The §41.10 settle for
+  `a3d5af3` and the new head's settle both still need writing; `OVERNIGHT_EXECUTION_STATE.md:1545` labels that next section
+  `(§42)`, which now collides with this executable section, and because the ledger is append-only neither committed line was
+  edited to fix the reference - the leader assigns the next free numbers.
+  Verdict unchanged: **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**

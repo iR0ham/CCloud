@@ -2328,7 +2328,7 @@ func composerNamed(_ rows: [LiveTVChannel], _ name: String, _ label: String, lin
 /// whole family of ways a refused address could come back — an unfiltered copy, a canonicalization that kept the
 /// query, or a row minted from the member that holds it. Both halves of the output are scanned, because an
 /// address can survive the join inside a row *or inside the sentence that refuses it*: the refusal at
-/// `LiveSourceComposer.swift:343` is written without address text on purpose, and this is the check that keeps it
+/// `LiveSourceComposer.swift:357` is written without address text on purpose, and this is the check that keeps it
 /// that way. The fields are listed rather than rendered because `LiveTVChannel` has no test-visible description.
 func composerOutputCarriesSecret(_ rows: [LiveTVChannel], _ issues: [CatalogIssue]) -> Bool {
     var texts: [String] = issues.map { "\($0.code) \($0.message)" }
@@ -2355,7 +2355,7 @@ check(composerFixture["builtInProviderNamespace"] as? String == LiveSourceCompos
       "and the built-in provider namespace identically")
 
 let composerCases = composerObjects(composerFixture["cases"])
-check(composerCases.count == 9, "the shared composer fixture carries exactly nine cases")
+check(composerCases.count == 10, "the shared composer fixture carries exactly ten cases")
 
 for caseJSON in composerCases {
     let id: String = composerRequired(caseJSON["id"], "a composer case's id")
@@ -2448,7 +2448,7 @@ for caseJSON in composerCases {
           "\(id): the composer reports no issue codes the fixture did not name")
 
     // The sentence and the line are contract, not prose. `issueMessages` carries a byte-for-byte copy of the
-    // literal this port ships (`LiveSourceComposer.swift:101,343`), so a rewording that leaves the counts alone
+    // literal this port ships (`LiveSourceComposer.swift:104,345,357`), so a rewording that leaves the counts alone
     // goes red here instead of reaching a support log with three wordings for one condition. `issueLines` pins
     // `line`, which every composer issue leaves nil: a composed row is a join over catalog state, not a line of
     // a document, so a port that began reporting a line number would be claiming evidence it does not have.
@@ -2507,6 +2507,37 @@ for caseJSON in composerCases {
               "\(id): the unified layer holds \(wanted) members for that channel")
     }
 }
+
+// MARK: The secret-reference drop is recorded, and it is not a refusal
+//
+// The sweep above already pins `credentialSourceExcluded: 1` for `sole-secret-ref-source`, and its "no issue codes
+// the fixture did not name" check makes that count exact — but the rule the disclosure seam depends on is about the
+// *other* code. `_contributedUrls` drops a source carrying `streamSecretRef` before the sensitive-URL branch can see
+// it, so an address the document never held must not read as an address withheld from the user: the two codes have
+// to stay separate or a Persian sentence would claim a concealment that never happened. This port has no disclosure
+// count at all — `Sources/Core/LiveSourceComposer.swift` still has zero call sites in the Mac app — so the filter
+// below is as close as Swift comes to `_credentialRefusalCount` in `flutter_app/lib/core/live_multi_source.dart`
+// and `refusalCount` in `webos_app/app/js/live_multi_source.js`, and it is the same expression those two use:
+// select on the refusal code, count, require zero. Each of the other two ports pins its own count at that count's
+// real site, in `test/live_multi_source_test.dart` and `Tests/webos/live_multi_source.test.js`.
+check(LiveComposerIssueCode.credentialExcluded == "credentialSourceExcluded",
+      "the Swift exclusion code is the literal the fixture counts, not a port-only spelling")
+guard let excludedCase = composerCases.first(where: { ($0["id"] as? String) == "sole-secret-ref-source" }),
+      let excludedDocument = excludedCase["document"] as? [String: Any] else {
+    fail("the shared fixture must carry a `sole-secret-ref-source` case with a document")
+}
+let excludedText = must("the exclusion case re-serialises") {
+    String(decoding: try JSONSerialization.data(withJSONObject: excludedDocument), as: UTF8.self)
+}
+let excludedIssues = composeLiveRows(
+    composerRows(composerStrings(excludedCase["rows"])),
+    decoded(excludedText, "sole-secret-ref-source: the document decodes through the real codec")
+).issues
+let excludedCodes = issueCodes(excludedIssues)
+check(excludedCodes.filter { $0 == LiveComposerIssueCode.credentialExcluded }.count == 1,
+      "sole-secret-ref-source: the dropped source leaves exactly one exclusion behind")
+check(excludedCodes.filter { $0 == LiveComposerIssueCode.secretRefusal }.isEmpty,
+      "sole-secret-ref-source: and no refusal, so a count filtered on the refusal code stays zero")
 
 // MARK: B4-3 S1 seam: a refused document cannot reach the row list
 

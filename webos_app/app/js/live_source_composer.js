@@ -74,14 +74,17 @@ window.CC = window.CC || {};
   var BUILT_IN_PROVIDER_NAMESPACE = 'famelack';
 
   // `secretStorageUnavailable` is `playlist_parser.js`'s own refusal word, reused so one condition has one name
-  // across the parse and display paths. `builtinFoldGap` is the only code this file owns. Both are counted by
-  // name in the shared fixture, on all three ports.
+  // across the parse and display paths. `builtinFoldGap` and `credentialSourceExcluded` are the two codes this
+  // file owns: one measures a name-fold gap, the other records a source whose address the document keeps in a
+  // secret reference. All three are counted by name in the shared fixture, on all three ports.
   var ISSUE_SECRET_REFUSAL = 'secretStorageUnavailable';
   var ISSUE_FOLD_GAP = 'builtinFoldGap';
+  var ISSUE_CREDENTIAL_EXCLUDED = 'credentialSourceExcluded';
   var FOLD_GAP_MESSAGE = 'Built-in name keeps a quality token, so its match key differs from the playlist-path display name';
-  // No address text in the message: an issue list is allowed to reach a log, and the whole point of the refusal
-  // is that the credential does not travel.
+  // No address text in either message: an issue list is allowed to reach a log, and the whole point of the
+  // refusal is that the credential does not travel.
   var SECRET_MESSAGE = 'Credential-bearing address withheld from the composed row list';
+  var CREDENTIAL_EXCLUDED_MESSAGE = 'Credential-backed source excluded from the composed row list';
   // F-b disclosure seam, Flutter-only at this head (2026-11-29): the Dart wrapper counts these refusals and its
   // `LiveScreen` pane renders one fixed Persian line carrying the count and nothing else
   // (`flutter_app/lib/core/live_multi_source.dart`, `liveMultiSourceCredentialNote`). This port still has no
@@ -328,8 +331,14 @@ window.CC = window.CC || {};
       // playable row list, and eligibility is `enabled`. Adding a turned-off address here would undo the toggle.
       if (source.enabled === false) continue;
       // A secret-backed source carries no address in the document at all, so there is nothing to add and no
-      // refusal to report; the recovery chain resolves it through the secret store in Phase C.
-      if (source.streamSecretRef) continue;
+      // credential refusal to report; the recovery chain resolves it through the secret store in Phase C. The drop
+      // is still recorded, because a silent `continue` here would leave a dropped source with no trace in any
+      // composer output. The sentence carries no reference, no address and no document text, and the code is
+      // deliberately not ISSUE_SECRET_REFUSAL: `live_multi_source.js`'s refusal count filters on that one code.
+      if (source.streamSecretRef) {
+        issues.push(makeIssue(ISSUE_CREDENTIAL_EXCLUDED, CREDENTIAL_EXCLUDED_MESSAGE));
+        continue;
+      }
       var trimmed = text(source.streamUrl).trim();
       if (trimmed === '') continue;
       var canonical = rules.canonicalStreamUrl(trimmed);
@@ -534,6 +543,7 @@ window.CC = window.CC || {};
     builtInProviderNamespace: BUILT_IN_PROVIDER_NAMESPACE,
     issueSecretRefusal: ISSUE_SECRET_REFUSAL,
     issueFoldGap: ISSUE_FOLD_GAP,
+    issueCredentialExcluded: ISSUE_CREDENTIAL_EXCLUDED,
     compose: compose
   };
 })();

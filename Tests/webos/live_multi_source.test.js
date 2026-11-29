@@ -3,7 +3,7 @@
  * `flutter_app/lib/core/live_multi_source.dart` has had a production call site since slice S2; this port had the
  * two halves and nothing joining them — `git grep -n liveCatalogStore liveSourceComposer -- webos_app` returns
  * only the two definitions, so no webOS screen could compose a stored catalog into the Iranian live list. This
- * suite pins the join (`webos_app/app/js/live_multi_source.js`) against the same nine shared fixture bytes the
+ * suite pins the join (`webos_app/app/js/live_multi_source.js`) against the same ten shared fixture bytes the
  * Dart and Swift suites read, and it pins them at the *read-path* boundary: what a screen may ask for, what it
  * gets back, and what it may say out loud.
  *
@@ -451,7 +451,7 @@ test('a throwing join degrades too, and keeps the verdict the read did reach', f
 
 // The last fail-open guard in the wrapper is about a *result*, not an exception, and no committed input reaches
 // it: the composer starts its output from the caller's rows and only ever adds to them
-// (`live_source_composer.js:513-529`). So it is exercised against a composer double, which is what proves the
+// (`live_source_composer.js:522-538`). So it is exercised against a composer double, which is what proves the
 // wrapper would survive such a result, and stated here as what it is not: a proof that the real join can
 // produce one. The Dart port carries the same label at `live_multi_source.dart:219-226`.
 test('a join that answers with nothing over a non-empty list is refused, not shown', function () {
@@ -542,6 +542,32 @@ test('the count sums only refusals, so a fold-gap diagnostic never inflates it',
   );
   assert.equal(view.credentialRefusals, 0, 'a measured normalisation gap is not a withheld address');
   assert.equal(view.credentialNote, null, 'so the user is owed no line about addresses');
+});
+
+test('a secret-ref exclusion is recorded, and the count never reads it as a refusal', function () {
+  // The tenth fixture case drops a whole source for carrying `streamSecretRef` while its stored address stays clean,
+  // so the exclusion happens before the sensitive-URL branch can run: an address the document never held was not
+  // withheld from anyone. `refusalCount` filters on `issueSecretRefusal`, read from the composer at call time
+  // (`live_multi_source.js:99-108`), so the new code has to leave that count at zero while still being visible in
+  // the issue list. Both halves are checked against this port's own composer, not against the fixture's numbers.
+  const device = boot();
+  const stored = caseById('sole-secret-ref-source');
+  seedCase(device, stored);
+  const composed = device.composer.compose({
+    channels: rowsFor(stored.rows),
+    state: device.contracts.migrate(JSON.stringify(stored.document))
+  });
+  const ofCode = function (code) {
+    return composed.issues.filter(function (issue) { return issue.code === code; }).length;
+  };
+  assert.equal(ofCode(device.composer.issueCredentialExcluded), 1, 'the dropped source leaves exactly one exclusion behind');
+  assert.equal(ofCode(device.composer.issueSecretRefusal), 0, 'and not one refusal, which is the whole distinction');
+
+  const view = device.multi.read({ countryCode: 'IR', enabled: true, channels: rowsFor(stored.rows) });
+  assert.equal(view.stage, device.multi.stageJoined, 'the join ran, so a zero below is a measured zero');
+  assert.equal(rowNames(view.rows).indexOf('BBC Persian'), -1, 'the secret-backed source is genuinely absent');
+  assert.equal(view.credentialRefusals, 0, 'yet the disclosure count stays where it was');
+  assert.equal(view.credentialNote, null, 'and an exclusion owes the user no address line');
 });
 
 // ---- A10, A11: the sweep ------------------------------------------------------
@@ -789,10 +815,10 @@ test('one settings key is shared by the default, the row that writes it and the 
 
 // ---- shared fixture guard: this suite reads what the other two ports read ------
 
-test('the fixture this suite sweeps is still the nine shared cases', function () {
-  assert.equal(cases.length, 9, 'this suite\'s sweep is defined by that number');
+test('the fixture this suite sweeps is still the ten shared cases', function () {
+  assert.equal(cases.length, 10, 'this suite\'s sweep is defined by that number');
   const ids = cases.map(function (entry) { return entry.id; });
-  for (const id of ['absent-document', 'corrupt-document', 'sole-credential-url', 'user-only-row', 'fold-gap-diagnostic']) {
+  for (const id of ['absent-document', 'corrupt-document', 'sole-credential-url', 'sole-secret-ref-source', 'user-only-row', 'fold-gap-diagnostic']) {
     assert.notEqual(ids.indexOf(id), -1, 'the read path needs the ' + id + ' case and it is gone');
   }
 });

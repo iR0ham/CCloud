@@ -1546,3 +1546,40 @@ Plan §40 carries the argument; this is the checkpoint. Head at assignment `5ff6
   the owner's §40.4/§40.3 answer; independent unblocked work is B1-S/B1-J and the B2 parser-and-registry line, which does
   not touch the palette or the ring.
   Verdict unchanged: **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
+
+## 2026-11-29 (full-stack engineer, task #75) - the B-slice lands: a credential-carrying source drop is now observable on Swift, Dart and webOS, and nothing a user reads changed
+
+- **State at this point.** Branch `ci/github-first-foundation`, working tree held the task #75 delta on top of
+  `a3d5af3143e29b147d99b292f044aa6a9a673ee3`. Twelve implementation/test paths modified plus the three ledger files; no
+  untracked artifacts. `main` `6dfd925095b0090b623443f396388fd4d552db63` never checked out or pushed; no tag, release, install,
+  launch, sign, binary, or third-party probe; the owner's installed Mac app and authenticated session untouched.
+- **What landed.** The composer's `streamSecretRef` branch, previously a silent `continue` on every port, now records one issue
+  carrying the shared literal `credentialSourceExcluded` - `flutter_app/lib/core/live_source_composer.dart:396` (constant `:67`,
+  message `:399`), `Sources/Core/LiveSourceComposer.swift:342` (`:63`, `:345`),
+  `webos_app/app/js/live_source_composer.js:338` (`:82`, `:87`, export `:546`). The shared fixture grew its tenth case
+  `sole-secret-ref-source` (`Tests/fixtures/live-composer/composer_cases.json:814`), built so the drop can only come from that
+  one branch: the stored URL is a clean reserved `.example` placeholder that would otherwise compose a row. The four
+  nine-case pins moved to ten, and one negative invariant per port now asserts the pair that matters - the exclusion is present
+  **and** the refusal code is absent, so F-b's count-only Persian sentence, its digits and `faDigits` behavior are provably
+  unmoved rather than argued unmoved. `MIN_ASSERTIONS` stays `798` by rule, not by oversight. Full record: §42.
+- **Tests and analysis.** None run locally, by the GitHub-only mandate. The tree measurements behind the predictions are:
+  Flutter static sites `274 → 276` with one loop site expanding to ten ⇒ predicted `🎉 284 tests passed, 1 skipped.`; webOS
+  static `test(` sites `223 → 224` with one loop site expanding to ten ⇒ predicted `# tests 233 / # pass 233 / # fail 0`;
+  Swift assertions **unknown until hosted**. Each method reproduces the previous head's observed figure exactly
+  (`274−1+9=282` executed against the hosted `281 passed + 1 skipped`, `223−1+9=231`), which is why they are stated - but they
+  are predictions, and the hosted run is the record.
+- **Open review findings.** One, and it is a bookkeeping collision rather than a defect: this section took §42, which the
+  entry above reserved for the `a3d5af3` hosted-literals settle. Append-only discipline means neither committed line was edited
+  to renumber the reference; both settle records (the `a3d5af3` round and this round's head) are owed by the leader at the next
+  free numbers, with the API re-read at each `head_sha`.
+- **Blockers.** Owner decision, unchanged and untouched here: §40.4 `AppPalette` three-way, §40.3 ring-vs-fill, the Slice 2
+  contrast guard, D3, every release gate. Structural, unchanged: `cancel-in-progress: true` makes one push exactly one hosted
+  round, so a head can never carry its own literals. External, unchanged: no licensed Iran-covering EPG source is verified.
+  NOT VERIFIED, restated and not narrowed: any rendered pixel, the light theme as experienced, Android TV on a box, webOS on a
+  real TV, macOS Developer-ID signing/notarization and hosted UI smoke, EPG programme content.
+- **Exact next action.** After this round's single push, poll
+  `gh api "repos/iR0ham/CCloud/actions/runs?head_sha=<new head>"` until Quality, CI and Build all platforms are all terminal,
+  then pull the literals from the hosted logs with `--allow-escape-sequences` plus an ANSI strip and write predicted-versus-
+  observed into the next dated addendum. Independent unblocked work still available without an owner answer: B1-S/B1-J, the B2
+  parser-and-registry line, and the A-slice Swift live-wiring or C-slice B4 name-fold that this brief explicitly excluded.
+  Verdict unchanged: **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**

@@ -46,9 +46,9 @@ suites read both keys from these positions; moving one without moving the other 
 
 `issueCounts` alone proves a port reports the right *number* of a diagnostic, not the sentence a user or a
 support log sees. `issueMessages` pins each emitted issue's `message` against a byte-for-byte copy of the
-literal in the three ports (`Sources/Core/LiveSourceComposer.swift:101,343`,
-`flutter_app/lib/core/live_source_composer.dart:122,401`,
-`webos_app/app/js/live_source_composer.js:81,84`), so a rewording on one port only turns that port red, and a
+literal in the three ports (`Sources/Core/LiveSourceComposer.swift:104,345,357`,
+`flutter_app/lib/core/live_source_composer.dart:124,399,412`,
+`webos_app/app/js/live_source_composer.js:83,86,87`), so a rewording on one port only turns that port red, and a
 rewording that keeps the words but changes a comma on all three still cannot pass without editing this file.
 `issueLines` pins `line`, which every composer issue leaves null: a composed row is a join over catalog state,
 not a line of a document, so a port that began reporting a line number would be claiming evidence it does not

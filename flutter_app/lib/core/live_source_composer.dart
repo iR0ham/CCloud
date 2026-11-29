@@ -58,11 +58,13 @@ import 'unified_catalog.dart' show buildUnifiedChannels;
 /// Issue codes the composer emits, spelled like `playlist_parser.dart` spells its own.
 ///
 /// `secretStorageUnavailable` is that parser's existing refusal word, reused so one condition has one name
-/// across the parse and display paths. `builtinFoldGap` is the only code this file owns. Both are counted by
-/// name in the shared fixture, on all three ports.
+/// across the parse and display paths. `builtinFoldGap` and `credentialSourceExcluded` are the two codes this
+/// file owns: one measures a name-fold gap, the other records a source whose address the document keeps in a
+/// secret reference. All three are counted by name in the shared fixture, on all three ports.
 abstract final class LiveComposerIssueCode {
   static const String secretRefusal = 'secretStorageUnavailable';
   static const String foldGap = 'builtinFoldGap';
+  static const String credentialExcluded = 'credentialSourceExcluded';
 }
 
 /// The built-in list's playlist and provider identity, mirroring the adapter call sites rather than inventing a
@@ -387,8 +389,17 @@ List<String> _contributedUrls(
     // playable row list, and eligibility is `enabled`. Adding a turned-off address here would undo the toggle.
     if (!source.enabled) continue;
     // A secret-backed source carries no address in the document at all, so there is nothing to add and no
-    // refusal to report; the recovery chain resolves it through the secret store in Phase C.
-    if (source.streamSecretRef != null) continue;
+    // credential refusal to report; the recovery chain resolves it through the secret store in Phase C. The drop
+    // is still recorded, because a silent `continue` here would leave a dropped source with no trace in any
+    // composer output. The sentence carries no reference, no address and no document text, and the code is
+    // deliberately not `secretRefusal`: the disclosure count filters on that code alone.
+    if (source.streamSecretRef != null) {
+      issues.add(const CatalogIssue(
+        code: LiveComposerIssueCode.credentialExcluded,
+        message: 'Credential-backed source excluded from the composed row list',
+      ));
+      continue;
+    }
     final trimmed = source.streamUrl.trim();
     if (trimmed.isEmpty) continue;
     final canonical = canonicalStreamUrl(trimmed);
