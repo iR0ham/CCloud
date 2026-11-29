@@ -4672,4 +4672,96 @@ observed on a TV, and the corrupt-value divergence in §52.3 is a static reading
 **NOT VERIFIED at runtime**. §49.2's (a)/(b) playback gaps stay open, and §51's helper stays unconsumed; both belong to
 P2. The next round settles this round's hosted record against §51.4's prediction.
 
+---
+
+## 53. TASK #85 settle (2026-11-29): the `149a0e2` census prediction hits exactly, one of my own test expectations does not, and the round closes with the pushed head RED
+
+**53.1 One push, and the gate that was read before it.**
+`git ls-remote` re-derived the state rather than trusting the assignment's numbers: `main` =
+`6dfd925095b0090b623443f396388fd4d552db63`, branch = `72e4c1e…`. All three `72e4c1e` rounds were terminal before the push
+(`Quality` `46289824963` success, `CI` `46289824926` success, `Build all platforms` `46289824977` success), so nothing
+in flight could be destroyed by `cancel-in-progress`. The push was one fast-forward,
+`72e4c1e…149a0e2ef2b9e2518eadde195a828c2f671c8caa`, carrying three commits (`ce08f08` P0 ledgers, `60c2e66` P1 helper
+plus §51, `149a0e2` toggle plus §52), and it is the only push this assignment authorises. After it, `git ls-remote`
+again shows `main` byte-untouched at `6dfd925…`.
+
+**53.2 Prediction against hosted print, job by job.**
+`Quality` `46295084182` — success, all six jobs (`Workflow lint` `141447123530`, `Dependency vulnerability scan`
+`141447123721`, `Required NOTICE files` `141447123745`, `Secret scan` `141447123747`, `Repository hygiene`
+`141447123770`, `Version consistency` `141447124050`) ✓ as predicted; nothing this round touches those surfaces.
+`CI` `46295084212` — **failure**, and the failure is mine (53.3). Its jobs: `macOS arm64 typecheck` `141447123022`
+success, `Flutter analyze and tests` `141447123247` success, `Version and canonical metadata` `141447123277` success,
+`webOS static JS/JSON/service validation` `141447123283` failure, `Live API verification` `141447124321` skipped ✓
+unchanged in shape. `Build all platforms` `46295084178` — success, all eight jobs, including the two still running when
+the CI verdict arrived (`android / Android/TV universal APK + AAB` `141447123668`,
+`windows / Windows compatibility package (Skia)` `141448390796`).
+webOS `141447123283` printed `# tests 247`, `# suites 0`, `# pass 246`, `# fail 1`, `# cancelled 0`, `# skipped 0`,
+`# todo 0`. §51.4's arithmetic (236 static sites plus 11 new flat cases, no loop-generated sites, no fixtures) is
+therefore **exact on the count line**: 247 hit, `# suites 0` held, and no registration work was needed because
+`.github/workflows/ci.yml:178`'s directory form picked the new file up. The two lines that missed are `# pass`
+(predicted 247, printed 246) and `# fail` (predicted 0, printed 1), and both misses are the same single case.
+Swift `141447123022` printed `typecheck OK (54 files)` and `==> live foundation assertions: 890 (floor 833)` —
+byte-identical to §50.2, which is the correct outcome for a round that adds no Swift source, so `run.sh:85`'s `833`
+stayed unraised and the `:93-113` compile list stayed untouched. Flutter `141447123247` printed
+`No issues found! (ran in 12.9s)` and `🎉 285 tests passed, 1 skipped.`; the Build run's
+`windows / Dart analyze` `141447123334` printed `No issues found! (ran in 10.5s)`. The analyze durations differ from
+§50.2's `13.5s` / `10.7s` and are runner measurements, never pins.
+Windows proof is preserved at this head, which was an explicit acceptance item: `windows / Windows installer install +
+smoke test` `141448390874` printed `Installer under test: …CCloud-Windows-2.0.0-22-setup.exe (26647566 bytes)`,
+`Add/Remove Programs entry: name=[CCloud 2.0.0 (build 22)] version=[2.0.0]`, `Started ccloud.exe as PID 1804`,
+`OK: ccloud.exe started, owns a visible window titled CCloud, and stayed alive.` and
+`OK: setup.exe installed CCloud and the installed binary passed the launch smoke test.`;
+`windows / Windows runtime smoke test` `141448390917` and the Skia package's own launch line
+(`OK: ccloud.exe started, owns a visible window titled CCloud, and stayed alive.`) also passed. Byte counts and PIDs are
+observations, not pins. `macos / macOS arm64 build` `141447123577` still skips steps 11 `Sign and notarize with
+Developer ID`, 13 `Remove temporary signing keychain`, 15 `Hosted UI smoke and snapshots (mandatory when enabled)`,
+16 `Upload UI evidence` — the standing release blockers, untouched this round, so the verdict stays
+**DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED**.
+
+**53.3 The RED is a wrong expectation in my own test, not a wrong helper — and the log shows which one.**
+The failing line is `not ok 79 - the cap is the row’s distinct address count, never a fixed number`,
+`location: '…/Tests/webos/live_attempt_order.test.js:197:1'`, `failureType: 'testCodeFailure'`,
+`error: and so does the long tail behind it`, stack at `:206:10`. That case builds a row of thirty distinct addresses,
+appends six copies of its own first six entries, and asserts three things: the result length, that nothing repeated,
+and — the defect — that `out.slice(7)` equals `many.slice(7)`. It cannot: `many.slice(7)` is twenty-nine long because it
+still carries the six appended copies, while dropping them is exactly the helper's job. The runner's own `actual` array
+settles the direction of blame: it printed twenty-three entries, the seventh through the thirtieth address in row
+order, against an `expected` holding those same twenty-three plus six more at positions 23-28. Read together with the
+two assertions that passed *before* the failure in the same case — length thirty at `:203` and
+`new Set(out).size === out.length` at `:204` — the hosted output is direct evidence for the contract §51.2 states: the
+anchor leads, array order follows, each distinct address appears once, and the count equals the distinct count with no
+constant in sight. `ok 74`-`ok 78` and `ok 80`-`ok 84` hold the remaining ten claims green. So the correction belongs in
+the test, and no `live_source_composer.js` line moves.
+The fix replaces the two partial slice comparisons with one complete-array equality,
+`assert.deepEqual(out, many.slice(0, 30), …)`: strictly **stronger** than what it supersedes, because it pins every
+position instead of two ranges, and it is exactly the array the runner printed as `actual`. No claim was dropped and no
+skip was added; the only arithmetic change in the file is that two partial-range `assert.deepEqual` calls became one
+whole-array call, which is why the suite still declares eleven `test(` sites and §53.2's `# tests 247` stays exact. The
+patch is line-neutral (two
+lines for two, file still 316 lines, the case still begins at `:197`), so §51's own citations stay valid. Deriving the
+expected array from the hosted log rather than from a re-run is what the GitHub-only mandate leaves available here: the
+local commands for this section were `git`, `grep`, `sed`, `awk`, `wc` and `node --check` on the patched file —
+**LOCAL, syntax only**, no `node --test`, no renderer, no build. The patched case is therefore **NOT VERIFIED** until a
+hosted round prints it green, and this commit is local and **unpushed**: the assignment authorises exactly one push and
+it is spent, which leaves the remote head `149a0e2` RED by one self-inflicted expectation while every behavioural
+surface of the round is green.
+
+**53.4 The toggle landed green on every pin it had to keep.**
+`ok 148` (the wrapper's run/catch shape), `ok 149` (`the flag ships on and the settings screen can turn it back off`),
+`ok 150` (one key across default, writer, reader), `ok 153` (nothing remembered between reads) and `ok 236`
+(`a stored multi-source off survives a relaunch and beats the default on`) all passed, so §52's read-site change and the
+four refreshed message strings cost no other case. The invariants the assignment named as must-not-break stayed intact
+and green: the `channels: list` source pin, the eight-module list, the evaluated-statelessness case that runs the
+extracted expression through `Function`, and the eleven-case fixture guard. `store.js` needed only a comment refresh, and
+its `:39`/`:41`/`:57` citations survived because the replacement comment is exactly three lines.
+
+**53.5 What this round still does not claim, and what the next one starts with.**
+Nothing here is playback evidence: `attemptOrderOf` has no caller, so no device, TV, emulator or macOS runtime statement
+can be made about attempt order, failover timing or continuity — **NOT VERIFIED by design**, the same shape as the
+`14ffb1e` write-proof precedent. §49.2's (a)/(b) gaps and §52.3's settings-row falsy-non-`false` divergence stay open
+and unobserved at runtime. The outstanding item for the next round is mechanical and needs the one thing this
+assignment does not authorise: a second push carrying this commit, gated as usual on re-checking that
+`46295084182` / `46295084212` / `46295084178` are terminal first. Prediction for that push: every literal in 53.2
+unchanged except `# pass 247` and `# fail 0`.
+
 

@@ -1822,5 +1822,33 @@ Plan §40 carries the argument; this is the checkpoint. Head at assignment `5ff6
   `:1334`, `EXECUTION_LOG.md:2998`) stay byte-identical as their rounds' records; §52.6 is the dated supersession and
   also corrects a mis-attributed §26.4 D3 citation that the old test comment carried.
 
+## task #85 settle (2026-11-29) - the pushed round prints `# tests 247` on the nose, one cap-case expectation of mine was wrong, and the fix is committed but deliberately unpushed
+
+- **Hosted outcome at `149a0e2`:** `Quality` `46295084182` success, `Build all platforms` `46295084178` success on all
+  eight jobs with the Windows installer proof intact (installed, then launched, visible window), `CI` `46295084212`
+  **failure** from one webOS case. webOS `141447123283` printed `# tests 247`, `# suites 0`, `# pass 246`, `# fail 1`
+  — §51.4's census line was exact, with zero registration work; the two misses are the same single case.
+  Swift `141447123022` `typecheck OK (54 files)` / `==> live foundation assertions: 890 (floor 833)` and Flutter
+  `141447123247` `🎉 285 tests passed, 1 skipped.` were byte-identical to §50.2, as they should be for a round that adds
+  no Swift or Dart source. Floor `833` untouched, compile list untouched. Plan §53.2.
+- **Root cause, and it is not the helper:** `not ok 79` at `Tests/webos/live_attempt_order.test.js:197:1`
+  (`error: and so does the long tail behind it`, stack `:206:10`). The fixture appends six duplicate copies to thirty
+  distinct addresses and I compared the tail against the *caller's* tail, which still contains them. The runner's own
+  `actual` array — twenty-three entries in row order behind the anchor — plus the two assertions that passed before it
+  (length thirty at `:203`, distinct-count at `:204`) are the evidence that the helper does what §51.2 promises.
+  `live_source_composer.js` was not modified. Plan §53.3.
+- **Correction and its honesty:** two partial slice comparisons became one whole-array equality
+  (`assert.deepEqual(out, many.slice(0, 30), …)`), which pins every position instead of two ranges — strictly stronger,
+  eleven `test(` sites before and after, no claim dropped, no skip. Line-neutral (316 lines before and after, case still
+  at `:197`), and derived from the hosted log rather than a local re-run; local commands were reads plus `node --check`
+  (**LOCAL, syntax only**). The patched case is **NOT VERIFIED** until a hosted round prints it.
+- **Why the head is left RED:** the assignment authorises exactly one push and it is spent, so this commit is local.
+  Next round: confirm `46295084182` / `46295084212` / `46295084178` are terminal, push once, expect every literal above
+  unchanged except `# pass 247` / `# fail 0`. Plan §53.5.
+- **Unchanged claims:** the toggle is green on all five of its pins (`ok 148/149/150/153/236`) with `channels: list`,
+  the module list and the fixture guard intact; the helper still has no caller, so no device or playback statement is
+  made; §49.2's (a)/(b) gaps and §52.3's settings-row divergence stay open. Verdict: **DEVELOPMENT BUILDS VERIFIED —
+  RELEASE BLOCKED** (macOS build still skips signing, keychain cleanup, hosted UI smoke and UI evidence).
+
 
 

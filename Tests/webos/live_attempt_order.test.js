@@ -202,8 +202,8 @@ test('the cap is the row’s distinct address count, never a fixed number', func
   const out = device.order(many, 0);
   assert.equal(out.length, 30, 'thirty distinct addresses buy thirty attempts, so no constant is hiding here');
   assert.equal(new Set(out).size, out.length, 'and nothing repeated itself into the list');
-  assert.deepEqual(out.slice(0, 7), many.slice(0, 7), 'the tail keeps array order behind the anchor');
-  assert.deepEqual(out.slice(7), many.slice(7), 'and so does the long tail behind it');
+  assert.deepEqual(out, many.slice(0, 30), 'the answer is the row in array order with the anchor already leading, ' +
+    'so the six repeats appended past the thirtieth address disappeared from the tail rather than from the head');
 
   const one = device.order(['https://cdn.example/solo.m3u8'], 0);
   assert.deepEqual(one, ['https://cdn.example/solo.m3u8'], 'a single row still answers with one attempt');

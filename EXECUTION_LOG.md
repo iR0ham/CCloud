@@ -3710,5 +3710,53 @@ behavior, sentence, digit or setting changed - observability only, and the recor
   §52.3 divergence is a static reading of two expressions. §49.2's playback gaps and §51's unconsumed helper both stay
   open for P2. Verdict unchanged: **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
 
+## 2026-11-29 (full-stack engineer, task #85 settle) - the pushed round prints `# tests 247` exactly as predicted, one of my own tail expectations was wrong, and the correction stays local because the one authorised push is spent
+
+- **Gate, push, and the state after both.** `git ls-remote` first: `main`
+  `6dfd925095b0090b623443f396388fd4d552db63`, branch `72e4c1e…`, and all three `72e4c1e` runs terminal
+  (`Quality` `46289824963`, `CI` `46289824926`, `Build all platforms` `46289824977`, all success), so the
+  `cancel-in-progress` hazard the brief named was closed before it could matter. One fast-forward push
+  `72e4c1e…149a0e2`, three commits, `main` re-checked after it and byte-untouched. Plan §53.1.
+- **Hosted literals against the prediction.** webOS `141447123283`: `# tests 247`, `# suites 0`, `# pass 246`,
+  `# fail 1`, `# cancelled 0`, `# skipped 0`, `# todo 0` — §51.4's `236 + 11` census hit the count line exactly with
+  zero registration work, because `ci.yml:178` runs the directory form. Swift `141447123022`:
+  `typecheck OK (54 files)` and `==> live foundation assertions: 890 (floor 833)`, identical to §50.2 — the right result
+  for a round with no Swift source, so the floor at `run.sh:85` was not raised and `:93-113` was not touched.
+  Flutter `141447123247`: `No issues found! (ran in 12.9s)` and `🎉 285 tests passed, 1 skipped.`;
+  `windows / Dart analyze` `141447123334`: `No issues found! (ran in 10.5s)`; analyze durations are measurements, not
+  pins. `Quality` `46295084182` success on six jobs, `CI` `46295084212` failure, `Build all platforms` `46295084178`
+  success on eight, `Live API verification` `141447124321` skipped, and the macOS build still skips steps 11, 13, 15, 16
+  — signing, keychain cleanup, hosted UI smoke, UI evidence. Plan §53.2.
+- **Windows installer proof survived this head**, which was an acceptance item on its own:
+  `141448390874` printed `Installer under test: …CCloud-Windows-2.0.0-22-setup.exe (26647566 bytes)`,
+  `Add/Remove Programs entry: name=[CCloud 2.0.0 (build 22)] version=[2.0.0]`,
+  `OK: setup.exe installed CCloud and the installed binary passed the launch smoke test.`; the runtime smoke
+  `141448390917` and the Skia package's launch line both print the visible-window claim. Bytes and PIDs are observations,
+  not pins. Plan §53.2.
+- **The RED is mine and it is in the test, not the helper.** `not ok 79 - the cap is the row’s distinct address count,
+  never a fixed number` at `Tests/webos/live_attempt_order.test.js:197:1`, `error: and so does the long tail behind it`,
+  stack `:206:10`. The case builds thirty distinct addresses then appends six copies of the first six, and I asserted
+  `out.slice(7)` equals `many.slice(7)` — but `many.slice(7)` still holds those six copies, so the assertion demanded the
+  failure to dedupe. The runner's own arrays settle the blame: `actual` printed twenty-three entries (the seventh
+  through the thirtieth address, row order, anchor already leading), `expected` printed those twenty-three plus six
+  duplicates at positions 23-28; and the two assertions that passed earlier in the same case — length thirty at `:203`,
+  `new Set(out).size === out.length` at `:204` — are the cap claim itself. Ten of the eleven new cases are green
+  (`ok 74`-`ok 78`, `ok 80`-`ok 84`). `webos_app/app/js/live_source_composer.js` needed no change and got none.
+- **How the fix was derived without a local run, and how it is not a weakened test.** Under the GitHub-only mandate the
+  expected array came from the hosted log's printed `actual`, not from a re-run; local commands were `git`, `grep`, `sed`,
+  `awk`, `wc` and `node --check` on the patched file (**LOCAL, syntax only**). The patch swaps two partial slice
+  comparisons for one complete-array equality `assert.deepEqual(out, many.slice(0, 30), …)`, which pins every position
+  instead of two ranges — strictly stronger, and the only arithmetic change is one fewer `assert.deepEqual` call because
+  two ranges merged into a whole-array check: eleven `test(` sites before and after, no claim dropped, no skip added.
+  It is line-neutral:
+  two lines for two, the file is still 316 lines, the case still starts at `:197`, so §51's citations hold.
+- **Why the correction is unpushed.** The assignment authorises exactly one push and it is spent on `149a0e2`, so this
+  commit sits locally and the **remote head stays RED by one self-inflicted expectation** — every behavioural surface of
+  the round is green on the hosted log. Next round: re-check that `46295084182` / `46295084212` / `46295084178` are
+  terminal, push once, and expect every literal above unchanged except `# pass 247` and `# fail 0`.
+- **Runtime status.** `attemptOrderOf` still has no caller, so nothing about playback, failover timing or continuity is
+  claimed for any device — **NOT VERIFIED by design**, the `14ffb1e` shape. §49.2's (a)/(b) gaps and §52.3's settings-row
+  divergence stay open and unobserved. Verdict unchanged: **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
+
 
 
