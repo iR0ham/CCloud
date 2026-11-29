@@ -613,6 +613,27 @@ void main() {
     // document, the address stays withheld, and the only thing a build may tell the user is how many. These
     // tests pin the count's existence, its digit convention, and — harder than either — that nothing else
     // travels with it.
+    //
+    // `frozenCredentialNote` is the sentence itself, written here rather than read from
+    // [liveMultiSourceCredentialNote]: the derived assertions below (`view.credentialNote ==
+    // liveMultiSourceCredentialNote(1)`) pin the plumbing and would follow any rewording silently, which is
+    // exactly the gap the independent review of `c798b59..74d5e17` recorded as F-1. These bytes say *addresses*,
+    // one per source record, because that is the unit the composer withholds (`live_source_composer.dart:396-404`
+    // emits per URL, while `_rowFor:357-359` drops a row only when nothing is left).
+    const String frozenCredentialNote =
+        '۱ نشانی از فهرست ذخیره‌شده به‌دلیل داشتن نشان ورود استفاده نشد؛ '
+        'شبکه‌ای که نشانی سالم دیگری نداشت در این فهرست نیست';
+
+    test('the credential sentence counts addresses, not channels', () {
+      expect(liveMultiSourceCredentialNote(1), frozenCredentialNote,
+          reason: 'the words are frozen here, not derived from the function that prints them');
+      expect(liveMultiSourceCredentialNote(1), contains('نشانی'),
+          reason: 'the unit the composer withholds is an address, and the sentence must name it');
+      expect(liveMultiSourceCredentialNote(1), isNot(contains('شبکه از فهرست')),
+          reason: 'the old wording reported one withheld address as one missing channel, which a merged row '
+              'contradicts');
+    });
+
     test('a sole credential-bearing channel is counted, never described', () async {
       final SharedPreferences prefs = await _open(<String, Object>{
         LiveCatalogStore.storageKey: jsonEncode(_case('sole-credential-url')['document']),
@@ -637,10 +658,47 @@ void main() {
           reason: 'one source was withheld, and a count is the only thing that travels');
       expect(view.credentialNote, liveMultiSourceCredentialNote(1),
           reason: 'the pane renders the fixed sentence, not an ad-hoc one');
+      expect(view.credentialNote, frozenCredentialNote,
+          reason: 'and this case is the one where the sentence is literally true — the channel did vanish');
       expect(view.message, isNull,
           reason: 'the join worked, so the degraded sentence would be untrue');
       expect(view.disclosed, isFalse,
           reason: '`disclosed` means degraded; the credential line is a separate surface');
+    });
+
+    test('a merged row keeps its channel and still costs an address', () async {
+      // F-1's shape, and the reason the sentence may not say "channel": in `sensitive-merged-url` the stored
+      // address is withheld from a row the built-in half already fills, so every channel the pane showed before
+      // is still there (`rowCount: 3`, `_sameRows` below) while the composer withheld one address. A count
+      // derived from dropped rows would read zero here and hide a real refusal; a sentence about vanished
+      // channels would report a channel that did not vanish. Both wrong answers are pinned by this case.
+      final SharedPreferences prefs = await _open(<String, Object>{
+        LiveCatalogStore.storageKey: jsonEncode(_case('sensitive-merged-url')['document']),
+      });
+      final _RecordingStore store = _RecordingStore(prefs);
+      final List<LiveTvChannel> built = _builtRows();
+
+      final LiveMultiSourceView view = readLiveMultiSource(
+        countryCode: 'IR',
+        enabled: true,
+        built: built,
+        store: store,
+      );
+
+      expect(view.status, LiveCatalogStoreStatus.ok, reason: 'setup: the document is a readable one');
+      expect(view.stage, LiveMultiSourceStage.joined);
+      expect(view.rows.length, built.length,
+          reason: 'setup: no channel disappeared, so the visible list is the length it always was');
+      expect(_sameRows(view.rows, built), isTrue,
+          reason: 'and it is the same list row for row, not a shorter one that happens to match in length');
+      expect(view.credentialRefusals, 1,
+          reason: 'yet one address was withheld, and that is what the line must count');
+      expect(view.credentialNote, isNotNull,
+          reason: 'a withheld address is disclosed even when no channel was lost');
+      expect(view.credentialNote, frozenCredentialNote,
+          reason: 'the same frozen sentence, naming the address rather than a channel');
+      expect(view.message, isNull,
+          reason: 'the join worked, so the degraded sentence would be untrue');
     });
 
     test('the credential line carries a count and no document text', () async {

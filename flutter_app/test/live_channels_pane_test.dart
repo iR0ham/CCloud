@@ -310,7 +310,7 @@ void main() {
     });
   });
 
-  group('F-b: the withheld-channel count reaches the pane', () {
+  group('F-b: the withheld-address count reaches the pane', () {
     testWidgets('a sole credential-bearing channel is disclosed as a count only',
         (WidgetTester tester) async {
       final _PaneLoader loader = _PaneLoader(_builtRows());
@@ -326,7 +326,9 @@ void main() {
       await mount(tester, loader);
 
       expect(find.text(liveMultiSourceCredentialNote(1)), findsOneWidget,
-          reason: 'the pane says how many channels were withheld, in the fixed sentence, once');
+          reason: 'the pane says how many stored addresses were withheld, in the fixed sentence, once — the '
+              'sentence itself is frozen byte-for-byte in `live_multi_source_test.dart`, so this case pins that '
+              'the wrapper\'s line reaches the screen rather than the words it uses');
       expect(find.textContaining('SECRETVALUE'), findsNothing,
           reason: 'the credential itself never reaches the screen');
       expect(find.textContaining('token'), findsNothing,

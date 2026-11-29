@@ -59,20 +59,35 @@ const String liveMultiSourceUnavailableMessage =
 const String liveCatalogOversizedMessage =
     'فهرست ذخیره‌شدهٔ شبکه‌ها بزرگ‌تر از حد مجاز است و خوانده نشد؛ فهرست پیش‌فرض نمایش داده می‌شود';
 
-/// The pane's F-b line: how many stored channels the join withheld because their only address carries a
-/// credential marker, in the pane's own digit convention ([faDigits]).
+/// The pane's F-b line: how many stored **source addresses** the join withheld for carrying a credential
+/// marker, in the pane's own digit convention ([faDigits]).
+///
+/// The unit is the address, not the channel, because that is what the composer actually withholds:
+/// `_contributedUrls` emits one `secretRefusal` issue per URL it refuses
+/// (`live_source_composer.dart:396-404`), and a row disappears only when that refusal leaves nothing behind it
+/// (`live_source_composer.dart:357-359`, `_unionRow:340-349`). So the two shapes the same count can describe are
+/// genuinely different — `sole-credential-url` loses a channel, `sensitive-merged-url` loses an address and keeps
+/// the channel — and a sentence about channels tells the user something false for the second one. Because the
+/// count is per source record, the same address written in two playlists counts twice; that is the composer's
+/// existing measure, pinned rather than changed by `test/live_multi_source_test.dart`.
+///
+/// The second clause is what rescues the case the first clause cannot see: when a channel really is absent, it
+/// is absent because no clean address remained, and the user is told that rather than left to diff the pane
+/// against their stored list.
 ///
 /// The sentence carries a **count and nothing else** — no address, no query-key name, no host, no channel
 /// name, no document or codec text. A catalog holds the user's playlist addresses and the same discipline that
 /// keeps [liveMultiSourceUnavailableMessage] free of document content applies here with one stricter reading:
-/// the withheld row is not even named, because the one thing the user learns is «چند شبکه», never «کدام نشانی».
-/// The Persian digits matter for the same reason every other count on this pane uses [faDigits] — a raw Latin
-/// digit inside the Persian sentence would be the only mixed-system value on the screen.
+/// neither the withheld address nor the row it belonged to is named, because the one thing the user learns is
+/// «چند نشانی», never «کدام نشانی». The Persian digits matter for the same reason every other count on this pane
+/// uses [faDigits] — a raw Latin digit inside the Persian sentence would be the only mixed-system value on the
+/// screen.
 ///
 /// Zero is never rendered: [LiveMultiSourceView.credentialNote] returns null for it, so a join with nothing
 /// withheld owes the user no line at all.
 String liveMultiSourceCredentialNote(int refusals) {
-  return '${faDigits(refusals)} شبکه از فهرست ذخیره‌شده فقط با نشانی دارای نشان ورود پیدا شد و به این فهرست اضافه نشد';
+  return '${faDigits(refusals)} نشانی از فهرست ذخیره‌شده به‌دلیل داشتن نشان ورود استفاده نشد؛ '
+      'شبکه‌ای که نشانی سالم دیگری نداشت در این فهرست نیست';
 }
 
 /// Why the returned list is what it is.
@@ -129,7 +144,7 @@ class LiveMultiSourceView {
   /// ran, so any number would be evidence the wrapper does not have — the same rule [status] follows.
   final int credentialRefusals;
 
-  /// The one user-visible line about withheld channels, or null when nothing was withheld.
+  /// The one user-visible line about withheld addresses, or null when nothing was withheld.
   ///
   /// A getter rather than a stored string so the wording lives in exactly one place
   /// ([liveMultiSourceCredentialNote]) and the view stays a verdict, not a renderer.

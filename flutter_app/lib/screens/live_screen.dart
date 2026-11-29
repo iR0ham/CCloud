@@ -455,7 +455,7 @@ class _ChannelsPaneState extends State<_ChannelsPane> {
                 const SizedBox(width: 6),
                 Expanded(
                   // At most two lines, each earned by its own condition: the degradation
-                  // sentence (F-a) and the withheld-channel count (F-b). They are stacked
+                  // sentence (F-a) and the withheld-address count (F-b). They are stacked
                   // rather than merged because they describe different events — one says the
                   // catalog could not take part, the other says what a successful join kept
                   // out — and a merged sentence would have to be true for both at once.
