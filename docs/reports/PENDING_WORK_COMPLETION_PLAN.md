@@ -4386,3 +4386,111 @@ no `main` movement. Files changed: the webOS composer, the shared fixture, three
 list; the owed work is unchanged in kind and grows by exactly the two gaps above. Verdict deliberately not extended:
 **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
 
+## 50. TASK #85 P0 (2026-11-29): the `72e4c1e` hosted record settles, the TASK #84 review verdict is recorded against my own citations, and three owner decisions close
+
+This section is a correction addendum. Nothing in §42-§49 is edited, narrowed or restated: every line below is new, and
+where it contradicts committed prose the contradiction is named rather than repaired in the older text. Every anchor is
+re-derived from `git show 72e4c1e:<path>` per §48.9's durable rule, including the anchors this section corrects.
+
+**50.1 The prerequisite gate was read before it was used.** `git ls-remote` gives
+`ci/github-first-foundation` = `72e4c1eeacebf4ff08fa458baefec8413ae17bd2` and `main` =
+`6dfd925095b0090b623443f396388fd4d552db63`, equal to the local head with a clean tree. `gh run list
+--branch ci/github-first-foundation` has all three §48.9 runs `completed/success` — Build all platforms `46289824977`,
+CI `46289824926`, Quality `46289824963` — and every job in them terminal, so no in-flight round is exposed to
+`cancel-in-progress` by this push.
+
+**50.2 The `72e4c1e` record, read from the runner logs of that head (this is the §48.9 prediction becoming evidence).**
+webOS (`141430670163`): `# tests 236`, `# suites 0`, `# pass 236`, `# fail 0`, `# cancelled 0`, `# skipped 0`,
+`# todo 0` — the `226 − 1 + 11` census of §48.9 held exactly. Flutter (`141430670180`): `No issues found! (ran in
+13.5s)` and `🎉 285 tests passed, 1 skipped.`; the Build run's `windows / Dart analyze` (`141430670434`) prints
+`No issues found! (ran in 10.7s)`, and the analyze duration is a runner measurement, never a pin. macOS
+(`141430669999`): `typecheck OK (54 files)` and `==> live foundation assertions: 890 (floor 833)` — the executed count
+rose above §48.9's `858` as predicted, and the floor stayed at `run.sh:85`'s `833` because a floor is only ever the last
+figure the runner printed *for the floor*, not arithmetic. Windows installer proof (`141432329411`) is unchanged in
+substance: installed-then-launched, window reached. `Live API verification` (`141430671624`) is `completed/skipped`, and
+the macOS build (`141430670265`) still skips steps 11 Sign and notarize with Developer ID, 13 Remove temporary signing
+keychain, 15 Hosted UI smoke and snapshots, 16 Upload UI evidence — the standing release blockers, none of which this
+round touches.
+
+**50.3 Three decisions, quoted as the assignment quoted them, dated 2026-11-29.** Items 1 and 2 are the owner's; item 3
+carries the brief's own label ("LEADER REFINEMENT you must follow"), so it is recorded as the team leader's refinement
+delivered inside that list rather than promoted to an owner ruling.
+
+1. Owner — ratifies the webOS default: "The webOS `ccloud.liveMultiSource` default-ON toggle is RATIFIED (closes the
+   pending leader decision; parity with the Flutter landing at 8a4e289)." This closes the open status §37 records at
+   `:2546` ("a leader decision awaiting owner ratification", with `:2542` naming the read at `store.js:39` as **the team
+   leader's** decision) and `OVERNIGHT_EXECUTION_STATE.md:1290-1292`/`:1298-1299`. Those lines stay as written history;
+   §52 lands the expression change the ratification asks for.
+2. Owner — closes the old P6: "LinkHealth-style health reordering is NOT wanted on webOS. The old P6 is CLOSED as
+   not-needed: no new module, no new storage seam, no new `language_ceiling.test.js` LEDGER row." Nothing in this round
+   adds a health input, a storage seam, or an LEDGER row; §51 lands without any of the three.
+3. Team leader — constrains P1's test shape: "do NOT add a 12th case to `Tests/fixtures/live-composer/composer_cases.json`.
+   The attempt-order rule is webOS-local; Swift (`orderedAttempts` + health) and Dart (`_buildRotation` + health) do not
+   implement it, so a shared fixture case would assert a cross-port parity that no longer exists and would force six
+   unrelated pin churns. Test it in a webOS-local suite instead. New test files need zero registration (CI runs
+   directory-style `node --test Tests/webos/`, `ci.yml:178`)." Followed: the fixture stays at eleven cases, all six count
+   pins of §48 stay untouched, and the new suite is registered only by its filename.
+
+**50.4 The Code Reviewer's TASK #84 verdict on head `72e4c1e`, items (a)-(g), each re-measured.** The reviewer corrected
+citations my §49.2 handoff had helped propagate. Every item below was independently re-read at this head; the four
+places where my measurement differs from the verdict's own numbers are named in §50.5 rather than silently averaged.
+
+- **(a) REFUTED — `Sources/UI/Live/LiveTVView.swift:444-445` is not the macOS failover site.** Measured: `:444-445` is
+  `if channel.streams.count > 1 { LiveChip(text: "…منبع"…) }`, a display chip, and the manual per-source picker is the
+  `contextMenu` at `:475-482` (`:477` guard, `:479` `ForEach(Array(channel.streams.enumerated())`, `:480`
+  `onPlayStream(stream)`). The real loop is `Sources/Player/PlaybackController.swift`: `attemptOrder = orderedAttempts()`
+  at `:201` inside `beginSession()` (`:200`), `orderedAttempts()` at `:212-221`, the rotation gate `canRotate` at `:223`,
+  `advanceAfterFailure` at `:231-241`, `reloadTries < 2` at `:248`, terminal copy `finalFailureMessage()` at `:262-271`,
+  the direct-load timeout `scheduleDirectTimeout()` at `:520-526`, and the stall watchdog `scheduleStallCheck()` at
+  `:815-823`. §49.2's own claim (that the *UI* sites are display, not failover) therefore stands, but its loop owners are
+  `PlaybackController`, not the view.
+- **(b) PATH FIX — `LiveTVModels.swift` lives under `Sources/Core/`, not `Sources/Player/`.** Measured at this head:
+  `primaryStream` `:38-40`, `replacingStreams` `:47-54`, `CodingKeys` `:56-58`, and the `urls` local at `:84` (signature
+  `:83`, guard `:85`).
+- **(c) CORRECTED — the Dart loop owner is the screen, not the args builder.** `flutter_app/lib/core/playback.dart:161`
+  is inside `PlayerArgs.forChannel` (`:156-…`) and only builds the URL list. The recovery loop is
+  `flutter_app/lib/screens/player_screen.dart`: `_buildRotation(String preference)` at `:282-305`, `_nextSource()` at
+  `:307-311`, `_recover()` from `:315`, the error listener at `:242-252`, the periodic health timer at `:115-117`, and
+  the recovery budget `_recoveriesLeft = 6` at `:51` (with `_rotation` `:48`, `_rotationIndex` `:49`, `_reloadTries`
+  `:50`).
+- **(d) ANCHOR PRECISION — `Tests/webos/language_ceiling.test.js`.** Measured: `REPO_STYLE` is the array at `:150-159`
+  and bans exactly eight constructs (arrow, template literal, `const`, `let`, `class`, `async function`, `await`,
+  spread); `var` and `Promise` are not banned. `LEDGER` starts at `:182`, whose `player.js` row is `:188` =
+  `{'Object.assign','document.','Date.now('}`. `EXPECTED_FILES` is `:197-224` with 26 entries, and the walk that must
+  equal it is `walk(JS_DIR, '')` asserted at `:330-343`. An earlier round's "`:208`" is only the `player.js` row inside
+  that array, not the array's start.
+- **(e) My own #81 deviations, as I reported them and as §48.9/§48.10 already record them:** the assignment's pre-flight
+  head was stale; two cited paths did not exist; "four pins" for the case count is seven sites repo-wide; and
+  §45.2's `sole-credential-url` line is `:304`, not `:303`. They are listed here because the review verdict lists them,
+  not to re-litigate them.
+- **(f) DOWNGRADED CLAIM — the Dart terminal copy is not a proven leak.** `player_screen.dart:376` is
+  `: 'این شبکه پخش نشد.\n$message';`, so an interpolated third-party error string (media_kit/mpv/ExoPlayer) does reach a
+  rendered line; whether that string ever carries a URL or host is **NOT VERIFIED STATICALLY**. No line in these ledgers,
+  no commit message and no test name in this round says or implies that it leaks an address. The owner decision about
+  that disclosure can only be settled by a device run, and stays open.
+- **(g) Confirmed webOS gaps that frame P2.** `grep -rin 'LinkHealth' webos_app/`, `grep -rn 'attemptOrder' webos_app/`
+  and `grep -rin 'deprioritiz' webos_app/` each return **0** hits: webOS has no health substrate at all. There are exactly
+  two collapse sites — `webos_app/app/js/screens/live.js:74` and `webos_app/app/js/player.js:295` (`loadMedia({ url:
+  ch.primaryStream, … }, 0)`) — `P.video.src = source.url` at `player.js:101` is the single `src` assignment, and
+  `P.opts.channels[idx]` at `player.js:289-290` already carries the row's whole `streams` array, which `player.js` never
+  reads (0 hits for `streams` in that file).
+
+**50.5 Where my measurement differs from the verdict's own numbers, stated rather than smoothed.** Three items, all in
+the direction of narrower claims:
+* (c) `_nextSource()` ends at `:311`; the verdict's `:307-312` includes a blank line. `_recover()` was quoted `:315-331`
+  and `:315-333` in the same brief; the function body continues past `:333`, so `:315-331` is a partial range and is
+  recorded as one, not as the function's extent.
+* (b) `urls` is the local at `:84`; the verdict's `:83-84` spans its signature and `:83-85` spans its guard. Neither
+  reading moves a claim; the literal line is `:84`.
+* (g) the verdict's "no failover … zero grep hits" is exact for `LinkHealth`, `attemptOrder` and `deprioritiz`, but the
+  bare word `failover` has **16** case-insensitive hits in `webos_app/`: the `automaticFailoverEnabled` preference field
+  and its contract validation (`playlist_contracts.js:409-411`, `:530-532`, `:654-658`) plus its per-channel default at
+  `unified_catalog.js:171-173`. All 16 sit in those two files (14 and 2), none is consulted by playback —
+  `grep -rn automaticFailoverEnabled webos_app/` returns nothing outside them — and that is the sharper finding: webOS
+  already *stores* a failover preference that its player never reads. §51's helper is deliberately indifferent to it, and
+  P2 inherits it.
+
+**50.6 What §50 changes in the owed list.** The owner's item 2 removes the health-reordering item from the plan
+(not-needed, closed). The owner's item 1 makes the webOS toggle default settled, so the only toggle work left is the
+expression itself (§52). Item 3 bounds how P1 may be tested. §49.2's (a)/(b) playback gaps stay open and are the subject
+of §51, which lands a helper with no call site: nothing about playback changes in this round.

@@ -1749,3 +1749,35 @@ Plan §40 carries the argument; this is the checkpoint. Head at assignment `5ff6
   untouched; no tag, release or publication. Verdict unchanged:
   **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
 
+## 2026-11-29 (full-stack engineer, task #85 P0) - state corrections: `72e4c1e` is settled evidence, the citation set is re-derived, and the webOS toggle default is now an owner ruling
+
+- **Toggle status moved.** `ccloud.liveMultiSource` default ON on webOS is **ratified by the owner (2026-11-29)**. The
+  `:1290-1292` entry above — "the team leader's call in the task #66 brief, marked reversible there and committed as if it
+  were a ruling" — and `:1298-1299`'s "the default now reads as a leader decision awaiting owner ratification, and the
+  owner has not been asked" stay as written history and are now closed rather than open. §50.3 quotes the ruling.
+- **Old P6 closed as not-needed by the same ruling.** No LinkHealth-style health reordering is wanted on webOS: no new
+  module, no new storage seam, and no new `language_ceiling.test.js` LEDGER row. The open item is removed from the owed
+  list; `:1211`'s flag description is unaffected.
+- **Which citations this section's own failover narrative got wrong, and what replaces them.** The macOS loop is
+  `Sources/Player/PlaybackController.swift` (`attemptOrder = orderedAttempts()` `:201`, `orderedAttempts` `:212-221`,
+  `canRotate` `:223`, `advanceAfterFailure` `:231-241`, `reloadTries < 2` `:248`, `finalFailureMessage()` `:262-271`,
+  `scheduleDirectTimeout()` `:520-526`, `scheduleStallCheck()` `:815-823`), not `Sources/UI/Live/LiveTVView.swift:444`
+  (a count chip, with a manual `contextMenu` picker at `:475-482`). The models file is `Sources/Core/LiveTVModels.swift`
+  (`primaryStream` `:38-40`, `replacingStreams` `:47-54`, `CodingKeys` `:56-58`, the `urls` local at `:84`). The Dart loop
+  is `flutter_app/lib/screens/player_screen.dart` (`_buildRotation` `:282-305`, `_nextSource` `:307-311`, `_recover`
+  from `:315`, error listener `:242-252`, health timer `:115-117`, budget at `:51`), not
+  `flutter_app/lib/core/playback.dart:161`. Full reasoning and the three precision notes where my own measurement is
+  narrower than the review verdict — including that webOS carries 16 inert `automaticFailoverEnabled` hits rather than
+  zero `failover` hits — are in §50.4/§50.5.
+- **The `72e4c1e` round is terminal and its numbers are on record** (§50.2, webOS `141430670163`, Flutter
+  `141430670180`, Dart analyze `141430670434`, macOS `141430669999`, Windows installer `141432329411`): `# tests 236`,
+  `🎉 285 tests passed, 1 skipped.`, `typecheck OK (54 files)`, `==> live foundation assertions: 890 (floor 833)`. The
+  floor is unchanged because a floor moves only to a figure the runner actually printed. `Live API verification`
+  (`141430671624`) and the macOS
+  sign/notarize, keychain-cleanup, UI-smoke and UI-evidence steps (build job `141430670265`, steps 11/13/15/16) are still
+  `completed/skipped`, so every release blocker stands exactly where §48.9 left them.
+- **NOT VERIFIED, unchanged and not narrowed by this section:** no device, emulator or screenshot; the owner's installed
+  app and authenticated session untouched; `main` neither checked out nor pushed; nothing built, packaged, signed,
+  notarized, installed or launched. P0 changes only these three ledgers. Verdict unchanged:
+  **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
+

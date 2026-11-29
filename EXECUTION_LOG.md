@@ -3577,3 +3577,47 @@ behavior, sentence, digit or setting changed - observability only, and the recor
   Falsifiability of the eleventh case is therefore argued from the three decoders, not observed. Verdict unchanged:
   **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
 
+## 2026-11-29 (full-stack engineer, task #85 P0) - `72e4c1e` settles as committed evidence, the TASK #84 review verdict is recorded against my own citations, and three decisions close
+
+- **The gate was read before it was used.** `git ls-remote` re-derives `ci/github-first-foundation` =
+  `72e4c1eeacebf4ff08fa458baefec8413ae17bd2` (equal to the local head, clean tree) and `main` =
+  `6dfd925095b0090b623443f396388fd4d552db63`, and `gh run list --branch ci/github-first-foundation` has Build
+  `46289824977`, CI `46289824926` and Quality `46289824963` all `completed/success` with every job terminal. The push is
+  therefore not held by the prerequisite gate, and no in-flight round is exposed to `cancel-in-progress`.
+- **§48.9's predictions become evidence at that head.** webOS (`141430670163`) prints `# tests 236 / # suites 0 /
+  # pass 236 / # fail 0 / # cancelled 0 / # skipped 0 / # todo 0`, matching the `226 − 1 + 11` census exactly; Flutter
+  (`141430670180`) prints `No issues found! (ran in 13.5s)` and `🎉 285 tests passed, 1 skipped.`; the Build run's
+  `windows / Dart analyze` (`141430670434`) prints `No issues found! (ran in 10.7s)`, an analyze duration that is never a
+  pin; macOS (`141430669999`) prints `typecheck OK (54 files)` and `==> live foundation assertions: 890 (floor 833)`, so
+  the executed count rose above `858` while `run.sh:85` stayed at `833` by the floor rule. `Live API verification`
+  (`141430671624`) is `completed/skipped` and the macOS build (`141430670265`) still skips steps 11, 13, 15 and 16. The
+  Windows installer job (`141432329411`) keeps its install-then-launch proof. §50.2 carries the same record.
+- **Three decisions are recorded verbatim in §50.3 with their real authors.** The default-ON webOS toggle is the
+  owner's, and it closes the status §37 records at its `:2546` ("a leader decision awaiting owner ratification") and the
+  `OVERNIGHT_EXECUTION_STATE.md:1290-1292`/`:1298-1299` pair that named the read at `store.js:39` a team leader's call. Closing the old P6 (no LinkHealth-style reordering on webOS, no new module, no new
+  storage seam, no new `language_ceiling.test.js` LEDGER row) is also the owner's. The third item is labelled
+  "LEADER REFINEMENT" by the brief itself — no 12th fixture case, test the rule in a webOS-local suite instead, new test
+  files need zero registration — so it is recorded as the leader's, not promoted to an owner ruling.
+- **The review verdict refutes a citation my own handoff helped propagate, and §50.4 records it against `72e4c1e`.**
+  `Sources/UI/Live/LiveTVView.swift:444-445` is a count chip and `:475-482` a manual `contextMenu` picker, not the macOS
+  failover loop; the loop owner is `Sources/Player/PlaybackController.swift` (`:201`, `:212-221`, `:223`, `:231-241`,
+  `:248`, `:262-271`, `:520-526`, `:815-823`). `LiveTVModels.swift` is under `Sources/Core/`. The Dart loop owner is
+  `flutter_app/lib/screens/player_screen.dart` (`:282-305`, `:307-311`, `:315`, `:242-252`, `:115-117`, `_recoveriesLeft = 6`
+  at `:51`), not `playback.dart:161`. `language_ceiling.test.js` anchors are `REPO_STYLE` `:150-159` (eight constructs),
+  `LEDGER` from `:182` with the `player.js` row at `:188`, `EXPECTED_FILES` `:197-224` (26 entries).
+- **Three places where my measurement is narrower than the verdict's numbers are named in §50.5, not smoothed over:**
+  `_nextSource()` ends at `:311` (the brief's `:312` is a blank line), `_recover()`'s `:315-331` is a partial range, and
+  `urls` is the local at `:84`. Separately, the verdict's "zero grep hits" is exact for `LinkHealth`, `attemptOrder` and
+  `deprioritiz` (each **0** in `webos_app/`), but the bare word `failover` has **16** hits — 14 in
+  `playlist_contracts.js`, 2 in `unified_catalog.js`, none consulted by playback — so webOS already stores an
+  `automaticFailoverEnabled` preference (`unified_catalog.js:173`) that no player reads. That is a sharper framing of the
+  same gap and is recorded as a correction to the correction.
+- **No claim of a leak is made anywhere in this round.** `player_screen.dart:376` interpolates a third-party error string
+  into a rendered Persian line; whether that string carries an address is NOT VERIFIED STATICALLY, so §50.4(f) records the
+  downgrade and no ledger line, commit message or test name says it leaks.
+- **Ledger shape.** `git diff --numstat` for this commit is **107 additions and 0 deletions** in
+  `docs/reports/PENDING_WORK_COMPLETION_PLAN.md` plus the two appends here and in
+  `docs/reports/OVERNIGHT_EXECUTION_STATE.md`; §42-§49 are untouched. No production file, fixture, test or workflow is
+  changed by this commit. Nothing was built or run locally for P0 — the only commands were `git`, `grep`, `awk` and
+  `gh api` reads. Verdict unchanged: **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
+
