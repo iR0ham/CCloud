@@ -42,7 +42,22 @@ const String liveMultiSourceUnavailableMessage =
 /// nothing as well as one that added rows — the S1 suites pin that an absent, empty or unreadable document composes
 /// to today's list, so "it ran and changed nothing" is the designed outcome rather than a degradation, and calling
 /// it degraded would tell the user something is broken when nothing is.
-enum LiveMultiSourceStage { off, joined, degraded }
+enum LiveMultiSourceStage {
+  /// No read was attempted: the flag is off, or this is not the Iranian pane. [LiveMultiSourceView.status]
+  /// stays null, which is how a caller tells "off" from "read and found nothing".
+  off,
+
+  /// The join ran, and the two readings of that are both intended and must not be conflated in a message:
+  /// **something was added** (the stored document contributed rows the network list did not have), or **the
+  /// join ran with nothing to add** (an absent, empty, or already-satisfied document composing to today's
+  /// list). Plan §26.4 keeps them in one stage because reporting the second as a failure would warn a user
+  /// whose setup is fine; a caller that needs to tell them apart compares [LiveMultiSourceView.rows] with the
+  /// list it passed in, which is what the tests do.
+  joined,
+
+  /// The join could not run, or ran and produced nothing from a non-empty list: today's list plus a disclosure.
+  degraded,
+}
 
 /// What one read-through produced: the rows to render, the stage that explains them, and the persistence seam's
 /// own verdict when a read was attempted.
