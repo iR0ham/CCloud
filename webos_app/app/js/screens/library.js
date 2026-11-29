@@ -23,7 +23,9 @@
           var clear = container.querySelector('[data-clear]');
           if (clear) clear.addEventListener('click', function () {
             opts.clear();
-            CC.ui.toast(opts.clearToast || 'پاک شد');
+            // A device that refused the clear keeps its entries, so the success toast has to wait for proof.
+            // `paint()` then redraws from the store, which is the state storage actually holds.
+            if (!CC.ui.toastWriteFault()) CC.ui.toast(opts.clearToast || 'پاک شد');
             paint();
           });
           CC.focus.first(container);

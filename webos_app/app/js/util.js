@@ -48,7 +48,17 @@ window.CC = window.CC || {};
       } catch (e) { return fallback; }
     },
     set: function (key, value) {
-      try { localStorage.setItem(PREFIX + key, JSON.stringify(value)); } catch (e) {}
+      // The seam reports whether the document is provably in storage afterwards, because `setItem` returning
+      // without an exception is not that proof: a full device throws (`QuotaExceededError`), and a device that
+      // accepts the call can still hold different bytes. Callers that persist a user's decision have to be able
+      // to tell the difference between "recorded" and "not recorded", so this returns true only when a read-back
+      // gives exactly what it sent, and false for every other outcome - including a value it cannot serialise.
+      // A false is non-destructive by construction: nothing here deletes the key that was already stored, and
+      // nothing here evicts another key to make room.
+      var text;
+      try { text = JSON.stringify(value); } catch (e) { return false; }
+      try { localStorage.setItem(PREFIX + key, text); } catch (e) { return false; }
+      try { return localStorage.getItem(PREFIX + key) === text; } catch (e) { return false; }
     },
     remove: function (key) {
       try { localStorage.removeItem(PREFIX + key); } catch (e) {}

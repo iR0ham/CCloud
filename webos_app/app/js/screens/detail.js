@@ -38,10 +38,13 @@
       var body = container.querySelector('#detail-body');
       var favBtn = container.querySelector('[data-fav]');
       favBtn.addEventListener('click', function () {
-        var added = CC.favorites.toggle(item);
-        favBtn.textContent = added ? '✓ نشان‌شده' : '♡ علاقه‌مندی';
-        favBtn.classList.toggle('is-on', added);
-        CC.ui.toast(added ? 'به علاقه‌مندی‌ها اضافه شد' : 'از علاقه‌مندی‌ها حذف شد');
+        // `toggle` answers «is it a favourite now?», which is the truth on a device that refused the write too:
+        // the store rolled back, so the label below follows storage. The success toast is skipped when the
+        // refusal was just announced.
+        var on = CC.favorites.toggle(item);
+        favBtn.textContent = on ? '✓ نشان‌شده' : '♡ علاقه‌مندی';
+        favBtn.classList.toggle('is-on', on);
+        if (!CC.ui.toastWriteFault()) CC.ui.toast(on ? 'به علاقه‌مندی‌ها اضافه شد' : 'از علاقه‌مندی‌ها حذف شد');
       });
       if (isFav) favBtn.classList.add('is-on');
 

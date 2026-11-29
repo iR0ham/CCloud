@@ -95,6 +95,17 @@
       host._t = setTimeout(function () { host.classList.remove('show'); }, 2600);
     },
 
+    // Says so when the device refused the write the caller just attempted, and reports whether it spoke, so a
+    // screen can skip its success toast instead of congratulating a change that was rolled back. The copy lives
+    // with the stores that produce the fault (`store.js`, `CC.writes.message`), so the promise and the rollback
+    // cannot drift apart. Only explicit user actions call this: a progress tick from the player makes no claim
+    // to the viewer, so it stays silent by design.
+    toastWriteFault: function () {
+      if (!CC.writes || !CC.writes.failed()) return false;
+      CC.ui.toast(CC.writes.message);
+      return true;
+    },
+
     pageHead: function (title, subtitle, rightHTML) {
       return '<header class="page-head"><div class="page-head-text">' +
         '<h1 class="page-title">' + CC.esc(title) + '</h1>' +

@@ -206,6 +206,10 @@ window.CC = window.CC || {};
       return verdict(STATUS_REFUSED, null, MESSAGE_OVERSIZE);
     }
     CC.store.set(KEY, text);
+    // The read-back is the proof, and it is repeated here rather than trusted from `CC.store.set`'s return
+    // value because this seam has to name the failure in its own vocabulary (`refused` plus the catalog
+    // message) and that message belongs to this file. The two checks agree by construction: `set` reports the
+    // same comparison over the same prefixed key.
     if (CC.store.get(KEY, null) !== text) {
       return verdict(STATUS_REFUSED, null, 'live catalog write did not reach storage');
     }

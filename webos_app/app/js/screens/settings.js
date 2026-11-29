@@ -32,7 +32,13 @@
         Array.prototype.forEach.call(group.querySelectorAll('[data-val]'), function (chip) {
           chip.addEventListener('click', function () {
             CC.settings.set(key, chip.getAttribute('data-val'));
-            Array.prototype.forEach.call(group.querySelectorAll('[data-val]'), function (c) { c.classList.toggle('is-active', c === chip); });
+            CC.ui.toastWriteFault();
+            // The active class follows the stored value, not the click: on a device that refused the write the
+            // store rolled back, and re-reading is what puts the chip back where storage still is.
+            var stored = String(CC.settings.get(key));
+            Array.prototype.forEach.call(group.querySelectorAll('[data-val]'), function (c) {
+              c.classList.toggle('is-active', c.getAttribute('data-val') === stored);
+            });
           });
         });
       });
@@ -41,10 +47,13 @@
       Array.prototype.forEach.call(container.querySelectorAll('[data-toggle]'), function (row) {
         var key = row.getAttribute('data-toggle');
         row.addEventListener('click', function () {
-          var v = !CC.settings.get(key);
-          CC.settings.set(key, v);
-          row.classList.toggle('is-on', v);
-          row.querySelector('.toggle-state').textContent = v ? 'روشن' : 'خاموش';
+          CC.settings.set(key, !CC.settings.get(key));
+          CC.ui.toastWriteFault();
+          // Re-read rather than reuse the clicked value: a refused write rolled the store back, and the pill
+          // and its label have to describe the setting the device actually holds.
+          var on = !!CC.settings.get(key);
+          row.classList.toggle('is-on', on);
+          row.querySelector('.toggle-state').textContent = on ? 'روشن' : 'خاموش';
         });
       });
 
@@ -53,17 +62,22 @@
       function setFs(v) {
         v = Math.round(CC.clamp(v, 0.85, 1.3) * 100) / 100;
         CC.settings.set('fontScale', v);
-        if (fsVal) fsVal.textContent = CC.faDigits(Math.round(v * 100)) + '٪';
+        CC.ui.toastWriteFault();
+        // The stepper prints the stored scale; `CC.applyAppearance` has already put the same number in
+        // --font-scale, so a refused step leaves both the text and the CSS variable where storage is.
+        if (fsVal) fsVal.textContent = CC.faDigits(Math.round(CC.settings.get('fontScale') * 100)) + '٪';
       }
       var minus = container.querySelector('[data-fs-minus]');
       var plus = container.querySelector('[data-fs-plus]');
       if (minus) minus.addEventListener('click', function () { setFs(CC.settings.get('fontScale') - 0.05); });
       if (plus) plus.addEventListener('click', function () { setFs(CC.settings.get('fontScale') + 0.05); });
 
-      // actions
-      bind(container, 'clear-fav', function () { CC.favorites.clear(); CC.ui.toast('علاقه‌مندی‌ها پاک شد'); refreshCounts(); });
-      bind(container, 'clear-hist', function () { CC.history.clear(); CC.ui.toast('تاریخچه پاک شد'); refreshCounts(); });
-      bind(container, 'reset', function () { CC.settings.reset(); CC.ui.toast('تنظیمات بازنشانی شد'); CC.nav.replace('settings'); });
+      // actions. Each one announces success only when the device proved the write; `CC.ui.toastWriteFault`
+      // carries the refusal instead, and the counts below are re-read from the stores, which hold what storage
+      // holds after a rollback.
+      bind(container, 'clear-fav', function () { CC.favorites.clear(); if (!CC.ui.toastWriteFault()) CC.ui.toast('علاقه‌مندی‌ها پاک شد'); refreshCounts(); });
+      bind(container, 'clear-hist', function () { CC.history.clear(); if (!CC.ui.toastWriteFault()) CC.ui.toast('تاریخچه پاک شد'); refreshCounts(); });
+      bind(container, 'reset', function () { CC.settings.reset(); if (!CC.ui.toastWriteFault()) CC.ui.toast('تنظیمات بازنشانی شد'); CC.nav.replace('settings'); });
 
       function refreshCounts() {
         var f = container.querySelector('[data-count="clear-fav"]'); if (f) f.textContent = CC.faDigits(CC.favorites.count()) + ' مورد';
