@@ -2345,7 +2345,7 @@ check(composerFixture["builtInProviderNamespace"] as? String == LiveSourceCompos
       "and the built-in provider namespace identically")
 
 let composerCases = composerObjects(composerFixture["cases"])
-check(composerCases.count == 8, "the shared composer fixture carries exactly eight cases")
+check(composerCases.count == 9, "the shared composer fixture carries exactly nine cases")
 
 for caseJSON in composerCases {
     let id: String = composerRequired(caseJSON["id"], "a composer case's id")

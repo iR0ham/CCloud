@@ -1,7 +1,7 @@
 import 'live_catalog_store.dart';
-import 'live_contracts.dart' show LiveCatalogState;
+import 'live_contracts.dart' show CatalogIssue, LiveCatalogState;
 import 'live_source_composer.dart';
-import 'models.dart' show LiveTvChannel;
+import 'models.dart' show LiveTvChannel, faDigits;
 
 // Task B4-3 slice S2, Flutter port only: the first production call site for the row composer.
 //
@@ -34,6 +34,22 @@ const String liveMultiSourceCountryCode = 'IR';
 /// them in a screenshot or a log.
 const String liveMultiSourceUnavailableMessage =
     'فهرست ذخیره‌شدهٔ شبکه‌ها خوانده نشد؛ فهرست پیش‌فرض نمایش داده می‌شود';
+
+/// The pane's F-b line: how many stored channels the join withheld because their only address carries a
+/// credential marker, in the pane's own digit convention ([faDigits]).
+///
+/// The sentence carries a **count and nothing else** — no address, no query-key name, no host, no channel
+/// name, no document or codec text. A catalog holds the user's playlist addresses and the same discipline that
+/// keeps [liveMultiSourceUnavailableMessage] free of document content applies here with one stricter reading:
+/// the withheld row is not even named, because the one thing the user learns is «چند شبکه», never «کدام نشانی».
+/// The Persian digits matter for the same reason every other count on this pane uses [faDigits] — a raw Latin
+/// digit inside the Persian sentence would be the only mixed-system value on the screen.
+///
+/// Zero is never rendered: [LiveMultiSourceView.credentialNote] returns null for it, so a join with nothing
+/// withheld owes the user no line at all.
+String liveMultiSourceCredentialNote(int refusals) {
+  return '${faDigits(refusals)} شبکه از فهرست ذخیره‌شده فقط با نشانی دارای نشان ورود پیدا شد و به این فهرست اضافه نشد';
+}
 
 /// Why the returned list is what it is.
 ///
@@ -71,6 +87,7 @@ class LiveMultiSourceView {
     required this.stage,
     this.status,
     this.message,
+    this.credentialRefusals = 0,
   });
 
   final List<LiveTvChannel> rows;
@@ -79,6 +96,21 @@ class LiveMultiSourceView {
 
   /// Non-null exactly when the screen owes the user an explanation, i.e. `stage == degraded`.
   final String? message;
+
+  /// How many stored addresses the composer withheld for carrying a credential marker (F-b).
+  ///
+  /// The count is taken from the composer's own issue list — [LiveComposerIssueCode.secretRefusal] entries
+  /// only, never a total, because `builtinFoldGap` is a measured normalisation gap and reporting it here
+  /// would invent a problem the user cannot act on. Degraded paths keep the zero default: the composer never
+  /// ran, so any number would be evidence the wrapper does not have — the same rule [status] follows.
+  final int credentialRefusals;
+
+  /// The one user-visible line about withheld channels, or null when nothing was withheld.
+  ///
+  /// A getter rather than a stored string so the wording lives in exactly one place
+  /// ([liveMultiSourceCredentialNote]) and the view stays a verdict, not a renderer.
+  String? get credentialNote =>
+      credentialRefusals == 0 ? null : liveMultiSourceCredentialNote(credentialRefusals);
 
   bool get disclosed => message != null;
 }
@@ -137,6 +169,15 @@ LiveMultiSourceView readLiveMultiSource({
 
   // The last fail-open guard is about a result, not an exception: a join that hands back nothing while the caller
   // had a list would be the empty screen no diagnostic can excuse.
+  //
+  // Reachability, stated rather than dressed up as coverage (2026-11-29): no committed input can reach this
+  // branch, and the composer's shape is why — `_composeRows` starts its output from the caller's rows
+  // (`live_source_composer.dart:157-162`) and only ever *adds* minted rows to them, so an empty result over a
+  // non-empty `built` would need a composer that filters instead of merges (or an empty `built`, which the
+  // `built.isNotEmpty` half already excludes). The wrapper-level sweep (`test/live_multi_source_test.dart`,
+  // «every pinned document leaves the built-in rows intact») pins the rows-never-shrink property over every
+  // fixture case — that is the tested half — while this branch stays as defence for an uncommitted future
+  // composer. The honest label for it is *analysed, not tested*.
   if (composed.rows.isEmpty && built.isNotEmpty) {
     return LiveMultiSourceView(
       rows: built,
@@ -150,5 +191,15 @@ LiveMultiSourceView readLiveMultiSource({
     rows: composed.rows,
     stage: LiveMultiSourceStage.joined,
     status: outcome.status,
+    credentialRefusals: _credentialRefusalCount(composed.issues),
   );
 }
+
+/// The credential slice of the composer's issue list — the only part a user-facing count may summarise.
+///
+/// Counting by code rather than by position or total is what keeps [liveMultiSourceCredentialNote] honest if
+/// the composer grows more diagnostics: a new measurement can join the list without changing what the pane
+/// says, and a new *refusal* code joins this filter deliberately, with the fixture pinning it.
+int _credentialRefusalCount(List<CatalogIssue> issues) => issues
+    .where((CatalogIssue issue) => issue.code == LiveComposerIssueCode.secretRefusal)
+    .length;

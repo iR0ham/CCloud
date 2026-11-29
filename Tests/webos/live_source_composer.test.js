@@ -290,8 +290,8 @@ test('composing an empty built-in list yields an empty list and no issues', func
 
 const cases = objects(SHARED.cases);
 
-test('the shared composer fixture carries exactly eight cases', function () {
-  assert.equal(cases.length, 8, 'three suites are pinned by these bytes, so the count is part of the contract');
+test('the shared composer fixture carries exactly nine cases', function () {
+  assert.equal(cases.length, 9, 'three suites are pinned by these bytes, so the count is part of the contract');
   const ids = cases.map(function (entry) { return entry.id; });
   assert.deepEqual(ids, [
     'absent-document',
@@ -299,6 +299,7 @@ test('the shared composer fixture carries exactly eight cases', function () {
     'corrupt-document',
     'duplicate-name-merged',
     'sensitive-merged-url',
+    'sole-credential-url',
     'user-only-row',
     'user-only-row-mid-list',
     'fold-gap-diagnostic'

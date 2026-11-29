@@ -5,7 +5,7 @@ import 'package:ccloud/core/live_catalog_store.dart';
 import 'package:ccloud/core/live_contracts.dart';
 import 'package:ccloud/core/live_multi_source.dart';
 import 'package:ccloud/core/live_source_composer.dart' show LiveSourceComposer;
-import 'package:ccloud/core/models.dart' show LiveTvChannel;
+import 'package:ccloud/core/models.dart' show LiveTvChannel, faDigits;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -95,6 +95,26 @@ final Map<String, Object?> _fixture =
 List<LiveTvChannel> _builtRows() {
   final List<LiveTvChannel> out = <LiveTvChannel>[];
   for (final Object? rowJson in _list(_object(_fixture['rows'])['builtIn'])) {
+    final Map<String, Object?> json = _object(rowJson);
+    out.add(
+      LiveTvChannel(
+        nanoid: json['nanoid']! as String,
+        name: json['name']! as String,
+        streams: _strings(json['streams']),
+        languages: _strings(json['languages']),
+        country: json['country']! as String,
+        isGeoBlocked: json['isGeoBlocked']! as bool,
+      ),
+    );
+  }
+  return out;
+}
+
+/// The fixture's fold-gap row, so a test can compose the same row groups `fold-gap-diagnostic`
+/// does (`builtIn` + `foldGap`) without inventing a name the fixture no longer produces.
+List<LiveTvChannel> _foldGapRows() {
+  final List<LiveTvChannel> out = <LiveTvChannel>[];
+  for (final Object? rowJson in _list(_object(_fixture['rows'])['foldGap'])) {
     final Map<String, Object?> json = _object(rowJson);
     out.add(
       LiveTvChannel(
@@ -489,6 +509,122 @@ void main() {
       expect(store.loads, 1, reason: 'a spelled-differently match is still a match');
       expect(view.stage, LiveMultiSourceStage.joined);
       expect(_sameRows(view.rows, built), isFalse);
+    });
+  });
+
+  group('F-b: the view counts what the join withheld', () {
+    // The wrapper is the only production reader of the composer's issue list, and `sole-credential-url` is the
+    // fixture case whose row vanishes entirely (`live_source_composer.dart:357-359`): the member stays in the
+    // document, the address stays withheld, and the only thing a build may tell the user is how many. These
+    // tests pin the count's existence, its digit convention, and — harder than either — that nothing else
+    // travels with it.
+    test('a sole credential-bearing channel is counted, never described', () async {
+      final SharedPreferences prefs = await _open(<String, Object>{
+        LiveCatalogStore.storageKey: jsonEncode(_case('sole-credential-url')['document']),
+      });
+      final _RecordingStore store = _RecordingStore(prefs);
+      final List<LiveTvChannel> built = _builtRows();
+
+      final LiveMultiSourceView view = readLiveMultiSource(
+        countryCode: 'IR',
+        enabled: true,
+        built: built,
+        store: store,
+      );
+
+      expect(view.status, LiveCatalogStoreStatus.ok, reason: 'setup: the document is a readable one');
+      expect(view.stage, LiveMultiSourceStage.joined);
+      expect(_sameRows(view.rows, built), isTrue,
+          reason: 'the channel whose only address was refused is not on the pane');
+      expect(view.rows.map((LiveTvChannel row) => row.name), isNot(contains('BBC Persian')),
+          reason: 'setup: the withheld row is genuinely gone, so the count below has a subject');
+      expect(view.credentialRefusals, 1,
+          reason: 'one source was withheld, and a count is the only thing that travels');
+      expect(view.credentialNote, liveMultiSourceCredentialNote(1),
+          reason: 'the pane renders the fixed sentence, not an ad-hoc one');
+      expect(view.message, isNull,
+          reason: 'the join worked, so the degraded sentence would be untrue');
+      expect(view.disclosed, isFalse,
+          reason: '`disclosed` means degraded; the credential line is a separate surface');
+    });
+
+    test('the credential line carries a count and no document text', () async {
+      // The same four prohibitions the degraded disclosure is pinned against, applied to the second surface:
+      // no credential value, no query-key name, no host, no channel name. A count is the whole payload.
+      final SharedPreferences prefs = await _open(<String, Object>{
+        LiveCatalogStore.storageKey: jsonEncode(_case('sole-credential-url')['document']),
+      });
+      final _RecordingStore store = _RecordingStore(prefs);
+
+      final LiveMultiSourceView view = readLiveMultiSource(
+        countryCode: 'IR',
+        enabled: true,
+        built: _builtRows(),
+        store: store,
+      );
+
+      final String note = view.credentialNote!;
+      for (final String forbidden in <String>[
+        'SECRETVALUE',
+        'token',
+        'cdn.example',
+        'stream.example',
+        'user-a',
+        'BBC Persian',
+      ]) {
+        expect(note, isNot(contains(forbidden)),
+            reason: 'the count line may not carry "$forbidden" from the document');
+      }
+      expect(note, contains(faDigits(1)),
+          reason: 'the count uses the pane\'s own digit convention, never a raw Latin digit');
+    });
+
+    test('a fold gap is measured, not refused, and is not counted as a credential', () async {
+      // The discriminating form of "the count is not any issue": the caller's list carries the fixture's
+      // `(720p)` row exactly as `fold-gap-diagnostic` composes it (`rows.builtIn` + `rows.foldGap`), so the
+      // composer measures one real `builtinFoldGap` issue here, and the test asserts the credential count
+      // still reads zero. With only the three clean built-in rows the composer measures nothing, and this
+      // test would pass for the wrong reason — the first mutation run proved exactly that.
+      final SharedPreferences prefs = await _open();
+      final _RecordingStore store = _RecordingStore(prefs);
+      final List<LiveTvChannel> built = <LiveTvChannel>[..._builtRows(), ..._foldGapRows()];
+
+      final LiveMultiSourceView view = readLiveMultiSource(
+        countryCode: 'IR',
+        enabled: true,
+        built: built,
+        store: store,
+      );
+
+      expect(view.stage, LiveMultiSourceStage.joined);
+      expect(view.rows.length, built.length,
+          reason: 'setup: the fold-gap row is still on the pane, so nothing was withheld');
+      expect(view.credentialRefusals, 0,
+          reason: 'a measured fold gap is not a withheld address');
+      expect(view.credentialNote, isNull,
+          reason: 'and a measurement is not something the pane owes the user');
+    });
+
+    test('a degraded read reports no credential count', () async {
+      // On every degraded path the composer never ran, so inventing a count there would report evidence the
+      // wrapper does not have — the same rule the `status` passthrough already follows.
+      const String raw = '{oops';
+      final SharedPreferences prefs = await _open(<String, Object>{
+        LiveCatalogStore.storageKey: raw,
+      });
+      final _RecordingStore store = _RecordingStore(prefs);
+
+      final LiveMultiSourceView view = readLiveMultiSource(
+        countryCode: 'IR',
+        enabled: true,
+        built: _builtRows(),
+        store: store,
+      );
+
+      expect(view.stage, LiveMultiSourceStage.degraded);
+      expect(view.credentialRefusals, 0, reason: 'no composer pass, no count');
+      expect(view.credentialNote, isNull);
+      expect(view.message, liveMultiSourceUnavailableMessage);
     });
   });
 

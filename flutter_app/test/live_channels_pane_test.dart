@@ -98,6 +98,12 @@ String _mintedRowName() =>
     _object(_list(_object(_case('user-only-row')['document'])['members']).first)['displayName']!
         as String;
 
+/// The name of the member whose only address the composer refuses (`sole-credential-url`), so the F-b
+/// assertions below read the fixture rather than hardcoding a name twice.
+String _withheldRowName() =>
+    _object(_list(_object(_case('sole-credential-url')['document'])['members']).first)['displayName']!
+        as String;
+
 const LiveTvCountry _iran = LiveTvCountry(
   code: 'IR',
   englishName: 'Iran',
@@ -245,6 +251,118 @@ void main() {
       }
       expect(find.text(liveMultiSourceUnavailableMessage), findsNothing,
           reason: 'a join that worked owes the user no apology');
+    });
+  });
+
+  group('the persisted flag reaches the pane (the §28.5 wiring gap)', () {
+    // §28.5 measured that hardcoding `enabled: true` at `live_screen.dart:349` fails zero of the suite's
+    // tests, because every case until now flipped the flag *before* asking what the pane shows. These two
+    // cases pin the wiring, not the default: the same pane, the same document, the only variable is the flag's
+    // persisted value read through `AppSettings`. Neither asserts what the flag defaults to, so both survive
+    // the S3-sequenced default flip unchanged.
+    testWidgets('with the flag off, a stored row stays out of the visible list', (WidgetTester tester) async {
+      final _PaneLoader loader = _PaneLoader(_builtRows());
+      final LiveCatalogStoreOutcome seeded = await LiveCatalogStore(prefs)
+          .save(_storedState());
+      expect(seeded.status, LiveCatalogStoreStatus.saved,
+          reason: 'setup: the document a device would really have stored');
+
+      // The setUp block set the flag false through the real setter, which is what a user's persisted
+      // «خاموش» state reads back as on the next mount.
+      await mount(tester, loader);
+      expect(find.text(_mintedRowName()), findsNothing,
+          reason: 'off is off: a stored document may not join while the user said no');
+      for (final LiveTvChannel row in loader.rows) {
+        expect(find.text(row.name), findsOneWidget,
+            reason: 'the built list is exactly what off shows');
+      }
+
+      await AppServices.instance.settings.setLiveMultiSource(true);
+      await tester.pump();
+      await tester.pump();
+      expect(find.text(_mintedRowName()), findsOneWidget,
+          reason: 'the same pane with the flag on: the screens differ, which makes the first half non-vacuous');
+      for (final LiveTvChannel row in loader.rows) {
+        expect(find.text(row.name), findsOneWidget);
+      }
+    });
+
+    testWidgets('with the flag off, unreadable bytes disclose nothing even before mount',
+        (WidgetTester tester) async {
+      // The gate's order matters, so the corrupt bytes are planted *before* the pane exists: if
+      // `readLiveMultiSource` stopped checking the flag first (`live_multi_source.dart:97`), this mount would
+      // read storage, see `corrupt`, and put the degraded sentence on a pane whose user never asked for the
+      // feature — which is exactly what this case exists to redden.
+      final _PaneLoader loader = _PaneLoader(_builtRows());
+      await prefs.setString(LiveCatalogStore.storageKey, '{oops');
+
+      await mount(tester, loader);
+
+      expect(find.text(liveMultiSourceUnavailableMessage), findsNothing,
+          reason: 'an off flag means the stored catalog is not even opened, corrupt or not');
+      expect(find.byType(ErrorView), findsNothing);
+      for (final LiveTvChannel row in loader.rows) {
+        expect(find.text(row.name), findsOneWidget);
+      }
+      expect(prefs.getString(LiveCatalogStore.storageKey), '{oops',
+          reason: 'and an off read-through leaves the bytes exactly where they were');
+    });
+  });
+
+  group('F-b: the withheld-channel count reaches the pane', () {
+    testWidgets('a sole credential-bearing channel is disclosed as a count only',
+        (WidgetTester tester) async {
+      final _PaneLoader loader = _PaneLoader(_builtRows());
+      final LiveCatalogStoreOutcome seeded = await LiveCatalogStore(prefs).save(
+        LiveCatalogMigration.migrate(
+          jsonEncode(_case('sole-credential-url')['document']),
+        ),
+      );
+      expect(seeded.status, LiveCatalogStoreStatus.saved,
+          reason: 'setup: the codec keeps the member and the record; the refusal happens at compose time');
+
+      await AppServices.instance.settings.setLiveMultiSource(true);
+      await mount(tester, loader);
+
+      expect(find.text(liveMultiSourceCredentialNote(1)), findsOneWidget,
+          reason: 'the pane says how many channels were withheld, in the fixed sentence, once');
+      expect(find.textContaining('SECRETVALUE'), findsNothing,
+          reason: 'the credential itself never reaches the screen');
+      expect(find.textContaining('token'), findsNothing,
+          reason: 'and neither does the query-key name');
+      expect(find.text(_withheldRowName()), findsNothing,
+          reason: 'the withheld channel is not on the pane under its own name either');
+      for (final LiveTvChannel row in loader.rows) {
+        expect(find.text(row.name), findsOneWidget,
+            reason: 'the disclosure costs a line, never a built row');
+      }
+      expect(find.text(liveMultiSourceUnavailableMessage), findsNothing,
+          reason: 'a join that worked is not a degradation, even when it withheld a channel');
+      expect(find.byType(ErrorView), findsNothing);
+    });
+  });
+
+  // Kept last on purpose: `SharedPreferences.setMockInitialValues` swaps the mock storage world, and the
+  // widget groups above share one `prefs` instance captured in `setUpAll`. Nothing here may run before them.
+  group('the persisted key reaches AppSettings at construction', () {
+    // The one leg of the flag's chain no pane case can reach: `AppServices.init` runs once per process, so the
+    // widget tests exercise the setter, while this pair pins the constructor read (`stores.dart:34`) that a
+    // real device performs at startup. Neither case asserts the default, which is the S3-sequenced decision.
+    test('a stored true is read back as true', () async {
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        'ccloud.liveMultiSource': true,
+      });
+      final SharedPreferences fresh = await SharedPreferences.getInstance();
+      expect(AppSettings(fresh).liveMultiSource, isTrue,
+          reason: 'the persisted value, not an in-memory leftover, decides the flag');
+    });
+
+    test('a stored false is read back as false', () async {
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        'ccloud.liveMultiSource': false,
+      });
+      final SharedPreferences fresh = await SharedPreferences.getInstance();
+      expect(AppSettings(fresh).liveMultiSource, isFalse);
     });
   });
 }

@@ -276,6 +276,14 @@ class _ChannelsPaneState extends State<_ChannelsPane> {
   /// for the sentence to describe.
   String? _liveSourceNote;
 
+  /// The F-b line: how many stored channels were withheld because their only address
+  /// carries a credential marker. Built by the view ([liveMultiSourceCredentialNote] via
+  /// `LiveMultiSourceView.credentialNote`), so this field holds a ready sentence with a
+  /// count and nothing else — the pane never sees an address to leak. The same `_error`
+  /// rule as `_liveSourceNote` applies: «به این فهرست اضافه نشد» would be untrue above an
+  /// error view, because no list is on screen for a channel to have been left out of.
+  String? _credentialNote;
+
   @override
   void initState() {
     super.initState();
@@ -334,6 +342,7 @@ class _ChannelsPaneState extends State<_ChannelsPane> {
         _loading = false;
         _error = error.toString();
         _liveSourceNote = null;
+        _credentialNote = null;
       });
     }
   }
@@ -358,6 +367,10 @@ class _ChannelsPaneState extends State<_ChannelsPane> {
       // is what the next successful retry renders; only the sentence is withheld. This is the whole
       // fix: no re-render path and no data path changes.
       _liveSourceNote = _error == null ? view.message : null;
+      // F-b gets the same rule for the same reason: the count line says a channel was *not added
+      // to this list*, which is untrue when no list is rendered. The count itself is produced by
+      // the view; this site only decides whether the pane may say it.
+      _credentialNote = _error == null ? view.credentialNote : null;
       _loading = false;
     });
   }
@@ -428,7 +441,7 @@ class _ChannelsPaneState extends State<_ChannelsPane> {
             ],
           ),
         ),
-        if (_liveSourceNote != null)
+        if (_liveSourceNote != null || _credentialNote != null)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
             child: Row(
@@ -441,11 +454,29 @@ class _ChannelsPaneState extends State<_ChannelsPane> {
                 ),
                 const SizedBox(width: 6),
                 Expanded(
-                  child: Text(
-                    _liveSourceNote!,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: context.palette.textSecondary,
-                    ),
+                  // At most two lines, each earned by its own condition: the degradation
+                  // sentence (F-a) and the withheld-channel count (F-b). They are stacked
+                  // rather than merged because they describe different events — one says the
+                  // catalog could not take part, the other says what a successful join kept
+                  // out — and a merged sentence would have to be true for both at once.
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (_liveSourceNote != null)
+                        Text(
+                          _liveSourceNote!,
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: context.palette.textSecondary,
+                          ),
+                        ),
+                      if (_credentialNote != null)
+                        Text(
+                          _credentialNote!,
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: context.palette.textSecondary,
+                          ),
+                        ),
+                    ],
                   ),
                 ),
               ],

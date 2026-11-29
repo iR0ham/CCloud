@@ -56,7 +56,14 @@ ROOT="$(cd "$HERE/../.." && pwd)"
 # the two other counters the slice predicted rather than leaving them as arithmetic: webOS went 172 -> 178 (job
 # 141141810172, lines 1076-1081) and Flutter 235 -> 237 (job 141141810260, line 1395), so no group stopped
 # executing and no number here is an estimate.
-MIN_ASSERTIONS=733
+# Raised 733 -> 765 with the ninth shared composer case (`sole-credential-url`), because the harness counted
+# exactly 765 checks on the local macOS 27.2 / arm64 host after the case landed: `==> live foundation assertions:
+# 765 (floor 733)`. The +32 is the loop-expanded per-case checks one more fixture case buys, not a re-count of
+# anything already there. Provenance differs from the four lines above in one way that matters for how much to
+# trust it: this figure is a local measurement, taken because the overnight mandate reopened local analysis, and
+# the hosted macOS job for the same commit is the number that closes it. If the hosted count comes back different,
+# the floor moves to the hosted figure rather than leaving this one standing.
+MIN_ASSERTIONS=765
 
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT

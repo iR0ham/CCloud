@@ -82,6 +82,14 @@ window.CC = window.CC || {};
   // No address text in the message: an issue list is allowed to reach a log, and the whole point of the refusal
   // is that the credential does not travel.
   var SECRET_MESSAGE = 'Credential-bearing address withheld from the composed row list';
+  // F-b disclosure seam, Flutter-only at this head (2026-11-29): the Dart wrapper counts these refusals and its
+  // `LiveScreen` pane renders one fixed Persian line carrying the count and nothing else
+  // (`flutter_app/lib/core/live_multi_source.dart`, `liveMultiSourceCredentialNote`). This port still has no
+  // production call site for the composer, so there is no surface here to show a count in — and when one lands,
+  // it must carry the COUNT ONLY: no address, no query-key name, no channel or document text, in this app's
+  // Persian digit convention. The `sole-credential-url` case in `Tests/fixtures/live-composer/
+  // composer_cases.json` pins the leak boundary on all three ports, so a webOS pane that echoed more than a
+  // number would still be one fixture case away from red.
 
   // The built-in record is a view precondition, not an event, so its timestamp is the epoch rather than the
   // clock: an impure value would make the composed output differ between two runs of the same bytes, which

@@ -467,6 +467,103 @@
       }
     },
     {
+      "id": "sole-credential-url",
+      "comment": [
+        "`user-only-row` with one variable changed: the new channel's only address carries a credential. The",
+        "refusal itself is the one `sensitive-merged-url` already records, but here nothing is left behind it —",
+        "the channel has no built-in half to inherit a clean address from, so the composed list loses the",
+        "channel entirely while the document keeps its member. That is F-b's shape: the address stays withheld,",
+        "the identity stays stored, and the only consequence a build may report to a user is a count.",
+        "",
+        "`rowCount` and `names` pin the visible consequence. The absence of a `mintedNanoid` key is an",
+        "assertion too: it pins that no phantom row is minted for a channel with nothing playable",
+        "(`flutter_app/lib/core/live_source_composer.dart:357-359`), so the suite proves the row is genuinely",
+        "gone rather than present-and-broken. `issueCounts` pins that the loss was still recorded, and",
+        "`neutral: true` pins the three built-in rows byte-for-byte — which is what makes the two wrong fixes",
+        "fail this case: publishing the credential-bearing address breaks neutrality, and adding an empty dead",
+        "cell breaks the count."
+      ],
+      "rows": ["builtIn"],
+      "document": {
+        "schemaVersion": 1,
+        "playlists": [
+          {
+            "playlistId": "playlist:user-a",
+            "name": "My playlist",
+            "sourceType": "remoteUrl",
+            "locationRef": "https://cdn.example/user-a.m3u",
+            "enabled": true,
+            "createdAt": "2026-01-02T00:00:00Z",
+            "lastUpdatedAt": null,
+            "lastSuccessfulRefresh": null,
+            "refreshStatus": "ready",
+            "lastErrorCode": null,
+            "channelCount": 1,
+            "parsingVersion": 1
+          }
+        ],
+        "members": [
+          {
+            "memberId": "member:user-bbc",
+            "playlistId": "playlist:user-a",
+            "providerNamespace": "iptv-org",
+            "providerChannelId": "BBCPersian.IR",
+            "displayName": "BBC Persian",
+            "normalizedName": "bbc persian",
+            "logoUrl": null,
+            "group": null,
+            "countryCode": "GB",
+            "languages": ["fas"],
+            "tvgId": null,
+            "ordinal": 0
+          }
+        ],
+        "sources": [
+          {
+            "sourceId": "source:user-bbc",
+            "channelId": "member:user-bbc",
+            "memberId": "member:user-bbc",
+            "playlistId": "playlist:user-a",
+            "providerNamespace": "iptv-org",
+            "label": "منبع اصلی",
+            "streamUrl": "https://stream.example/bbc-persian.m3u8?token=SECRETVALUE",
+            "streamSecretRef": null,
+            "protocolHint": "hls",
+            "rendererCapability": "Not Yet Verified",
+            "origin": "playlist",
+            "priority": 0,
+            "enabled": true,
+            "health": "unverified",
+            "lastSuccessfulPlaybackAt": null,
+            "lastFailedPlaybackAt": null,
+            "lastErrorCode": null
+          }
+        ],
+        "associations": [],
+        "preferences": [],
+        "recentWatches": [],
+        "logicalIdByMemberId": { "member:user-bbc": "member:user-bbc" }
+      },
+      "expect": {
+        "rowCount": 3,
+        "names": ["IRIB 1", "Jam TV", "Manoto"],
+        "rowStreams": {
+          "IRIB 1": ["https://cdn.example/irib1.m3u8"],
+          "Jam TV": ["https://cdn.example/jamtv.m3u8", "https://cdn.example/jamtv.mp4"],
+          "Manoto": ["https://cdn.example/manoto.m3u8"]
+        },
+        "rowCountry": { "IRIB 1": "IR", "Jam TV": "IR", "Manoto": "IR" },
+        "rowLanguages": { "IRIB 1": ["fas"], "Jam TV": ["fas"], "Manoto": ["fas"] },
+        "rowGeoBlocked": { "IRIB 1": false, "Jam TV": false, "Manoto": true },
+        "issueCounts": { "secretStorageUnavailable": 1 },
+        "issueMessages": {
+          "secretStorageUnavailable": "Credential-bearing address withheld from the composed row list"
+        },
+        "issueLines": { "secretStorageUnavailable": null },
+        "neutral": true
+      }
+    },
+    {
       "id": "user-only-row",
       "comment": [
         "A member the user added that belongs to no built-in row and to no association. It contributes a new",
