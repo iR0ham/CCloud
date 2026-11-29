@@ -815,8 +815,8 @@ test('one settings key is shared by the default, the row that writes it and the 
 
 // ---- shared fixture guard: this suite reads what the other two ports read ------
 
-test('the fixture this suite sweeps is still the ten shared cases', function () {
-  assert.equal(cases.length, 10, 'this suite\'s sweep is defined by that number');
+test('the fixture this suite sweeps is still the eleven shared cases', function () {
+  assert.equal(cases.length, 11, 'this suite\'s sweep is defined by that number');
   const ids = cases.map(function (entry) { return entry.id; });
   for (const id of ['absent-document', 'corrupt-document', 'sole-credential-url', 'sole-secret-ref-source', 'user-only-row', 'fold-gap-diagnostic']) {
     assert.notEqual(ids.indexOf(id), -1, 'the read path needs the ' + id + ' case and it is gone');

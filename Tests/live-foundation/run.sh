@@ -78,7 +78,7 @@ ROOT="$(cd "$HERE/../.." && pwd)"
 # Raised 798 -> 833 with the task #75 credential-exclusion slice, because the hosted runner printed
 # `==> live foundation assertions: 833 (floor 798)` — CI run 46267543886, macOS arm64 typecheck job 141360815001, head
 # 5573ec41ef7fdedfe83a8cd6a452bec39f9bb9e1, read from the API after all three workflows at that head went terminal. The
-# +35 is the tenth shared fixture case's loop-expanded per-case checks plus the 3 check sites at `main.swift:2511-2540`;
+# +35 is the tenth shared fixture case's loop-expanded per-case checks plus the 3 check sites at `main.swift:2511-2540`; 2026-11-29 (task #81) addendum: an eleventh case, `empty-string-secret-ref`, now expands that same loop at `main.swift:2360`, so the executed count rises again, and the floor below is deliberately not moved for it because a floor is only ever the last figure the runner printed;
 # it is copied from the log line, never computed from the diff, and the diff's own arithmetic was deliberately left
 # unmade (§42.6 of docs/reports/PENDING_WORK_COMPLETION_PLAN.md). The next bump comes from whatever the runner prints at
 # the A-slice head, which will be higher again — this floor is the *last hosted figure*, not this commit's count.

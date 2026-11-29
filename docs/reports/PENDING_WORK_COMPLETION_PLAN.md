@@ -4186,3 +4186,203 @@ the Persian count sentence still filters on `secretRefusal` alone, so a change h
 modified by task #79: the only files touched are the two webOS suites and these three ledgers. Nothing in §44-§47 closes a
 release gate. Verdict unchanged and deliberately not extended: **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
 
+---
+
+## 48. Task #81 — corrections first, then the F-1 fix the eleventh fixture case makes provable
+
+**48.0 The two citations this round correct before it records anything new.** (1) §45.2's re-measured table puts
+`sole-credential-url` at `Tests/webos/live_source_composer.test.js:303`. Measured at `21f5626` (`git show
+21f5626:Tests/webos/live_source_composer.test.js`, lines 298-309), `:303` is `sensitive-merged-url` and
+`sole-credential-url` is `:304`. §45.2 stays exactly as written; this line is the correction. (2) The composer's export
+anchor is stated three different ways in committed prose: `live_source_composer.js:532` at
+`docs/reports/PENDING_WORK_COMPLETION_PLAN.md:2328`, export `:546` at `docs/reports/OVERNIGHT_EXECUTION_STATE.md:1559`,
+and `:541` measured at both `b5f4ef4` and `21f5626` (`grep -n 'CC.liveSourceComposer = {'` returns one hit). The durable
+rule both defects produce, and the one this round follows: an anchor quoted in a ledger is re-derived from
+`git show <head>:<path>` for the head the sentence is about, never carried over from an earlier round's number and never
+reconstructed from memory. Both stale lines stay as historical prose.
+
+**48.1 Comment rot repaired in prose only, at `Tests/live-foundation/main.swift:2517-2520`.** That paragraph claimed
+"This port has no disclosure count at all — `Sources/Core/LiveSourceComposer.swift` still has zero call sites in the Mac
+app". Task #76's A-slice (`f3c86bd`, an ancestor of this head) invalidated both halves: `composeLiveRows` is now called at
+`Sources/Core/LiveMultiSource.swift:132`, its result feeds
+`liveMultiSourceCredentialRefusalCount` at `:141`, and that filter is `Sources/Core/LiveMultiSource.swift:153-155`. What
+remains true is narrower than the sentence said, and the replacement says the narrow thing: the port has a count but no
+sentence for it (`Sources/Core/LiveMultiSource.swift:100-101`), and nothing under `Sources/UI/**` calls the wrapper — the
+adjacent section at `:2714-2721` already pins that, which is why `:2718`'s past-tense "until this commit" needed no repair.
+No `check` call changed: the paragraph is four comment lines replaced by four comment lines, so every `main.swift` anchor
+above (`:1833`, `:2358`, `:2360-2509`, `:2392`) and below (`:2511-2540`, `:2548-2671`, `:2577`, `:2634`, `:2641`, `:2646`,
+`:2668`) still lands where its committed citation says.
+
+**48.2 The F-1 decision, made by the team leader and recorded here rather than re-opened as an owner question.** §47
+deferred F-1 pending research into the predicate all three ports should share. The verdict is **FIX webOS**, i.e. tighten
+the webOS guard to a presence test; the other two ports do not move. Grounds, measured at `21f5626`:
+
+- The divergence set has cardinality one. `Sources/Core/LiveSourceComposer.swift:342` (`!= nil`) and
+  `flutter_app/lib/core/live_source_composer.dart:396` (`!= null`) agree with each other on every value of
+  `streamSecretRef`; `webos_app/app/js/live_source_composer.js:338` (`if (source.streamSecretRef)`) differs only for
+  `""`.
+- `""` *is* a reference on all three ports, so the ports disagreed with their own contract layer, not just with each
+  other. `isPresent` at `webos_app/app/js/playlist_contracts.js:94-96` is `value !== undefined && value !== null`, so
+  `optionalString` hands back `""`; the omission rule at `:490-495` then withholds `streamUrl` because
+  `secretRef === null` is false, and writes the empty reference at `:495`. Swift
+  (`Sources/Core/LiveTVContracts.swift:158`, `:163`, encode `:217-220`) and Dart
+  (`flutter_app/lib/core/live_catalog_codec.dart:196-206`, `_optString` `:420-422` over `_string` `:413-418`, encode
+  `:258-259`) decode and re-encode `""` the same way: present, non-null, address omitted.
+- Severity stays what §47.2 said: **UNREACHABLE on all three shipped ports today**, because `CC.liveCatalogStore.save`
+  has no production caller (§46.4) and there is no import/export UI, so no document can exist to carry the value. That is
+  a reachability statement, not a reason to keep two predicates.
+- Why fix now rather than at Phase C: Phase C resolves a reference through the secret store, so the field stops being
+  decoration. A user-visible Persian digit (the count sentence's `1` versus `0`) then depends on which port composed the
+  row. Fixing the predicate before that lands costs one condition and one fixture case; fixing it after means the ports
+  have already shipped different answers.
+- `isPresent` is deliberately not reused. `CC.playlistContracts` (`webos_app/app/js/playlist_contracts.js:742-754`)
+  exports no presence helper, and reaching across a module boundary for it would widen a public surface this round is
+  not authorized to change. The guard spells the test inline, in the same shape `:299` and `:399` of the composer already
+  use.
+
+**48.3 The guard change.** `webos_app/app/js/live_source_composer.js:338` is now
+`if (source.streamSecretRef !== null && source.streamSecretRef !== undefined) {`, and the comment at `:333-:337` is
+rewritten inside the **same physical line count** (six lines out, six lines in; the file is 549 lines before and after).
+The rewrite keeps the four facts it carried — no address in the document, the drop is recorded rather than silent, the
+sentence carries no reference/address/document text, and the code is deliberately not `ISSUE_SECRET_REFUSAL` because
+`live_multi_source.js`'s refusal count filters on that code alone — and adds why presence is the test. Line neutrality is
+not cosmetic here: `:338` is cited by `docs/reports/PENDING_WORK_COMPLETION_PLAN.md:4166`,
+`docs/reports/OVERNIGHT_EXECUTION_STATE.md:1559` and `:1691` and `EXECUTION_LOG.md:3293`; `:439`, `:522-538`
+(cited by `Tests/webos/live_multi_source.test.js:454`), `:541` and `composer_cases.json:80`'s message-line trio
+(`:83,86,87`) all sit below or beside it and would each have moved with a single added line. The new condition is
+ES2017-only, so the ceiling walk at `Tests/webos/live_source_composer.test.js:624-646` (which reads `codeOnly(source)`,
+`:620-623`, and therefore never sees comment text) stays satisfied.
+
+**48.4 The eleventh shared fixture case.** `Tests/fixtures/live-composer/composer_cases.json` grew
+`empty-string-secret-ref` **below** the array's last entry, so the file is a pure append (`+97 / -0`): case 10's
+`:813-910`, the `:80` header trio, case-local `:480`, and `flutter_app/test/live_multi_source_test.dart:143`'s
+`:470` anchor all keep pointing where they say. The id names a field shape, not a channel, host or address, because
+`Tests/webos/live_source_composer.test.js:313` turns it into a test title. Its input is case 10 with exactly one field
+changed — `streamSecretRef` becomes `""` where case 10 carries a non-empty reference; verified by parsing both objects
+and diffing every key, which reports one differing source field and nothing else in the document. Its `expect` block is a
+byte-for-byte copy of `:892-909` (`rowCount: 3`, the three built-in names, `rowStreams`, `rowCountry`, `rowLanguages`,
+`rowGeoBlocked`, `issueCounts: {"credentialSourceExcluded": 1}`, the message literal from
+`webos_app/app/js/live_source_composer.js:87`, `issueLines: null`, `neutral: true`) because an empty reference is not a
+weaker reference: on the fixed ports the two cases must be indistinguishable in the output. It carries the object
+`document` form only, which is what `Tests/webos/live_source_composer.test.js:325-332` requires and what keeps the
+`rawDocument`/`document: null` count at one. No `mintedNanoid`, no `unifiedMemberCount` — the member holds no other
+source, so no row is minted.
+
+**48.5 The count pins that had to move together.** Seven sites, four files, all in-place so no line count moved:
+`Tests/webos/live_source_composer.test.js:295` (title) and `:296` (`cases.length, 11`) plus the id list at `:298-309`;
+`Tests/webos/live_multi_source.test.js:818` (title) and `:819` (`cases.length, 11`), whose six required ids at `:821` are
+unchanged and still satisfied; `Tests/live-foundation/main.swift:2358` (`composerCases.count == 11`, message reworded to
+"eleven"; count only, that harness keeps no id list); `flutter_app/test/live_source_composer_test.dart:219` (title) and
+`:220` (`expect(cases.length, 11, ...)`). The id list gained its eleventh entry **on line 308 beside the tenth** rather
+than on a new line, because `:310`, `:313`, `:578`, `:621` and `:624` of that file are cited from these ledgers, and
+`:621`/`:624` a second time from `Tests/webos/language_ceiling.test.js` — a line added there would have silently moved
+five committed anchors. `Tests/live-foundation/run.sh:81` gained a dated clause for the eleventh case inside the existing
+provenance comment without rewriting that sentence, and `:85`'s `MIN_ASSERTIONS=833` is untouched: a floor moves to a
+number the runner printed, never to arithmetic. A repo-wide sweep for the stale wording (`ten cases`, `ten shared`,
+`count == 10`, `length, 10`, `length == 10`) returns no remaining code site; the surviving hits are dated historical
+prose in the ledgers and three "tenth fixture case" comments (`run.sh:81`, `live_multi_source.test.js:548`,
+`live_multi_source_test.dart:779`) that are still true because the tenth case is still the tenth.
+
+**48.6 Falsifiability, stated as the property that makes case 11 worth its bytes.** For all ten existing cases the two
+guard forms are indistinguishable: each either carries a non-empty reference (both forms take the branch) or no
+reference key at all (both forms skip it). `empty-string-secret-ref` is the only input in the file for which they differ,
+so reverting `webos_app/app/js/live_source_composer.js:338` to a truthiness test while deleting the case keeps all three
+suites green — and reverting the line while keeping the case turns the webOS suite red at exactly one assertion, because
+the old guard treats `""` as no reference, falls through to `:342`, finds a clean stored address, contributes it, and
+answers with a fourth row against `rowCount: 3`. The mutation could not be executed locally (§48.10); it is argued from
+the code paths above, which is weaker than observing it, and §44.7's standing caution about that applies here unchanged.
+
+**48.7 The disclosure seam is provably unmoved.** The count sentence still filters on `secretStorageUnavailable` alone
+(`webos_app/app/js/live_multi_source.js`, pinned by `Tests/webos/live_multi_source.test.js:563-570` for the tenth case
+and by `Tests/live-foundation/main.swift:2537-2540` for the same code pair), the eleventh case's `expect` records an
+exclusion and no refusal, and `A10`/`A11`'s in-test sweeps (`Tests/webos/live_multi_source.test.js:576`,
+`flutter_app/test/live_multi_source_test.dart:840`) now run one more iteration while asserting the same invariant: no
+document shortens the built-in list. `zero` is still never rendered and `faDigits` is still the only digit path. No
+production copy, palette, workflow, version, `Legal/` or UI file changed.
+
+**48.8 Predictions for the single authorized push, labelled as predictions and written before it.** webOS
+`# tests 236 / # suites 0 / # pass 236 / # fail 0 / # cancelled 0 / # skipped 0 / # todo 0`: the static declaration-site
+census `226` is unchanged, one loop site (`Tests/webos/live_source_composer.test.js:312`, whose `test()` is at `:313`)
+expands over eleven fixture entries instead of ten, so `226 − 1 + 11 = 236`. Flutter `No issues found!` and
+`🎉 285 tests passed, 1 skipped.`: the named skip stays
+`flutter_app/test/platform_identity_test.dart: this macOS host produces the macOS label through the real path`, and the
+single loop-expanded `test(id, ...)` at `flutter_app/test/live_source_composer_test.dart:233` inside the loop at `:223`
+adds exactly one. Swift's executed count rises above `858` because the loop at `main.swift:2360` runs one more case; no
+figure is pre-computed here, and the printed floor stays `(floor 833)`. `typecheck OK (54 files)` unchanged — no file
+entered or left the typecheck set. If a hosted number disagrees with any of these, it is reported as a deviation in a
+dated addendum; nothing is reconciled by editing a test, a floor or a fixture.
+
+**48.9 The `21f5626` hosted record, read from the API after all three runs went terminal.** Build all platforms
+`46276597533` (run 77) `completed/success`; CI `46276597462` (run 78) `completed/success`; Quality `46276597478`
+(run 78) `completed/success`. Build jobs, all `completed/success`: android `141389125682`, Dart analyze `141389125844`,
+macOS arm64 build `141389125966`, webOS IPK `141389125983`, Windows release build `141389125994`, Windows compatibility
+package (Skia) `141390916117`, Windows installer install + smoke test `141390916133`, Windows runtime smoke test
+`141390916156`. CI jobs: Flutter analyze and tests `141389124952`, Version and canonical metadata `141389125190`, webOS
+static JS/JSON/service validation `141389125200`, macOS arm64 typecheck `141389125225` — all `completed/success` — and
+`Live API verification` `141389126445` `completed/skipped`, which is the expected state. Quality jobs `141389124941`,
+`141389125165`, `141389125172`, `141389125208`, `141389125223`, `141389125254`: all `completed/success`. The five literal
+families, verbatim from the runner logs: webOS (`141389125200`) prints `# tests 235`, `# suites 0`, `# pass 235`,
+`# fail 0`, `# cancelled 0`, `# skipped 0`, `# todo 0` — which confirms §44.6's `226 − 1 + 10 = 235` census against a
+hosted number rather than an argument; Flutter (`141389124952`) prints `No issues found! (ran in 9.7s)` and
+`🎉 284 tests passed, 1 skipped.` with the skip named above; macOS (`141389125225`) prints `typecheck OK (54 files)` and
+`==> live foundation assertions: 858 (floor 833)`, so §44's prediction held exactly and the floor stayed put by choice;
+Windows installer proof (`141390916133`) prints `Running CCloud-Windows-2.0.0-22-setup.exe /VERYSILENT
+/SUPPRESSMSGBOXES /NORESTART /SP- /CLOSEAPPLICATIONS /LOG=...`, then
+`Add/Remove Programs entry: name=[CCloud 2.0.0 (build 22)] version=[2.0.0] location=[C:\Program Files\CCloud\] ...` and
+`Window title: [CCloud]`, then `OK: setup.exe installed CCloud and the installed binary passed the launch smoke test.`;
+macOS build steps (`141389125966`) show the standing skip set unchanged — 11 Sign and notarize with Developer ID,
+13 Remove temporary signing keychain, 15 Hosted UI smoke and snapshots (mandatory when enabled), 16 Upload UI evidence,
+each `completed/skipped`. The `b5f4ef4` round is already recorded verbatim in §44 and is not restated. One pre-flight
+correction belongs with this record: the assignment described `46276597533` as still in progress with two pending jobs;
+the API read at push time had all three runs `completed` and every job terminal, which is the condition this round's push
+gate required.
+
+**48.10 What was verified locally, and what that does not prove.** No `node --test`, `flutter test`, `flutter analyze`,
+`dart analyze`, `swift build`, `swiftc` or `xcodebuild` was run; nothing was built, packaged, signed, notarized,
+installed or launched; no device, emulator, screenshot or the owner's installed app was touched; `main`
+(`6dfd925095b0090b623443f396388fd4d552db63`) was neither checked out nor pushed and no tag or release was created. The
+only local execution was, LOCAL, `node --check` on `webos_app/app/js/live_source_composer.js`,
+`Tests/webos/live_source_composer.test.js` and `Tests/webos/live_multi_source.test.js` (a parser pass, and it proves
+nothing about behaviour) plus a JSON parse of the edited fixture to confirm the file is loadable, holds eleven cases, and
+differs from case 10 in one field. Everything else in §48 is read from source. No local run counts as the record for this
+or any future round.
+
+## 49. Task #81 registers two open gaps and closes neither
+
+**49.1 (a) `primaryStream`: stored on webOS, derived on Swift and Dart.** For a row that already exists and gains
+addresses, `webos_app/app/js/live_source_composer.js:439` writes
+`if (!anchor.primaryStream) out.primaryStream = primaryStreamOf(streams);` — it only fills an *absent* stored field, and
+`primaryStream` is a stored property because `api.js:341` puts it on every parsed row (`:333-334` picks the first
+`.m3u8`, else the first address). Swift and Dart carry no such field: `Sources/Core/LiveTVModels.swift:38-40` and
+`flutter_app/lib/core/models.dart:375-380` are computed getters that re-apply the m3u8-then-first rule to whatever list
+the row now holds, and the persisted shapes confirm nothing stores it (`LiveTVModels.swift:56-58` lists
+`nanoid, name, sources, languages, country, isGeoBlocked`; `models.dart:357-364` and `:397-417` decode
+`sources['streams']` only). The trigger is therefore specific: an anchor whose own list holds no `.m3u8`, so its stored
+primary is a non-HLS address, joined with a catalog source that contributes an `.m3u8` — webOS then hands the screen the
+non-HLS address while Swift and Dart hand it the HLS one, and `player.js:291`/`:295` play whichever field the row
+carries. It is unpinned on all three ports. Pinning the *stored* semantics is not expressible in the shared fixture,
+because a Swift or Dart row has no stored field to assert on — which is the same limit `main.swift:2726` records for the
+stage/count half of the wrapper. The only site that reaches `:439` today,
+`Tests/webos/live_source_composer.test.js:595-616`, uses an anchor whose primary is empty (`streams: [""]`, asserted at
+`:605`), where stored and derived agree, so every existing merge case has `.m3u8` anchors and cannot separate the two
+rules either. A derived-semantics pin added to those cases would be documentation wearing a test's clothes; it is
+recorded here, not written.
+
+**49.2 (b) webOS live playback has no per-row failover, and (a) is only its symptom.** The composer joins every
+contributed address into `out.streams` (`live_source_composer.js:434-435`), but nothing downstream reads it:
+`grep -n '\.streams' webos_app/app/js/player.js` returns **0** hits, and both entry points take the single
+`primaryStream` — `webos_app/app/js/screens/live.js:71`/`:74` and `webos_app/app/js/player.js:291`/`:295`. The other two
+ports consume the whole joined list: `Sources/UI/Live/LiveTVView.swift:444` renders a source-count chip from
+`channel.streams` and `:477-479` enumerates the list as selectable sources, and
+`flutter_app/lib/core/playback.dart:161` builds one `MediaSource` per entry (`:163-183`, with the Persian
+`منبع اصلی` / `منبع N` labels at `:176-178`). So on webOS the multi-source join buys a wider list that no player uses,
+and a first address that fails has no second to fall through to — the row dies where the other two ports retry. (b) is
+the larger asymmetry and (a) is one visible consequence of it; both are owned by the playback slice, and neither is
+touched by this round's guard fix.
+
+**49.3 Verdict for this round.** One commit, one fast-forward push to `ci/github-first-foundation`, no tag, no release,
+no `main` movement. Files changed: the webOS composer, the shared fixture, three suites' count pins, `main.swift`,
+`run.sh` and these three ledgers — nothing else. §49 closes no gate and §48's fix removes no blocker from the release
+list; the owed work is unchanged in kind and grows by exactly the two gaps above. Verdict deliberately not extended:
+**DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
+

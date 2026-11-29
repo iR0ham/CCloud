@@ -330,12 +330,12 @@ window.CC = window.CC || {};
       // A disabled source stays in the channel's own list — the user manages it there — but this output is the
       // playable row list, and eligibility is `enabled`. Adding a turned-off address here would undo the toggle.
       if (source.enabled === false) continue;
-      // A secret-backed source carries no address in the document at all, so there is nothing to add and no
-      // credential refusal to report; the recovery chain resolves it through the secret store in Phase C. The drop
-      // is still recorded, because a silent `continue` here would leave a dropped source with no trace in any
-      // composer output. The sentence carries no reference, no address and no document text, and the code is
-      // deliberately not ISSUE_SECRET_REFUSAL: `live_multi_source.js`'s refusal count filters on that one code.
-      if (source.streamSecretRef) {
+      // A secret-backed source holds no address in the document, so there is nothing to add; Phase C resolves it
+      // through the secret store. The drop is still recorded rather than silent, and the sentence carries no
+      // reference, address or document text. The code is deliberately not ISSUE_SECRET_REFUSAL: that code alone
+      // is what `live_multi_source.js`'s refusal count filters on. Presence, not truthiness, is the test — an
+      // empty reference withholds an address (`playlist_contracts.js:490-495`), so drop it as Swift and Dart do.
+      if (source.streamSecretRef !== null && source.streamSecretRef !== undefined) {
         issues.push(makeIssue(ISSUE_CREDENTIAL_EXCLUDED, CREDENTIAL_EXCLUDED_MESSAGE));
         continue;
       }

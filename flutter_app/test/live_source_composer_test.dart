@@ -216,8 +216,8 @@ void main() {
   final List<Object?> cases = _list(_fixture['cases']);
 
   group('shared composer cases', () {
-    test('the fixture carries exactly ten cases', () {
-      expect(cases.length, 10, reason: 'this suite and the other two ports read one file, so its size is a contract');
+    test('the fixture carries exactly eleven cases', () {
+      expect(cases.length, 11, reason: 'this suite and the other two ports read one file, so its size is a contract');
     });
 
     for (final Object? rawCase in cases) {

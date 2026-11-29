@@ -1703,3 +1703,49 @@ Plan §40 carries the argument; this is the checkpoint. Head at assignment `5ff6
   three-way (§40.4), ring-vs-fill (§40.3), the Slice 2 contrast guard, D3, F-1's predicate decision, and every release
   gate. Verdict unchanged: **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
 
+## 2026-11-29 (full-stack engineer, task #81) - F-1 is decided and fixed, the shared fixture carries eleven cases, and `21f5626` is settled in the same commit that lands the guard
+
+- **State of the branch at this entry.** `ci/github-first-foundation` was `21f56268e12f9db9a340ce04e750f897224c0832`
+  and `main` `6dfd925095b0090b623443f396388fd4d552db63`, both re-read with `git ls-remote` before and after the push;
+  `main` is byte-untouched by this round. All three workflows at `21f5626` (`46276597533` build, `46276597462` CI,
+  `46276597478` quality) were read from the API as terminal and successful before the round started, and their five
+  literal families — including the Windows installer job `141390916133` that installs and launches the produced
+  `setup.exe`, the standing macOS skip set at steps 11/13/15/16, and `Live API verification` `completed/skipped` — are
+  committed verbatim in §48.9.
+- **What the fix is.** `webos_app/app/js/live_source_composer.js:338` tests `streamSecretRef` for presence
+  (`!== null && !== undefined`) instead of truthiness, which is the predicate
+  `Sources/Core/LiveSourceComposer.swift:342` and `flutter_app/lib/core/live_source_composer.dart:396` already use and
+  the one all three contract layers imply, since `""` is a present reference that withholds `streamUrl`
+  (`playlist_contracts.js:490-495`). The divergence had cardinality one and remains **UNREACHABLE in the shipped app**
+  (§46.4: no production caller of `CC.liveCatalogStore.save`, no import/export UI), so nothing a user can observe
+  today changes on any port; the fix buys agreement before Phase C makes the field mean something.
+- **What proves it.** The appended `Tests/fixtures/live-composer/composer_cases.json` case
+  `empty-string-secret-ref` — case 10 with one field changed to `""` and case 10's `expect` copied verbatim. It is the
+  only document in the fixture on which a truthy test and a presence test disagree, and because all three ports load
+  this fixture the falsifier is shared rather than per-port. The guard edit and its comment stay inside the same
+  physical line count, so the four committed `:338` citations and everything below (`:439`, `:522-538`, `:541`) still
+  resolve; only the fixture grew, by pure append.
+- **Numbers that moved, and one that deliberately did not.** Ten became eleven at seven sites (both webOS suites,
+  `main.swift:2358`, the Dart suite, and the id list) and `Tests/live-foundation/run.sh:81` gained a dated clause in
+  place. `MIN_ASSERTIONS=833` at `run.sh:85` is untouched: the floor moves only to a figure the runner actually
+  printed. `typecheck OK (54 files)` is unchanged because no file entered or left the compile set, and the new webOS
+  case rides an existing loop, so the static-declaration census is unaffected.
+- **What §48/§49 add to the ledger besides the fix.** Two committed claims are corrected before new ones are written
+  (§45.2's `sole-credential-url` line is `:304`, not `:303`; the export anchor is `:541`, and the same anchor appears
+  as `:532` and `:546` in older prose) with a durable rule attached: re-derive every anchor from
+  `git show <head>:<path>`. A stale comment at `Tests/live-foundation/main.swift:2517-2520` is repaired in prose only.
+  Two gaps are registered open and unfixed: `primaryStream` stored-on-webOS-versus-derived-on-Swift-and-Dart
+  (`live_source_composer.js:439`) and webOS's complete failure to consume the composed stream list at playback
+  (`player.js` holds zero `.streams` reads) — the second being the larger asymmetry, both owned by the playback slice.
+- **Remaining work after this round, unchanged in kind.** F-1 leaves the owed list; the playback gaps join it. Still
+  open: the webOS catalog **writer** (§46.4), the macOS wrapper call site plus its persistence and disclosure rulings,
+  C-slice B4 name-fold, the `AppPalette` three-way (§40.4), ring-versus-fill (§40.3), the Slice 2 contrast guard, D3,
+  and every release gate. Nothing here closes a release blocker.
+- **NOT VERIFIED, unchanged:** no local `node --test`, `flutter test`, `flutter analyze`, `dart analyze`, `swift build`,
+  `swiftc` or `xcodebuild`; nothing built, packaged, signed, notarized, installed or launched; only a `node --check`
+  parser pass on the edited production JS and the two edited webOS suites plus a JSON parse of the edited fixture, none
+  of which says anything about behaviour; no
+  device, emulator, screenshot or the owner's installed app; no access to the owner's authenticated session; `main`
+  untouched; no tag, release or publication. Verdict unchanged:
+  **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
+

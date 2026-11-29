@@ -2355,7 +2355,7 @@ check(composerFixture["builtInProviderNamespace"] as? String == LiveSourceCompos
       "and the built-in provider namespace identically")
 
 let composerCases = composerObjects(composerFixture["cases"])
-check(composerCases.count == 10, "the shared composer fixture carries exactly ten cases")
+check(composerCases.count == 11, "the shared composer fixture carries exactly eleven cases")
 
 for caseJSON in composerCases {
     let id: String = composerRequired(caseJSON["id"], "a composer case's id")
@@ -2514,10 +2514,10 @@ for caseJSON in composerCases {
 // the fixture did not name" check makes that count exact — but the rule the disclosure seam depends on is about the
 // *other* code. `_contributedUrls` drops a source carrying `streamSecretRef` before the sensitive-URL branch can see
 // it, so an address the document never held must not read as an address withheld from the user: the two codes have
-// to stay separate or a Persian sentence would claim a concealment that never happened. This port has no disclosure
-// count at all — `Sources/Core/LiveSourceComposer.swift` still has zero call sites in the Mac app — so the filter
-// below is as close as Swift comes to `_credentialRefusalCount` in `flutter_app/lib/core/live_multi_source.dart`
-// and `refusalCount` in `webos_app/app/js/live_multi_source.js`, and it is the same expression those two use:
+// to stay separate or a Persian sentence would claim a concealment that never happened. This port does have a
+// disclosure count now — `liveMultiSourceCredentialRefusalCount` at `Sources/Core/LiveMultiSource.swift:153-155`,
+// reached from `:141` since task #76's A-slice composed at `:132` — but still no sentence for it (`:100-101`). The
+// filter below is that count's harness twin, and it is the same expression Dart and webOS use in theirs:
 // select on the refusal code, count, require zero. Each of the other two ports pins its own count at that count's
 // real site, in `test/live_multi_source_test.dart` and `Tests/webos/live_multi_source.test.js`.
 check(LiveComposerIssueCode.credentialExcluded == "credentialSourceExcluded",

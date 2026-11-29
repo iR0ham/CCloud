@@ -907,6 +907,103 @@
         "issueLines": { "credentialSourceExcluded": null },
         "neutral": true
       }
+    },
+    {
+      "id": "empty-string-secret-ref",
+      "comment": [
+        "The same exclusion branch as `sole-secret-ref-source`, reached with an empty-string reference instead of a",
+        "value. All three contract layers test a reference for presence, not for content, so `\"\"` is a withheld",
+        "credential: each encoder writes `streamUrl` only when the reference is null (`playlist_contracts.js:490-495`,",
+        "`LiveTVContracts.swift:217-220`, `live_catalog_codec.dart:258-259`), and this document keeps a stored",
+        "`streamUrl` so the guard is what drops the source rather than an absent field. Every other byte is the case",
+        "above it, so the guard's predicate is the only thing under test: a truthiness test calls the reference",
+        "absent, composes a fourth row from that stored address and records no exclusion issue at all, while a",
+        "presence test drops it exactly as Swift's `!= nil` (`Sources/Core/LiveSourceComposer.swift:342`) and",
+        "Dart's `!= null` (`flutter_app/lib/core/live_source_composer.dart:396`) already do.",
+        "",
+        "This is the eleventh case because it is the only input that separates those two predicates: for the ten",
+        "cases above, a truthiness test and a presence test take the same branch on every port, so removing this",
+        "case would let a revert of the webOS guard keep all three suites green."
+      ],
+      "rows": ["builtIn"],
+      "document": {
+        "schemaVersion": 1,
+        "playlists": [
+          {
+            "playlistId": "playlist:user-a",
+            "name": "My playlist",
+            "sourceType": "remoteUrl",
+            "locationRef": "https://cdn.example/user-a.m3u",
+            "enabled": true,
+            "createdAt": "2026-01-02T00:00:00Z",
+            "lastUpdatedAt": null,
+            "lastSuccessfulRefresh": null,
+            "refreshStatus": "ready",
+            "lastErrorCode": null,
+            "channelCount": 1,
+            "parsingVersion": 1
+          }
+        ],
+        "members": [
+          {
+            "memberId": "member:user-bbc",
+            "playlistId": "playlist:user-a",
+            "providerNamespace": "iptv-org",
+            "providerChannelId": "BBCPersian.IR",
+            "displayName": "BBC Persian",
+            "normalizedName": "bbc persian",
+            "logoUrl": null,
+            "group": null,
+            "countryCode": "GB",
+            "languages": ["fas"],
+            "tvgId": null,
+            "ordinal": 0
+          }
+        ],
+        "sources": [
+          {
+            "sourceId": "source:user-bbc",
+            "channelId": "member:user-bbc",
+            "memberId": "member:user-bbc",
+            "playlistId": "playlist:user-a",
+            "providerNamespace": "iptv-org",
+            "label": "منبع اصلی",
+            "streamUrl": "https://stream.example/bbc-persian.m3u8",
+            "streamSecretRef": "",
+            "protocolHint": "hls",
+            "rendererCapability": "Not Yet Verified",
+            "origin": "playlist",
+            "priority": 0,
+            "enabled": true,
+            "health": "unverified",
+            "lastSuccessfulPlaybackAt": null,
+            "lastFailedPlaybackAt": null,
+            "lastErrorCode": null
+          }
+        ],
+        "associations": [],
+        "preferences": [],
+        "recentWatches": [],
+        "logicalIdByMemberId": { "member:user-bbc": "member:user-bbc" }
+      },
+      "expect": {
+        "rowCount": 3,
+        "names": ["IRIB 1", "Jam TV", "Manoto"],
+        "rowStreams": {
+          "IRIB 1": ["https://cdn.example/irib1.m3u8"],
+          "Jam TV": ["https://cdn.example/jamtv.m3u8", "https://cdn.example/jamtv.mp4"],
+          "Manoto": ["https://cdn.example/manoto.m3u8"]
+        },
+        "rowCountry": { "IRIB 1": "IR", "Jam TV": "IR", "Manoto": "IR" },
+        "rowLanguages": { "IRIB 1": ["fas"], "Jam TV": ["fas"], "Manoto": ["fas"] },
+        "rowGeoBlocked": { "IRIB 1": false, "Jam TV": false, "Manoto": true },
+        "issueCounts": { "credentialSourceExcluded": 1 },
+        "issueMessages": {
+          "credentialSourceExcluded": "Credential-backed source excluded from the composed row list"
+        },
+        "issueLines": { "credentialSourceExcluded": null },
+        "neutral": true
+      }
     }
   ]
 }

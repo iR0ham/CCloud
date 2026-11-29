@@ -3499,3 +3499,81 @@ behavior, sentence, digit or setting changed - observability only, and the recor
   touched; `main` was neither checked out nor pushed; no tag, release or publication was created. Verdict unchanged:
   **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
 
+## 2026-11-29 (full-stack engineer, task #81) - F-1 becomes a presence test on webOS, the eleventh shared case is the only input that can prove it, and `21f5626` closes as a committed record
+
+- **The gate was read before it was used, and the pre-flight in the assignment was stale.** `git ls-remote` re-derived
+  `ci/github-first-foundation` = `21f56268e12f9db9a340ce04e750f897224c0832` and `main` =
+  `6dfd925095b0090b623443f396388fd4d552db63` before any anchor was quoted, and every `path:line` in this round comes from
+  `git show 21f5626:<path>` — not from §47, not from the brief. Build `46276597533` was described as in flight with two
+  pending jobs; the API had it, CI `46276597462` and Quality `46276597478` all `completed/success` with every job
+  terminal, so the `cancel-in-progress` hazard the gate exists to prevent had already passed. That settled record is
+  written into §48.9 in this same commit, which is what the round required.
+- **F-1 — the guard now tests presence** (`webos_app/app/js/live_source_composer.js:338`):
+  `if (source.streamSecretRef !== null && source.streamSecretRef !== undefined) {`, which is what
+  `Sources/Core/LiveSourceComposer.swift:342` (`!= nil`) and
+  `flutter_app/lib/core/live_source_composer.dart:396` (`!= null`) already do. The old truthy test agreed with them on
+  every value except `""`. That single divergence is not a style difference: all three contract layers treat `""` as a
+  *present* reference that withholds the address — `playlist_contracts.js:94-96` with the omission rule at `:490-495`,
+  `LiveTVContracts.swift:158`, `live_catalog_codec.dart:420-422` over `:413-418` — so webOS was contradicting its own
+  decoder, and would have composed a row that the other two ports drop with `credentialSourceExcluded`. Severity is
+  unchanged from §47.2: **UNREACHABLE on all three shipped ports**, because `CC.liveCatalogStore.save` still has no
+  production caller (§46.4) and there is no import/export UI. The decision is the team leader's, recorded rather than
+  re-opened.
+- **The test that makes the fix falsifiable** is the new `Tests/fixtures/live-composer/composer_cases.json` case
+  `empty-string-secret-ref`, appended **below** the last entry so the file is a pure `+97 / -0` append. It is case 10
+  (`sole-secret-ref-source`) with exactly one field changed — `streamSecretRef` becomes `""` — and its `expect` is
+  case 10's byte-for-byte, because the contract says the two inputs mean the same thing. That makes it the only
+  document in the fixture that separates a truthy test from a presence test: against the old guard the composed row
+  count and the refusal count both move, so the case fails for exactly one reason. All three ports read this one
+  fixture, so the same falsifier now runs on Swift, Dart and webOS.
+- **Everything else in the commit is a number that had to follow the fixture, and each edit is line-neutral.** Seven
+  count sites moved from ten to eleven (`Tests/webos/live_source_composer.test.js:295`/`:296`, the id list at `:308`,
+  `Tests/webos/live_multi_source.test.js:818`/`:819`, `Tests/live-foundation/main.swift:2358`,
+  `flutter_app/test/live_source_composer_test.dart:219`/`:220`); `Tests/live-foundation/run.sh:81` gained a dated clause
+  *inside* that line explaining why the executed count rises while `:85` keeps `MIN_ASSERTIONS=833`, because a floor is
+  only ever the last figure the runner printed and never arithmetic. The composer, both webOS suites, `main.swift`,
+  `run.sh` and the Dart suite are the same line count before and after, which is why the four committed `:338`
+  citations, the `:522-538` block that `Tests/webos/live_multi_source.test.js:454` cites, the export at `:541`, and
+  `composer_cases.json:80`'s message trio all still land.
+- **Three committed claims were wrong and are corrected in §48.0/§48.1 before any new claim is made.** §45.2 put
+  `sole-credential-url` at `live_source_composer.test.js:303`; measured, that line is `sensitive-merged-url` and the
+  id is at `:304`. The composer export anchor is quoted three ways across committed prose (`:532`, `:541`, `:546`) and
+  `:541` is the only measured one, which produces the durable rule this round follows: an anchor is re-derived from
+  `git show <head>:<path>` for the head the sentence is about, never carried forward. And
+  `Tests/live-foundation/main.swift:2517-2520` still asserted that the Swift port has "no disclosure count at all" —
+  task #76's A-slice (`f3c86bd`, an ancestor of this head) invalidated both halves of that sentence, so the prose now
+  says the narrower true thing (a count exists at `Sources/Core/LiveMultiSource.swift:153-155`, a sentence does not)
+  with no `check` call altered.
+- **Two gaps are registered and neither is closed: §49.** (a) `live_source_composer.js:439` only fills an *absent*
+  stored `primaryStream`, while `LiveTVModels.swift:38-40` and `flutter_app/lib/core/models.dart:375-380` derive it on
+  every read, so a non-HLS anchor joined with an HLS source yields different addresses per port; nothing on any port
+  pins it, and the only site reaching `:439` uses an anchor whose stored primary is empty, where both rules agree.
+  (b) webOS never consumes the joined list at all — `grep -n '\.streams' webos_app/app/js/player.js` is **0** hits, and
+  both entry points hand the player the single `primaryStream` — while Swift enumerates per-source and Dart builds one
+  `MediaSource` per entry. (b) is the larger asymmetry; (a) is a symptom of it. No derived-semantics pin was written
+  into the existing merge cases, because their anchors all carry `.m3u8`, so such a case could not fail for the
+  combination it names: it would be documentation wearing a test's clothes.
+- **Predictions for the authorized push, written before it and labelled as predictions.** webOS
+  `# tests 236 / # suites 0 / # pass 236 / # fail 0 / # cancelled 0 / # skipped 0 / # todo 0` from the §44.6 census
+  `226 − 1 + 11` (the second fixture loop, `live_multi_source.test.js:576` inside test `:575`, and its Dart twin at
+  `live_multi_source_test.dart:840` inside test `:833`, are in-test sweeps — they add iterations, not registrations);
+  Flutter `No issues found!` and `🎉 285 tests passed, 1 skipped.`; Swift's executed count rises above `858` with no
+  pre-computed figure and `(floor 833)` unchanged; `typecheck OK (54 files)` unchanged. A hosted number that disagrees
+  is reported as a deviation in a dated addendum — never reconciled by editing a test, a floor or a fixture.
+- **Deviations from the assignment text, recorded not corrected in place.** Two cited paths do not exist:
+  `Sources/UI/LiveTVView.swift` is `Sources/UI/Live/LiveTVView.swift`, and
+  `flutter_app/lib/screens/live/playback.dart` is `flutter_app/lib/core/playback.dart`. The brief's "four pins" for the
+  composer suite is really three lines plus the id list, and the full repo census for the case count is the seven sites
+  above; `run.sh:81` needed a clause the brief listed, and `:85` was already correct. The brief called the guard comment
+  `:333-:336` — measured it is `:333-:337`. The `21f5626` pre-flight was stale as described in the first bullet.
+- **Ledger shape and local-verification limits.** `EXECUTION_LOG.md`, `docs/reports/OVERNIGHT_EXECUTION_STATE.md` and
+  `docs/reports/PENDING_WORK_COMPLETION_PLAN.md` are appends only; `git diff --numstat 21f5626..HEAD` reports **0**
+  deletions on all three and those numbers are in the final answer. Locally, only a parser pass (`node --check`) over
+  the edited production JS and the two edited webOS suites, plus a JSON parse of the edited fixture, were run — LOCAL,
+  syntax and loadability only, and they prove nothing about behaviour. No `node --test`, `flutter test`,
+  `flutter analyze`, `dart analyze`, `swift build`, `swiftc` or `xcodebuild` was run; nothing was built, packaged,
+  signed, notarized, installed or launched; no device, emulator, screenshot or the owner's installed app was touched;
+  there was no access to the owner's authenticated session, and `main` was neither checked out nor pushed.
+  Falsifiability of the eleventh case is therefore argued from the three decoders, not observed. Verdict unchanged:
+  **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
+
