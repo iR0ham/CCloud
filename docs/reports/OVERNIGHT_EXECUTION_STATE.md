@@ -2281,3 +2281,52 @@ Plan §40 carries the argument; this is the checkpoint. Head at assignment `5ff6
 ```
 STATE task#117 | branch ci/github-first-foundation | HEAD f00b58b(+ledger commit) | pushed 3289497 | main unmoved 6dfd925 | CI/Quality/Build 46355837522/46355837498/46355837487 all success | literals delta 0 x6 | unpushed 32c3527 54945e5 f00b58b | device NOT VERIFIED x45 cells
 ```
+
+
+## task #119 — one push of `3289497..a6aed88` with three attribution qualifications and a line-neutral comment edit (2026-11-30) — PUSH SETTLED GREEN, SIX LITERALS AT ZERO DELTA, TWO LEDGER COMMITS LOCAL
+
+- Pre-push gate, measured not inherited: dev `3289497…`, `main` `6dfd9250…` byte-identical, `git status --porcelain`
+  empty, `total_count` `0` for `in_progress` and for `queued`. One push for the whole task; `cancel-in-progress` plus the
+  workflow-keyed concurrency group (`ci.yml:39-41`, which omits `github.event_name`) makes a second push destroy this
+  round's own evidence.
+- HEAD after the push: `a6aed882818dd1d399551b50d06258c162002541`; re-read with `ls-remote` and matched against each
+  run's `head_sha` rather than trusting `headRefOid`.
+- Terminal states: CI `46358887657`, Quality `46358887702`, Build `46358887677` — all `completed/success`, attempt 1,
+  nineteen jobs, ten artifacts. The predicted-vs-printed table in §65.1 shows **all six literals at delta 0**
+  (webOS `264/0/264/0/0/0/0`, Swift `typecheck OK (54 files)` + `922 (floor 833)`, Flutter `No issues found!` +
+  `🎉 288 tests passed, 1 skipped.`, Quality six green, Build eight green with the installer proof lines and the Android
+  artifact restored as `15349009969`). Nothing was absorbed: no floor, `MIN_ASSERTIONS`, `EXPECTED_FILES`, ceiling
+  `LEDGER` or fixture moved, and no assertion was weakened, skipped or deleted.
+- New work this round was the Test Engineer's three qualifications, recorded in §65 with every site re-read by me:
+  (1) the `#p-cur` half of `:711` is reached-as-RED only for the narrow un-guarded-`timeupdate` mutant, because full
+  wrapper removal aborts the case at `:708` — so it extends coverage rather than certifying the case; (2) the
+  `currentTime = 20` write at `:702` is load-bearing and is now self-documenting in the file via a `1/1` comment commit;
+  (3) the `duration = 42` literal in `:721` is decorative on the live branch and stays, as a positive control.
+- §65.0 (predictions) was committed **before** any hosted log for the new head was opened, and named its own falsifier:
+  a census other than 264, or a suite other than 899 lines, would make the single comment line the cause and the printed
+  value the finding. Neither happened. §65.1 also sharpens §64.0's census basis to `253 + 11 = 264`, pinned by
+  `live_source_composer.test.js:296`.
+- Completed SHAs this round: `554bf8b` (harness comment, `1/1`), `d24cace` (§65, `75/0`), `a6aed88` (§65.0, `55/0`) —
+  pushed — then `adf9081` (§65.1, `71/0`) and `c2168c8` (§65.2, `36/0`) held locally, plus this entry's commit.
+  Deletion count on `EXECUTION_LOG.md` and `docs/reports/` is `0` on every commit in the round.
+- Carried forward: §C **development-accepted and device-open**; §57.4's guard sentence superseded with **no guard code
+  written**; the counterfactual recorded as an **open method gap**, not a queued task (no runner has executed a guard-less
+  product variant); NB-3's shared-fixture line and the Swift decode-direction round-trip strengthening queued; the two
+  §64.4 parser defects restated as **contract** defects reachable only once the shared parser has a production call site,
+  which it still lacks on all three ports.
+- NOT VERIFIED, unchanged: all 45 device-matrix cells `Not tested`; real subtitle playback on no port;
+  `rendererCapability`; Round D round-trip and migration behaviour; Round C2 stale/cancellation lifecycle; ASS/SSA;
+  Persian/Arabic shaping; RTL and mixed RTL/LTR. Four owner decisions remain open (Iran catalogue, macOS disclosure copy,
+  activating `automaticFailoverEnabled`, authorising external probing) and are owner decisions, not engineering failures.
+- Boundaries honoured: no Round C2 code, no Round D code, nothing under `Tests/fixtures/`, no edit to `player.js` or
+  under `webos_app/`, `Sources/`, `flutter_app/lib/`, `.github/`; no `schemaVersion` change, no new webOS file, no
+  `new URL`/`Blob`/`createObjectURL`/`TextEncoder`/`Date.now`, no external probing, no tag/release/signing/install/device
+  operation, no `main` movement. The only local check was `node --check` on the edited test file, disclosed as LOCAL
+  syntax checking; GitHub Actions remains the only record of execution.
+- Ownership conflicts: none. Porcelain empty before and after, and no other member's file entered the checkout.
+- Next action: one push of the local ledger range (`a6aed88..`, §65.1 + §65.2 + these two records), re-read the same six
+  literals, then open Round D as two separate briefs.
+
+```
+STATE task#119 | branch ci/github-first-foundation | HEAD c2168c8(+ledger commit) | pushed a6aed882818dd1d399551b50d06258c162002541 | main unmoved 6dfd925 | CI/Quality/Build 46358887657/46358887702/46358887677 all success | literals delta 0 x6 | unpushed adf9081 c2168c8 | device NOT VERIFIED x45 cells
+```

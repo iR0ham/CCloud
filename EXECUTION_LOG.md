@@ -4270,3 +4270,47 @@ behavior, sentence, digit or setting changed - observability only, and the recor
   nothing in that range is a suite input — and then open Round D as two separate briefs, preferences first, with the
   source-record track list behind its own three-pin change. Verdict:
   **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
+
+
+## 2026-11-30 (full-stack engineer, task #119) - one push carried three attribution qualifications, the comment edit proved inert, and all six literals repeated at zero delta
+
+- **Gate and push.** Measured before pushing: dev `3289497752481a6f768105473b918d8b57e84aa6`, `main`
+  `6dfd925095b0090b623443f396388fd4d552db63`, `git status --porcelain` empty, zero runs `in_progress` and zero `queued`.
+  One push for the whole task: `3289497..a6aed88`. Nothing was pushed afterwards; §65.1 and §65.2 are local.
+- **The ordinal was not re-litigated.** §64.1 already carries it, and this head confirms it again from a log rather than
+  an argument: `ok 162 - a superseded build cannot drive the live row, and the current build still can`, while `ok 161`
+  is the switch-channel case. Each title appears once as an `ok` row and once as its own `# Subtest:` header.
+- **Qualification 1, the important one, is now on the ledger with its sites.** Because the file asserts through
+  `node:assert/strict` (`:45`), the first failure aborts the test, so which line goes RED is information. Under **full**
+  removal of the `liveMedia` wrapper (`player.js:495-501`) the stale `error` at `:698` reaches `onVideoError`
+  (`player.js:299`) → `advanceAttempt` (`player.js:473-478`) against the **module-level** `P` (`:56-63`), the current row
+  walks off `E` onto `D`, and the case aborts at `:708` — it never reaches `:711`. So the `#p-cur` half of `:711` is
+  reached-as-RED only for the narrower, realistic mutant where the `timeupdate` binding (`player.js:88`) is unguarded and
+  its siblings stay wrapped. It is the file's only `#p-cur` assertion, and it **extends** coverage to that shape; it does
+  not make the case discriminating. `:708` covers the whole-wrapper shape, `:712` covers the un-guarded-`loadedmetadata`
+  shape, and the `#p-dur` half of `:711` stays pass-by-construction (`player.js:92`, build-local `overlay`).
+- **Qualification 2 closed the silent-degradation hole.** `view.video.currentTime = 20` (`:702`) is what separates
+  `CC.fmtTime(20)` = `۰:۲۰` (`util.js:20-29`) from the markup seed `۰:۰۰` (`player.js:38`), given the fake element starts
+  at `currentTime: 0` (`:227`). Delete it and the assertion passes even under a stale write. Recorded, **and** the line now
+  says so in the file: comment-only, `git diff --numstat` `1/1`, `wc -l` still `899`, single `-702 +702` hunk, and the
+  fourteen cited lines (`186`, `190`, `201`, `241`, `248`, `529`, `545`, `680`, `708`, `711`, `712`, `721`, `782`, `813`)
+  were each re-read after the edit and land on the same statements. The comment names the **slot**, not an index.
+- **Qualification 3 is a note, not a fix.** `view.video.duration = 42` inside `:721` is decorative, because `liveOpts`
+  sets `live: true` at `:439` and the ternary at `player.js:92` takes `زنده` regardless; the closing seek case shows the
+  same shape at `:894`/`:897`. The assertion stays: it is the positive control for an over-broad guard.
+- **Hosted result.** CI `46358887657`, Quality `46358887702`, Build `46358887677` — all `completed/success`, attempt 1,
+  nineteen jobs. webOS `264 / 0 / 264 / 0 / 0 / 0 / 0`; Swift `typecheck OK (54 files)` + `922 (floor 833)`; Flutter
+  `No issues found!` + `🎉 288 tests passed, 1 skipped.`; Quality six green; Build eight green with the installer entry,
+  window title, both `OK:` lines and the 14-file digest equality, and the Android artifact restored
+  (`15349009969`). **Zero delta on all six literals**, and no `MIN_ASSERTIONS`, `EXPECTED_FILES`, ceiling `LEDGER`, floor
+  or fixture moved.
+- **Self-correction, recorded not edited.** §64.0 justified the census with "directory-glob arithmetic". The exact basis
+  is **253** file-level `test(` sites **+ 11** runtime cases from the one data-driven loop at
+  `live_source_composer.test.js:313`, whose `cases.length === 11` is pinned at `:296`. Same prediction, sounder basis.
+- **Ledger integrity.** `554bf8b` `1/1` (the test comment), `d24cace` `75/0`, `a6aed88` `55/0`, `adf9081` `71/0`,
+  `c2168c8` `36/0`; deletion count on `EXECUTION_LOG.md` and `docs/reports/` is `0` for every commit in this round.
+- **State and next action.** `player.js` untouched; §C development-accepted and device-open; §57.4 superseded with no
+  guard code; NB-3 and the Swift round-trip strengthening queued; the two parser defects recorded as contract defects with
+  zero production call sites on all three ports. Next: one push of the local ledger range
+  (`a6aed88..` — §65.1, §65.2 and these two records), confirm the same six literals repeat, then open Round D as two
+  separate briefs. Verdict: **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
