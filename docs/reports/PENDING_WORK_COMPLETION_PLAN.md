@@ -5609,3 +5609,34 @@ one push of the §62 commits in the next round, then Round D — §60.3 and §60
 numeric pins, and the §F Round C2 design checkpoint (variant selection, bandwidth ranking, rendition-to-variant
 association, second-fetch lifecycle, cancellation and stale-response rules) written before any C2 code. Verdict
 unchanged: **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
+
+### §63 — task #113 docs-only push round
+
+**63.0 Commitments and predictions, written before any hosted log for this head was opened.** One push for the whole
+round, range `66e2649..HEAD`, four commits: `1c32bec` (§62.0/§62.1 predictions, 41/0), `aefa8bf` (§62.2–§62.6 settle,
+152/0 across three files), `8443c23` (`docs/reports/DEVICE_VALIDATION_MATRIX.md`, 447/0, new file — **authored by the
+project manager as an owner deliverable; I do not amend, rewrite or edit its content**), and this §63.0 docs commit.
+Per-commit append-only proof, taken before pushing: `git show --format="" -U0 <sha> | grep -c '^-[^-]'` prints `0` for
+`1c32bec`, `aefa8bf` and `8443c23`, and the whole-range numstat is
+`EXECUTION_LOG.md 45/0`, `docs/reports/DEVICE_VALIDATION_MATRIX.md 447/0`,
+`docs/reports/OVERNIGHT_EXECUTION_STATE.md 39/0`, `docs/reports/PENDING_WORK_COMPLETION_PLAN.md 109/0`. **No `Sources/`,
+`webos_app/`, `flutter_app/`, `Tests/`, `.github/`, manifest, workflow or dependency path is in the range**, so the six
+literals must repeat `66e2649` exactly, and any delta is a finding whose only plausible cause is the new markdown file:
+
+1. Flutter `Analyze` → `No issues found!`; Flutter `Test` → `🎉 288 tests passed, 1 skipped.`
+2. webOS census → `# tests 264`, `# suites 0`, `# pass 264`, `# fail 0`, `# cancelled 0`, `# skipped 0`, `# todo 0`.
+3. Swift → `typecheck OK (54 files)` and `==> live foundation assertions: 922 (floor 833)`.
+4. Quality → six jobs green.
+5. Build → eight jobs green, including `android / Android/TV universal APK + AAB`.
+6. Installer proof lines → `Add/Remove Programs entry: name=[CCloud 2.0.0 (build 22)] version=[2.0.0]`,
+   `Window title: [CCloud]`, the two `OK:` lines, and `Legal files are SHA-256 byte-equal to the canonical repository
+   copies (14 compared)`. The setup.exe byte count stays an observation, never a pin.
+
+No floor, `MIN_ASSERTIONS`, `EXPECTED_FILES` or ceiling `LEDGER` value moves to absorb a delta, and no assertion is
+weakened, skipped or deleted. **Basis for the docs-only risk claim, verified in this checkout rather than assumed:**
+`grep -rn "docs/reports" .github/workflows Tests/` yields exactly one hit, a comment at `Tests/live-foundation/run.sh:83`;
+no workflow file mentions a `docs/` path at all; `.github/workflows/quality.yml` names only `NOTICE`,
+`THIRD_PARTY_NOTICES.md` and `SOURCES.md` in its path checks, and its `Reject tracked build outputs and local files`
+step matches only build-output directory patterns and binary/signing extensions, so a markdown report under
+`docs/reports/` cannot trip it. If Quality nevertheless turns red, the finding is that this basis was incomplete, and it
+gets recorded as such — not fixed by moving a threshold.
