@@ -5956,3 +5956,133 @@ The addendum also restates, in the file's own words, that §1's "no Android arti
 instead" are historical rows superseded from `66e2649` onward (§1.1 already says so), and brings the installable-head
 pointer up to date with this head's artifact ids. All 45 grid cells stay `Not tested`; no capability claim was added; no
 identifying text entered the file.
+### §64.4 — Round C2 design checkpoint (§F), recorded BEFORE any C2 code exists
+
+This section exists so no engineer writes C2 code without these conclusions. The content is the Researcher's, accepted by
+the lead; every load-bearing claim was re-read by me against the current head, and the one place the framing was imprecise
+is corrected below rather than copied. **Nothing here is implemented.**
+
+**Shape — cut B′.** The classifier lives **inside** the three existing parser files
+(`webos_app/app/js/playlist_parser.js`, `Sources/Core/LivePlaylistParser.swift`,
+`flutter_app/lib/core/playlist_parser.dart`). No new webOS file, therefore no `EXPECTED_FILES` edit, no `index.html`
+script tag, no registration-order churn — the whole class of gate that a new file trips stays untouched. It emits typed
+`masterVariants` records with `uri`, `bandwidth`, `resolution`, `subtitlesGroup`, `audioGroup`. Verified: `masterVariants`
+appears **nowhere** in the repository today, so the field name is free. It never touches `channels`, `streams`,
+`primaryStream`, `primaryStreamOf` or any identity hash, and its output is **not persisted** — same rule §59.6 already
+applies to `subtitleRenditionCount`, whose absence from the document is pinned
+(`Tests/webos/playlist_parser.test.js:488`, `flutter_app/test/playlist_parser_test.dart:333`,
+`Tests/live-foundation/main.swift:1328`). `parsePlaylist` stays byte-identical, so the master refusal is preserved by
+construction rather than by a new test.
+
+**Accept predicate.** Today's refusal predicate inverted, **plus** a rendition requirement, **plus** reference resolution.
+Verified as an inversion target: the refusal is `!sawExtInf && sawStreamInf` on all three ports
+(`playlist_parser.js:906`, `LivePlaylistParser.swift:389`, `playlist_parser.dart:319`). The predicate **must run after
+the `#EXTM3U` gate**, and the reason is a real ordering fact, not a style preference: the refusal block currently sits
+*before* the header gate (`playlist_parser.js:906` vs `:923`; Swift `:389` vs `:406`; Dart `:319` vs `:338`), so a
+headerless document that spells a STREAM-INF line is answered as a media manifest rather than as invalid. An accept
+predicate placed at the same point would accept headerless input. Inverted-and-moved is therefore the only safe form.
+
+**Variant selection — the row keeps its own address.** No quality ladder, **no bandwidth ranking**. Three pinned reasons:
+`primaryStream` is a *preference* rule, not a ranking rule; §51.2 forbids health-like and preference-like inputs to
+`attemptOrderOf` — and that prohibition is already an executed assertion, not just prose: the helper's own case pins two
+parameters and bans `LinkHealth`, `preference`, `Date`, `store`, `fetch`, `document`, `setTimeout` in its body
+(`Tests/webos/live_attempt_order.test.js:358-376`); both typed renderers already run ABR on their own, and webOS's
+behaviour on a master manifest is unknown. **Rendition↔variant association is by `GROUP-ID` string equality only**, never
+by document order — the format does not define an order linkage, which is the same argument §59 recorded for keeping the
+count per document.
+
+**Second fetch — caller-side only.** Never inside the parser (it is synchronous) and never inside the generation-guarded
+player. The classifier stays pure text-in/record-out. On webOS the sanctioned path is `CC.net.getText`
+(`webos_app/app/js/net.js:130`), so no new host-API grant is needed; `new URL(` stays banned, which is why the existing
+`splitReference` (`playlist_parser.js:320`) and `resolveAgainst` (`:405`) must be reused for reference resolution.
+webOS has **no timeout, no cancellation and no retry** on that path, so a stale response is dropped with the existing
+`GEN` idiom (`player.js:495-501` `liveMedia`, gen captured at `:62`) rather than by inventing a second cancellation
+concept; Swift and Dart do have fetch timeouts but no cancellation of a playlist fetch.
+
+**No new numeric constant anywhere.** Variants are bounded by the existing `maxUrlsPerMember = 100`
+(`playlist_parser.js:44`, exported at `:1074`) instead of a minted cap, and the transport's 8 MiB is **not** reconciled
+with the parser's 10 MiB (`MAX_BYTES`, whose refusal is `playlist_parser.js:744-761`) — merging two ceilings that belong
+to two different layers would be a silent behaviour change dressed as cleanup.
+
+**Fixtures**, all six written as bytes and shared the way §59.6's sixth fixture is shared: F1 `master-groups.m3u8`,
+F2 `master-relative.m3u8`, F3 `master-loop.m3u8`, F4 `master-no-variant.m3u8`, F5 `master-variantcap.m3u8` (101 static
+variant pairs, so the existing bound is what answers), F6 `master-mixed.m3u8`. **F6 is the hazard pin**: today a
+STREAM-INF URI inside a mixed document already becomes a real failover address, so a future C2 that quietly drops it is
+caught by that case.
+
+**Codes.** Malformed and unsupported stay **distinct**; a new path must not reuse `unsupportedMediaManifest`
+(`playlist_parser.js:911`, `LivePlaylistParser.swift:394`, `playlist_parser.dart:325`).
+*Correction to the framing this checkpoint received:* the reason recorded for that rule was "malformed+oversize already
+reads unsupported". Re-read at the head, that composite cannot happen: the byte ceiling returns **before** the master
+check on all three ports (webOS `:744` then `:906`; Swift `:245-248` then `:389`; Dart `:174-180` then `:319`), so an
+oversize master reads `oversizedInput`. The real, verifiable overwrite is different and is still a defect worth naming:
+the master refusal returns a **fresh single-element issues array**, so every issue accumulated earlier in the same parse
+(a `limitExceeded` from the line ceiling at `playlist_parser.js:772`, a `missingStream` at `:798`, and their Swift/Dart
+equivalents) is discarded from the answer, and separately a headerless master reads `unsupportedMediaManifest` instead of
+`invalid` because of the ordering above. This round fixes neither; they are recorded so a C2 author does not assume the
+issues array is additive.
+
+**Parser issues still never reach a UI on any port**, so C2's output is a diagnostic contract, not a user-visible
+feature. No increment of this kind may be called "master support" anywhere user-facing.
+
+**Platform posture.** webOS stays `Not Yet Verified` and cannot be wired until it gains an ingest/save surface. Dart is
+the only port with a real production caller today, so it is the lowest-risk target for a later wiring round — parity test
+first, then switch the ingest site, **with a `parseM3u` fallback whenever the shared parser answers `invalid` or
+`hlsMediaManifest`**, because today a master silently yields zero channels.
+
+**Explicitly deferred to later rounds:** play-time rendition resolution, subtitle playback, all disclosure copy, every
+schema key, any file picker. **Nothing in this checkpoint may proceed before this round's hosted settle exists.**
+### §64.5 — Round D scoping note (recorded only; **no Round D code exists or was written this round**)
+
+**The three keys are not one shape, so they must be briefed and landed separately.**
+- A **track list** belongs to the **source record**. That record's field count is pinned by arity on webOS —
+  `Tests/webos/channel_identity.test.js:688` (`Object.keys(moved).length, 17`, "no field is dropped when a source is
+  re-parented") and `:1264` (`Object.keys(row).length === 17` for registered rows) — and the encoder emits exactly the
+  keys `readSource` names (`webos_app/app/js/playlist_contracts.js:321-338`). Any new source field is therefore a
+  **three-pin change** on that port (two arity pins plus the exact-envelope fixture), not a one-line addition.
+- An **enable flag** and a **selected-track id** belong to **preferences**, which have different readers and different pin
+  sets. Landing them beside the source field because they share a feature name would mix two pin populations in one
+  commit and make a red suite ambiguous.
+
+**Additive precedent to follow verbatim: `recentWatches`.** It was added without a version bump — the contract file says
+so in its own words (`webos_app/app/js/playlist_contracts.js:40`: "v1 is additive: an absent or null `recentWatches`
+decodes as an empty array"), the decoder tolerates absence (`:616-617`), and the writer **always** emits the key
+(`:636`). webOS pins that last half of the precedent: `Tests/webos/live_contracts.test.js:489` and `:498` assert the
+encoded document literally contains `"recentWatches":[]`. Follow the whole pattern — tolerant read, always-written key —
+and **do not bump `schemaVersion`**: the interface pin is published across ports
+(`flutter_app/test/live_contracts_test.dart:15`), `encode` already rejects a version it cannot decode (`:130`), and a
+newer-schema document *refuses* rather than clears (`flutter_app/test/live_catalog_store_test.dart:502`).
+
+**Silent-loss consequence of staying additive, stated plainly because it is a user-visible behaviour, not a technicality:**
+each port's reader is a hand-written whitelist — `readSource` returns an object literal of named keys and never enumerates
+the incoming document — so an **older build reading a newer document drops the new field without any error**, and that
+older build then re-saves the document without it. On all three ports. Any Round D brief must say so instead of implying
+forward compatibility.
+
+**Dart's `_moveSource` carry has no count pin while webOS's does.** `_moveSource` is defined at
+`flutter_app/lib/core/channel_identity.dart:331` and reached from `:238` and `:281`, and no Dart test names the move
+path at all (grep over `flutter_app/test/`). webOS asserts the 17-key carry on re-parenting
+(`Tests/webos/channel_identity.test.js:688`). So a Dart carry test is **new coverage, not a duplicate** — the asymmetry is
+the same one §64.2 NB-2 records for the round trip: Dart and webOS pin more than they have to be equal.
+
+**The 512 KiB gate covers the document that would carry track lists.** One shared number, mirrored from
+`Tests/fixtures/live-composer/store_limits.json` (`liveCatalogMaxDocumentBytes: 524288`):
+`webos_app/app/js/live_catalog_store.js:52`, `flutter_app/lib/core/live_catalog_store.dart:97`,
+`Sources/Core/LiveCatalogStore.swift:71`, and the seam's own comment (`live_catalog_store.js:40-51`) states read gate ==
+write gate. A track list is per-source text inside that same document, so **a bounded track-list-under-the-gate case is
+required**, exactly as F5's 101-pair variant case is required for C2. Favourites and history stay uncapped **by scoping**,
+not by accident — do not "fix" that in a Round D commit.
+
+**Disclosure correction, and it matters for how the note is worded.** A new subtitle field or a new issue code **cannot**
+change the count-only note on any port, because the counters filter on the single `secretStorageUnavailable` code: webOS
+`refusalCount` compares `issue.code === composer().issueSecretRefusal` (`webos_app/app/js/live_multi_source.js:99-108`,
+exported as `credentialRefusals` at `:117` and feeding `credentialNote` at `:118`), Dart counts by the same code
+(`flutter_app/lib/core/live_multi_source.dart:240` with `secretRefusal` at `live_source_composer.dart:65`), Swift likewise
+(`Sources/Core/LiveMultiSource.swift:141` with `secretRefusal` at `LiveSourceComposer.swift:61`). So a subtitle refusal
+would be invisible to the note **and** is not what the note is about. The real exposure is the **store's `refused`
+path** — `STATUS_REFUSED` (`live_catalog_store.js:115`) raised by the S3 write gate (`:201`), Dart's
+`LiveCatalogStoreStatus.refused` (`live_catalog_store.dart:16`, `:163`) — where a too-large document is refused and the
+user's catalog silently stops saving. macOS still intentionally has **no** user-visible string: the note builder and the
+`credentialNote` getter exist only on Flutter (`flutter_app/lib/core/live_multi_source.dart:88`, `:151-152`), and
+`Sources/Core/LiveMultiSource.swift:44-45` records that fact rather than working around it. Adding macOS copy is an owner
+decision (§7.2 of the matrix), not a Round D task.
