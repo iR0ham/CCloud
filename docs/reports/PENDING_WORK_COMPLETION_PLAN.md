@@ -6287,3 +6287,39 @@ SHA-256 byte-equal to the canonical repository copies (14 compared)`.
 **No ratchet moved.** No `MIN_ASSERTIONS`, `EXPECTED_FILES`, ceiling `LEDGER`, assertion floor, floor or fixture value was
 changed anywhere in this round, and no assertion was weakened, skipped or deleted — the only non-ledger file in the range
 differs by one comment line. Nothing needed absorbing: the round printed exactly the six predicted values.
+
+
+### §65.2 — the carried limits, stated with the evidence that bounds them
+
+- **The counterfactual stays open, and it is a method gap rather than a task.** No runner has ever executed a
+  guard-less product variant, so the claim "these assertions would fail without the `GEN` guard" remains source-level
+  reasoning plus the narrow-mutant analysis recorded in Qualification 1 above. A mutation run — the same suite against a
+  deliberately unguarded `player.js` on a throwaway branch — is the only thing that closes it. It is **not scheduled in
+  this round and is not queued as a task here**; it is recorded as an open gap in the method, so a later round inherits
+  the gap knowingly instead of inheriting a false sense of coverage.
+- **§C stays `development-accepted and device-open`.** A green webOS suite is a fake-DOM result on a Linux runner: it
+  says nothing about a real video element, a real HLS stack, or a real TV. **§57.4's guard sentence stays superseded, and
+  no guard code was written** — `webos_app/app/js/player.js` is byte-unchanged across this round.
+- **Still NOT VERIFIED, unchanged:** all 45 device-matrix cells `Not tested`; real subtitle playback on no port;
+  `rendererCapability` on any device; Round D field round-trip and migration behaviour; the Round C2 second-fetch stale
+  and cancellation lifecycle; ASS/SSA anywhere; Persian and Arabic shaping; RTL and mixed RTL/LTR rendering. Four owner
+  decisions remain open (internal Iran catalogue, macOS count-only disclosure copy, activating
+  `automaticFailoverEnabled`, authorising external source probing) and stay owner decisions, not engineering failures.
+- **Queued, deliberately not done here.** NB-3 — the one-line shared-fixture substring-count fix — waits for its own
+  fixture round, because a shared fixture moves three hosted suites at once. The Swift decode-direction round-trip
+  strengthening (NB-2) stays queued for the same reason.
+- **The two §64.4 parser defects are contract defects, not user-visible bugs, and they are unfixed.** Verified again at
+  this head on webOS: the master-refusal branch returns a **fresh** issues array (`playlist_parser.js:906-921`,
+  `issues: [issue('unsupportedMediaManifest', …)]`), so anything already accumulated — `limitExceeded` pushed at `:772`
+  for a line-count overflow and `missingStream` pushed at `:798` — is discarded; and the branch sits **before** the
+  `#EXTM3U` header gate at `:923`, so a master playlist with no header reports `unsupportedMediaManifest` instead of
+  `invalid`. They are reachable only once the shared parser has a production call site, and it still has **zero on all
+  three ports**: webOS `parsePlaylist` is defined at `playlist_parser.js:738` and exported at `:1091` with no caller
+  anywhere in `webos_app/app` (the two `builtin_catalog_adapter.js` mentions at `:9` and `:24` are comments about
+  `registerParsedPlaylist` and `displayName`, different functions); Swift's `LivePlaylistParser.parse(playlistID:text:baseURL:)`
+  at `LivePlaylistParser.swift:237` has no caller outside its own file, only the helper trio `canonicalStreamURL`,
+  `isSensitiveURL` and `protocolHint` being used at `LiveSourceComposer.swift:292`/`:351`/`:352` and
+  `BuiltInLiveCatalogAdapter.swift:90`/`:95`/`:108`; Dart's `parsePlaylist` (`playlist_parser.dart:162`) and
+  `parsePlaylistAsync` (`:390`) have no caller in `flutter_app/lib` at all, the shipping path still being `parseM3u`
+  (`live_catalog.dart:153`, called at `:414`). So a C2 author must read them as **diagnostic-contract** defects, not as
+  playback bugs — which is exactly the boundary §64.4 drew.
