@@ -5419,3 +5419,84 @@ no product file, §59.7's census prediction stays attributable to Round C alone:
 `🎉 288 tests passed, 1 skipped.` If any figure differs, the printed value is the finding, the accounting is repaired
 in a NEW commit, and that commit goes out in the NEXT round — no floor, `MIN_ASSERTIONS`, `LEDGER` or `EXPECTED_FILES`
 entry moves to absorb a difference, and no assertion is weakened or skipped.
+
+---
+
+## 61. TASK #109 settle (2026-11-30): the Round C census predictions hit on webOS and Swift, and one Dart test-scope error is the whole RED — fix committed, deliberately unpushed
+
+**61.1 The push and the verified remote state.** Exactly one push was spent in this window: range
+`a20c831..699f517f28032db8563592e76452c94f81ad8c97` — four commits, `e45f40b` (Round C parser contract), `e183b3a`
+(Round C composer findings), `efcb997` (§59) and `699f517` (§60). `git ls-remote origin` immediately afterwards read
+`699f517f28032db8563592e76452c94f81ad8c97` for `ci/github-first-foundation` and
+`6dfd925095b0090b623443f396388fd4d552db63` for `main`, so the last verified remote SHA is the pushed head and `main`
+never moved. Nothing in `09c26e5..a20c831` or in `efcb997` was amended, rebased, reset or rewritten. No tag, release,
+signing, install, external probe, or second push. The push gate was re-run first: dev head still `a20c831`, `main`
+byte-identical, and CI `46342157200` / Quality `46342157159` / Build `46342157167` all `completed` at attempt 1 before
+anything left the machine.
+
+**61.2 Run ids, job ids and terminal states on `699f517`.** CI `46348601570` **completed/failure** — webOS static JS/JSON
+validation `141616665293` success, macOS arm64 typecheck `141616664839` success, version and canonical metadata
+`141616665158` success, Flutter analyze and tests `141616665349` **failure**, Live API verification `141616666330`
+skipped. Quality `46348601583` completed/success — six jobs: `141616664808` version consistency, `141616665092`
+required NOTICE files, `141616665131` workflow lint, `141616665154` repository hygiene, `141616665160` dependency
+vulnerability scan, `141616665173` secret scan. Build `46348601572` **completed/failure** — six of eight jobs green:
+`141616665549` macOS arm64 build, `141616665845` webOS IPK, `141616665737` Windows release build, `141618354195`
+Windows installer install + smoke test, `141618354207` Windows compatibility package (Skia), `141618354208` Windows
+runtime smoke test; two failures: `141616665721` windows / Dart analyze and `141616665760` android / Android+TV
+universal APK + AAB. All three workflows are terminal; nothing was pending when read.
+
+**61.3 Prediction versus actual, per literal, against §59.7.** webOS `141616665293` printed `# tests 264`, `# suites 0`,
+`# pass 264`, `# fail 0`, `# cancelled 0`, `# skipped 0`, `# todo 0` — **delta zero on all seven lines**, and the four new
+names are present and green: `ok 85 - the ladder a rendition-bearing row walks is addresses and nothing else`,
+`ok 205 - subtitle-renditions.m3u stays a channel list and reports no defect for the tags it skipped`,
+`ok 206 - the recognized tags are counted, and the count is the only thing they contribute`, `ok 207 - a saved catalog
+written from the rendition parse holds no rendition reference`. Swift `141616664839` printed `typecheck OK (54 files)`
+and `==> live foundation assertions: 922 (floor 833)` — **delta zero on both**, which also confirms the loop expansion
+was counted exactly as predicted (29 executed checks in the new block plus 3 in the master-refusal extension). Flutter
+`141616665349`: **no test literal exists on this head** — step 7 `Analyze` failed, so step 8 `Test` was *skipped* and
+`🎉 288 tests passed, 1 skipped.` was never reached; that single predicted figure is unresolved rather than wrong.
+Quality: six green jobs as predicted. Build: the six platform/artifact jobs passed as predicted, and the installer job
+printed `CCloud-Windows-2.0.0-22-setup.exe (26648266 bytes)`, `Add/Remove Programs entry: name=[CCloud 2.0.0
+(build 22)] version=[2.0.0]`, `Window title: [CCloud]`, both `OK:` launch/install lines and `Legal files are SHA-256
+byte-equal to the canonical repository copies (14 compared)` — a fourth consecutive head carrying that proof, with the
+byte count recorded as an observation and never a pin.
+
+**61.4 The RED, its root cause, and the fix that waits for the next push.** All three failing steps print one identical
+diagnostic: `error • Undefined name 'LiveCatalogStateCodec'. … • test/playlist_parser_test.dart:335:23 •
+undefined_identifier`, followed by `1 issue found.` — one issue, so nothing else in Round C's Dart additions failed to
+resolve. The cause is mine and it is an audit-class error, not a product defect: §59 recorded that I grep-confirmed
+every new symbol "against its definition", and `LiveCatalogStateCodec` does exist (`flutter_app/lib/core/live_catalog_codec.dart:38`).
+What I did not check is that the name is **visible from the file that uses it**. `flutter_app/test/playlist_parser_test.dart`
+imports `live_contracts.dart`, which exposes the façade `LiveCatalogMigration` (`:412`) — whose `encode` the same test
+already calls at `:324` — and does not import `live_catalog_codec.dart`. Only `live_contracts_test.dart` reaches the
+codec directly, and it imports the codec file for exactly that reason. The fix therefore routes the read back through
+the façade the file already has in scope: `LiveCatalogMigration.migrate(document)`, which forwards to the same
+`LiveCatalogStateCodec.decode` for a non-empty document (`live_contracts.dart:413-416`), keeps encode and decode
+symmetric on one seam, adds no import, and changes no assertion or expectation. `flutter_app/test/live_contracts_test.dart:96`
+is the precedent for that round-trip shape. The edit is line-neutral (statement `:335` remains `:335`), so no `:NNN`
+citation anywhere in §57–§61 moves. It is committed as `728633a` and stays **UNPUSHED**, because this round's one push
+is already spent and `cancel-in-progress` on the shared concurrency key would destroy the evidence above.
+
+**61.5 Reading the failure correctly.** This is the discriminator doing its job rather than a verdict about Round C: the
+step that failed is `Analyze`, not a test assertion; the webOS and Swift suites ran the same shared fixture bytes and
+both went green at exactly the predicted counts; and the Dart case that would have exercised the new fixture never ran.
+So Round C's Dart half is **written but hosted-unexecuted** — the three new Dart cases (`a rendition-bearing document
+stays a channel list with its three rows`, `a counted rendition never becomes an address, a member or a source`,
+`a catalog encoded from the rendition parse holds no rendition reference`) have no hosted green yet, and §59.7's Flutter
+figure remains an open prediction. Nothing about the parser contract is in question, and nothing was weakened: no
+assertion was deleted, no expectation loosened, no floor, `MIN_ASSERTIONS`, `LEDGER` or `EXPECTED_FILES` entry moved.
+
+**61.6 Standing state.** Branch `ci/github-first-foundation`; remote head `699f517f28032db8563592e76452c94f81ad8c97`;
+local HEAD `728633a` with one unpushed commit plus these three ledger sections. **Ownership conflicts: none** — one
+writer, and the Code Reviewer's read-only range `09c26e5..a20c831` is untouched. The four owner decisions stay open and
+are decisions, not failures: internal Iran catalogue sourcing, the macOS count-only disclosure string,
+`automaticFailoverEnabled` as an active user-facing behavior, and external provider/source probing. The §54 subtitle
+items beyond Round C stay open too — playback, rendition-to-variant association, subtitle UI, and any webOS capability
+gate — and §C remains **development-accepted and device-open** per §60.5. Still NOT VERIFIED after this round: every
+Dart Round C assertion on a runner, the Flutter hosted census, any ladder behavior on a real TV or emulator, the
+in-place `src` reassignment question §60.1 leaves unguarded by decision, and the two §60 harness notes which are queued
+for Round D. **Next exact action:** push `699f517..728633a` with the §61 record as ONE commit range in the next round
+and read the Flutter job's `Analyze` and `Test` steps against the still-standing prediction — `No issues found!` plus
+`🎉 288 tests passed, 1 skipped.` — while webOS `264`, Swift `922 (floor 833)` and `54 files` are now measured history and
+must not drift. If they do, the printed value is the finding and the accounting is repaired in a new commit, never by
+moving a floor.

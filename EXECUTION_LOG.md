@@ -4063,3 +4063,57 @@ behavior, sentence, digit or setting changed - observability only, and the recor
   `288 tests passed, 1 skipped`. If a figure differs, take the printed value as the finding and correct the arithmetic
   in a new commit rather than moving a floor. The one thing no push can close is the in-place `src` reassignment, which
   needs the H713 or another real webOS target. **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
+
+## 2026-11-30 (full-stack engineer, task #109) - Round C went out in one push and its webOS and Swift censuses landed exactly, while one Dart test-scope mistake is the only RED and its repair waits unpushed
+
+- **Branch / HEAD / verified remote.** `ci/github-first-foundation`. One push only: `a20c831..699f517f28032db8563592e76452c94f81ad8c97`
+  (`e45f40b`, `e183b3a`, `efcb997`, `699f517`). `git ls-remote origin` after the push read `699f517…` for the dev branch and
+  `6dfd925095b0090b623443f396388fd4d552db63` for `main`. Local HEAD `728633a` (the Dart repair) plus this §61 record stay
+  **UNPUSHED**, because a second push in the same window would cancel the runs whose evidence §61.2 and §61.3 are.
+- **Push gate, re-run before the push.** Dev head still `a20c831`, `main` byte-identical, and CI `46342157200` /
+  Quality `46342157159` / Build `46342157167` all `completed` at attempt 1; I also re-read the eight Build job ids
+  myself, which independently confirmed the reviewer-side citation `windows / Windows release build` = `141596080191`.
+- **Hosted outcome.** Quality `46348601583` success (six green jobs). CI `46348601570` **failure** — webOS
+  `141616665293`, macOS typecheck `141616664839` and metadata `141616665158` green, Flutter `141616665349` red at step 7
+  `Analyze` with step 8 `Test` skipped, Live API `141616666330` skipped. Build `46348601572` **failure** — six of eight
+  jobs green including `141616665737` Windows release build and `141618354195` Windows installer install + smoke test;
+  `141616665721` (windows / Dart analyze) and `141616665760` (android APK+AAB) red at the same `Analyze` step.
+- **Prediction versus actual.** §59.7 said webOS `264 / 264 / 0` and it printed exactly that on all seven census lines,
+  with `ok 85`, `ok 205`, `ok 206`, `ok 207` — the four new Round C names — green. Swift printed
+  `typecheck OK (54 files)` and `==> live foundation assertions: 922 (floor 833)`, **both exact**, which validates the
+  loop-expanded arithmetic (29 checks in the recognition block plus 3 in the master-refusal extension) rather than just
+  the headline. Quality six jobs and the installer proof came in as predicted; the installer reported
+  `CCloud-Windows-2.0.0-22-setup.exe (26648266 bytes)`, the `Add/Remove Programs entry`, `Window title: [CCloud]`, both
+  `OK:` lines and `Legal files are SHA-256 byte-equal to the canonical repository copies (14 compared)` — a fourth
+  consecutive head with that evidence, byte count as observation only. The **only unresolved predicted figure is
+  Flutter's**: the `Test` step never ran, so `🎉 288 tests passed, 1 skipped.` is an open prediction, not a miss.
+- **The one RED is mine, and it is a scope error rather than a symbol error.** All three failing steps print exactly one
+  diagnostic: `Undefined name 'LiveCatalogStateCodec' … test/playlist_parser_test.dart:335:23`. The class exists in
+  `flutter_app/lib/core/live_catalog_codec.dart`; what §59's audit checked — "does this symbol exist" — was the wrong
+  question for this file, which imports `live_contracts.dart` and so sees only the `LiveCatalogMigration` façade that
+  the same test already uses to encode. The repair routes the read through that façade
+  (`LiveCatalogMigration.migrate(document)`, which forwards to the codec for a non-empty document), adds no import,
+  changes no assertion, and is line-neutral so no ledger `:NNN` citation moves. Because `1 issue found.` was printed,
+  every other Round C Dart symbol resolved — the failure is a single name, not a pattern.
+- **Independent review carried, per §60.** No blocking finding on `09c26e5..a20c831`. §57.4's guard sentence is
+  superseded by a dated addendum: `onVideoError` (`player.js:299`) has no parameter and no attempt token in scope, and
+  its only reachable identity was already overwritten by the newest `loadMedia` (`:98`), so the check as written would
+  compare a value with itself and read as a guard while the hole stayed open. The real shape is a per-attempt listener
+  inside `loadMedia` attached before `load()` (`:104`), and the adopted decision is to write no such code until a
+  device shows the event. `:711` has no discriminating power against that guard (its only writer `player.js:92` uses
+  the build-local overlay from `:25`), while `:708`–`:710`, `:712`, `:714`, `:715`/`:718`, `:720` keep the case
+  falsifiable; and `parseInto` appends `textContent` at `:186`/`:190` while the `innerHTML` setter (`:245-248`) never
+  resets it. Both notes are **queued for Round D, not applied**, because editing that test file renumbers pins the
+  ledgers depend on.
+- **Verification actually performed.** GitHub Actions remains the only evidence: no local test, build, analyze,
+  package, sign or render workload ran. `node --check` was run on the touched JS files — **LOCAL syntax checking only**.
+  Everything else was read from hosted logs and source: I confirmed each §60 claim against `player.js` and the fake DOM
+  before writing the addendum, and the Dart fix is justified by import sets and the façade's body, not by an executed
+  analyze run. **Dart Round C hosted-unexecuted; device behavior NOT VERIFIED.**
+- **Ledgers.** §60 (69/0) and §61 (81/0) here, plus the matching OVERNIGHT sections; every ledger commit verified with
+  `git diff -U0 | grep -c '^-[^-]'` = 0. Nothing in the earlier text was narrowed, restated or deleted — §57.4's
+  superseded sentence stays visible as history.
+- **Next exact action.** One push of `699f517..` (the committed `728633a` plus this record) in the next round, then read
+  Flutter's `Analyze` and `Test` steps for `No issues found!` and `🎉 288 tests passed, 1 skipped.`, and confirm webOS
+  `264` and Swift `922 (floor 833)` / `54 files` did not drift. Then Round D (§60.3, §60.4 with symbol anchors, and the
+  §F Round C2 design checkpoint). Verdict: **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
