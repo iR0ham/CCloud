@@ -4208,3 +4208,65 @@ behavior, sentence, digit or setting changed - observability only, and the recor
   the guard intact. Then Round D proper on the persisted contract (`subtitleTracks`, `selectedSubtitleTrackId`,
   `subtitlesEnabled`) and §F's Round C2 design checkpoint before any C2 code. Verdict:
   **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
+
+
+## 2026-11-30 (full-stack engineer, task #117) - one push carried the harness slice, all six literals repeated at zero delta, and the review's three notes plus both design checkpoints are now on the ledger
+
+- **Push discipline.** §64.0 was written and committed (`3289497`, `43/0`) before any hosted log for the new head was
+  opened, and the gate was re-read immediately before pushing: dev still `ffe9615`, `main` unmoved, porcelain empty,
+  `total_count` `0` for both `in_progress` and `queued`. One push, `ffe9615..3289497`; re-read after: dev
+  `3289497752481a6f768105473b918d8b57e84aa6`, `main` still
+  `6dfd925095b0090b623443f396388fd4d552db63`. Nothing was pushed for steps 2-6.
+- **Result: zero delta on all six literals.** CI `46355837522`, Quality `46355837498`, Build `46355837487`, all
+  `completed/success` attempt 1. webOS printed `264 / 0 / 264 / 0 / 0 / 0 / 0` with 264 `ok` lines and zero `not ok`;
+  Swift printed `typecheck OK (54 files)` and `==> live foundation assertions: 922 (floor 833)`; Flutter printed
+  `No issues found!` and `🎉 288 tests passed, 1 skipped.`; Quality's six jobs and Build's eight legs were green, the
+  Android leg restoring its artifact (`release-Android-2.0.0-22`, id `15348029541`) and the installer leg printing its
+  entry, window title, both `OK:` lines and the 14-file digest equality. No floor, `MIN_ASSERTIONS`, `EXPECTED_FILES` or
+  ceiling `LEDGER` value moved, because nothing needed absorbing.
+- **What this round bought.** The `Tests/webos/live_player_failover.test.js` §63.2 slice — the fake `innerHTML` setter now
+  resets text before a re-parse, and the superseded-build case gained a precondition plus a discriminating current-overlay
+  assertion and its positive control — was **executed on a runner and stayed green**. That is the first hosted evidence for
+  the harness change; the previous head only proved the file's shape. The case prints as `ok 162`, not `ok 161` as §63.2
+  and this file's task #113 entry guessed; the title is its identity, the index is a runner artifact, and the earlier
+  lines stay as written per the append-only rule.
+- **Honest limit, recorded in §64.1.** Green proves the assertions hold against the product as it stands. It does not
+  prove they would fail without the guard: no runner executed a guard-removed variant, so the falsifiability claim is
+  still an argument from source (`player.js:88`, `:90-93`, `:177-181`, `:495-501`). A mutation run is the only thing that
+  closes it, and this round does not queue one.
+- **The review of `a20c831..66e2649` landed as §64.2, with each site re-read.** No blocking finding; `728633a` confirmed.
+  NB-1 is now written as *proven statically, not asserted at the parse seam* for `primaryStream`/`primaryStreamOf`, with
+  the reviewer's "asserted on no port" corrected: webOS does assert it, at the composer seam
+  (`live_source_composer.test.js:574-575`, `:605`, `:613`), Swift and Dart nowhere. The failover-ladder destination runs
+  only on webOS, and only against the registry array rather than a composed row
+  (`live_attempt_order.test.js:405-413`, loop at `:412-417`). NB-2 is the decode-side asymmetry — webOS strongest
+  (count, carried-nothing, re-encode fixed point), Dart compares the URL list, Swift compares only `sources.count == 3`
+  — with the nuance that Swift *does* compare the list in the parse direction. NB-3, the whole-line enum match
+  (`LivePlaylistParser.swift:344`, `playlist_parser.dart:279`, `playlist_parser.js:864`), is **queued**: the fix is one
+  shared-fixture line and a shared fixture moves three hosted suites at once.
+- **Both design gates are written down before any code.** §64.4 is the Round C2 §F checkpoint (cut B′ inside the three
+  parser files, unpersisted typed `masterVariants`, accept predicate after the header gate, row keeps its own address,
+  `GROUP-ID` equality, caller-side second fetch, no new numeric constant, six fixtures, distinct malformed code). §64.5 is
+  the Round D scoping correction (source-record field versus preference fields, `recentWatches` additive precedent,
+  `schemaVersion` untouched, silent drop by an older whitelist reader, the missing Dart carry pin, the 512 KiB document
+  that would hold track lists, and the disclosure correction that a subtitle code cannot move the count-only note).
+- **One correction to a framing this round received.** "malformed+oversize already reads unsupported" cannot happen: the
+  byte ceiling returns before the master check on all three ports (webOS `:744` then `:906`; Swift `:245-248` then `:389`;
+  Dart `:174-180` then `:319`), so an oversize master reads `oversizedInput`. The verifiable defects are that the master
+  refusal returns a fresh issues array — discarding accumulated `limitExceeded`/`missingStream` entries — and that the
+  refusal precedes the header gate, so a headerless master reads `unsupportedMediaManifest` rather than `invalid`. Both
+  are recorded as unfixed so a C2 author does not assume the issues array is additive.
+- **Matrix addendum (§64.3, `54945e5`).** `docs/reports/DEVICE_VALIDATION_MATRIX.md` gained a dated §9 with the four
+  corrected sites, all verified by me, and nothing above the addendum was edited (`33/0` on that path). All 45 cells stay
+  `Not tested`; no capability claim; no identifying text.
+- **Ledger integrity.** `32c3527` = plan `132/0`; `54945e5` = matrix `33/0` + plan `22/0`; `f00b58b` = plan `130/0`; this
+  entry's commit adds the two standing records. Deletion count on `EXECUTION_LOG.md` and `docs/reports/` is `0` for every
+  commit in this round.
+- **State and next action.** `player.js` untouched; §C stays development-accepted and device-open; §57.4's guard sentence
+  stays superseded with no guard written; NB-3's fixture change and all Round D code are queued, not applied; `main`
+  unmoved; no tag, release, signing, install or device operation; no external probing; no local build, test, analyze,
+  package, render or sign workload — GitHub Actions is the only execution record. Next: one push of the four local commits
+  (§64.1-§64.5 plus these two records), read the censuses again against the same six literals — they must repeat, since
+  nothing in that range is a suite input — and then open Round D as two separate briefs, preferences first, with the
+  source-record track list behind its own three-pin change. Verdict:
+  **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**

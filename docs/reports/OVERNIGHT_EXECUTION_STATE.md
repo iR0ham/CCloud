@@ -2232,3 +2232,52 @@ Plan §40 carries the argument; this is the checkpoint. Head at assignment `5ff6
   prediction `264 / 264 / 0`; a differing printed value is the finding and never absorbed by moving a floor. Then Round
   D's persisted contract and §F's Round C2 design checkpoint. Verdict unchanged:
   **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
+
+
+## task #117 — one push round for `ffe9615..3289497`, §64 settled from terminal logs, review notes and both design checkpoints recorded (2026-11-30) — PUSHED RANGE GREEN, ALL SIX LITERALS AT ZERO DELTA, REMAINING LEDGERS LOCAL
+
+- Pre-push reconciliation matched the brief exactly: dev `ffe9615351c245eff7016c4759b122bf1498d5c9`,
+  `main` `6dfd925095b0090b623443f396388fd4d552db63` unmoved, porcelain clean, no other member's work in the checkout
+  (`git status --porcelain` empty, per-file `git log -1` on staged paths), and zero pending or in-progress runs on the
+  shared key. §64.0 was committed as `3289497` (`43/0`) before any hosted log for the new head was read.
+- One push only: `ffe9615..3289497`. Post-push `ls-remote`: dev `3289497752481a6f768105473b918d8b57e84aa6`,
+  `main` unchanged.
+- Terminal states at that head: CI `46355837522`, Quality `46355837498`, Build `46355837487` — all
+  `completed/success`, attempt 1, nineteen jobs total, no re-run needed.
+- Predicted-vs-printed, all six deltas `0`: webOS `264/0/264/0/0/0/0`; Swift `typecheck OK (54 files)` and
+  `==> live foundation assertions: 922 (floor 833)`; Flutter `No issues found!` and `🎉 288 tests passed, 1 skipped.`;
+  Android artifact back (`release-Android-2.0.0-22` id `15348029541`); installer proof lines present. TAP stream:
+  264 `# Subtest:` / 264 `ok` / 0 `not ok`; the §63.2 guard case prints `ok 162`, correcting §63.2's `ok 161` label
+  (title is identity, index is not a pin).
+- §64.1 records the executed evidence and its limit: green proves the assertions hold, not that they would fail without
+  the `GEN` guard — the counterfactual stays an argument from source (`player.js:88`, `:90-93`, `:177-181`,
+  `:495-501`). §64.2 carries NB-1/NB-2/NB-3 with every site re-read, including the correction that webOS does assert
+  `primaryStream` at the composer seam while Swift and Dart assert it nowhere.
+- §64.3 (`54945e5`, matrix `33/0` + plan `22/0`) adds the dated citation addendum to
+  `docs/reports/DEVICE_VALIDATION_MATRIX.md`: four drifted sites corrected, nothing above the addendum edited, all 45
+  grid cells still `Not tested`, no capability claim, no identifying text.
+- §64.4/§64.5 (`f00b58b`, plan `130/0`) record the Round C2 §F design checkpoint and the Round D scoping note — no code.
+  Two framing corrections are on the ledger: the byte ceiling returns before the master refusal on all three ports, so an
+  oversize master reads `oversizedInput` rather than `unsupportedMediaManifest`; and the subtitle field is a source-record
+  field, not a preference key, so it cannot move the count-only disclosure note (`refusalCount` filters one code).
+- Append-only proof, deletion counts per commit: `3289497` `43/0`; `32c3527` `132/0`; `54945e5` `33/0` and `22/0`;
+  `f00b58b` `130/0`; this entry's commit adds two record files. `EXECUTION_LOG.md` and `docs/reports/` show `0` deletions
+  on every commit in the round.
+- Not applied, queued: NB-3's shared-fixture one-liner (moves three hosted suites at once), the Swift
+  decode-direction round-trip strengthening, all Round C2 parser/second-fetch code, all Round D field and disclosure
+  code. `player.js` untouched; no `schemaVersion` change; no new webOS file; no `new URL`/`Blob`/`createObjectURL`/
+  `TextEncoder`/`Date.now`; no external provider probing; no tag, release, signing, install or device operation; no
+  `main` movement; no local build/test/analyze/package/render workload.
+- NOT VERIFIED carried forward: every physical-device claim (macOS/AVPlayer, Android phone, Android TV D-pad, Windows
+  libmpv, webOS H713) — all 45 matrix cells `Not tested`; subtitle playback on any port; the C2 stale-response and
+  cancellation lifecycle; Round D cross-platform round-trip and migration behavior; and the guard-removal
+  counterfactual for §C. §C stays development-accepted and device-open; §57.4's guard sentence stays superseded with no
+  guard code written.
+- Ownership conflicts: none observed. Unpushed local commits: `32c3527`, `54945e5`, `f00b58b`, plus this entry.
+- Next action: one push of the local ledger range, confirm the same six literals repeat (nothing in that range is a
+  suite input), then open Round D as two separate briefs — preferences first, source-record track list behind its own
+  three-pin change.
+
+```
+STATE task#117 | branch ci/github-first-foundation | HEAD f00b58b(+ledger commit) | pushed 3289497 | main unmoved 6dfd925 | CI/Quality/Build 46355837522/46355837498/46355837487 all success | literals delta 0 x6 | unpushed 32c3527 54945e5 f00b58b | device NOT VERIFIED x45 cells
+```
