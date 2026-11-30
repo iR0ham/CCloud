@@ -5934,3 +5934,25 @@ positive cannot come from an unrelated tag — only from an attribute value insi
 zero because nothing consumes the count (NB-1). **Queued, deliberately not applied in this push:** the fix is one line
 in the shared sixth fixture plus its pins, and a shared-fixture change moves three hosted suites at once — it needs its
 own round, its own predictions and its own settle.
+### §64.3 — the device matrix keeps its as-written rows and gains a dated citation addendum
+
+`docs/reports/DEVICE_VALIDATION_MATRIX.md` is a lead-authored owner deliverable (`8443c23`, 447 lines). This round added
+one section at its end and **edited nothing above it**: the commit's numstat on that path is `33/0`, and the four
+corrections below are the reviewer's NB-citation items, each re-read by me at this head before being written down.
+
+| Row's citation | Re-read at this head | Verdict |
+|---|---|---|
+| «انتخاب صدا» at `flutter_app/lib/screens/player_screen.dart:2007` (matrix §3.3 row 1, §8, Appendix B) | the string literal is at `:2006`; `:2007` is the `style: TextStyle(` line of the same `Text` | reviewer right, `:2006` |
+| macOS failover note at `Sources/Player/PlaybackController.swift:239` (§7.3, Appendix A, Appendix B) | the template string is at `:238`; `:239` is the `: nil` continuation of the ternary; the companion `:250` really is the in-place reload note `load(source: …, note: "در حال ازسرگیری پخش…")` | reviewer right on `:238`, and right that `:250` stands |
+| «انتخاب شبکه» inside `webos_app/app/js/player.js:251-252` (Appendix B) | `:251` is a closing brace, `:252` is the empty-options toast, and the menu title with «انتخاب شبکه» is at `:253`; «شبکه‌ها» at `:76` is correct as cited | reviewer right, and the range needs a third line |
+| `parsePlaylist` "defined and exported" at `webos_app/app/js/playlist_parser.js:1069` (§2 P-2, §8, Appendix A) | `:1069` is the `CC.playlistParser = {` export object, the exported key `parsePlaylist: parsePlaylist` is at `:1091`, and the definition is `function parsePlaylist(…)` at `:738` | reviewer right; the zero-production-call-site finding itself stands untouched |
+
+No reviewer citation was found wrong among these four. To keep the addendum from being only a list of agreed corrections, I
+also re-read the webOS string sites the reviewer did **not** flag, and they hold: «۰:۰۰» duration seed at `player.js:42`
+(and the separate `#p-cur` seed at `:38`, which §63.2 relies on), «زنده» written at `:92`, the failure card at
+`:304-305` with its buttons at `:307-309` and driver at `:303`, and the ladder walk at `:467-478`.
+
+The addendum also restates, in the file's own words, that §1's "no Android artifact for `699f517`" and "install `a20c831`
+instead" are historical rows superseded from `66e2649` onward (§1.1 already says so), and brings the installable-head
+pointer up to date with this head's artifact ids. All 45 grid cells stay `Not tested`; no capability claim was added; no
+identifying text entered the file.

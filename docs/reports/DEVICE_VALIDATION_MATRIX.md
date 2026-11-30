@@ -445,3 +445,36 @@ Everything else in §3 should be re-visited after Round D (the persisted contrac
 | «۰:۰۰» | webOS player template duration seed | `webos_app/app/js/player.js:42` |
 
 No address, host, query key, token, channel name, group-title or cue-derived text appears anywhere in this document. No `rendererCapability`, `EXPECTED_FILES`, `MIN_ASSERTIONS`, ceiling `LEDGER` or floor value was raised, lowered or edited by this page.
+
+
+---
+
+## 9. Dated citation addendum (2026-11-30, added by the engineering side after independent review)
+
+Nothing above this line was edited. The rows stay exactly as they were written, including the four citations corrected
+here, because this page is a decision-and-evidence record: a later reader has to be able to see what was believed when it
+was written. The originals were written against an earlier reading of the same files; the sites below are the ones that
+hold at the head named at the end of this section, each re-read rather than copied.
+
+| Cited above as | Actual site at this head | What sits at the wrong line |
+|---|---|---|
+| `flutter_app/lib/screens/player_screen.dart:2007` for «انتخاب صدا» (twice: §3.3 row 1, and §8) | `flutter_app/lib/screens/player_screen.dart:2006` | `:2007` is the `style: TextStyle(` argument line of the same `Text` widget |
+| `Sources/Player/PlaybackController.swift:239` for the failover note template (§7.3, Appendix A, Appendix B) | `Sources/Player/PlaybackController.swift:238` | `:239` is the `: nil` continuation of the ternary; the `:250` reference alongside it is correct and unchanged |
+| `webos_app/app/js/player.js:251-252` for «شبکه‌ها» / «انتخاب شبکه» / «گزینه‌ای موجود نیست» (Appendix B) | «انتخاب شبکه» is at `webos_app/app/js/player.js:253`; «گزینه‌ای موجود نیست» is at `:252`; «شبکه‌ها» at `:76` is correct | `:251` is a closing brace, so the quoted range covers only the empty-options toast and never reaches the menu title |
+| `webos_app/app/js/playlist_parser.js:1069` for "`parsePlaylist` only defined and exported" (§2 P-2, §8, Appendix A) | definition `webos_app/app/js/playlist_parser.js:738`, exported key `:1091` | `:1069` is the `CC.playlistParser = {` export object itself, not the function |
+
+**The conclusion those rows carry is untouched.** The shared parser still has **zero production call sites** on all three
+ports — the correction moves the citation, not the finding, and `masterVariants` still appears nowhere in the repository.
+
+**Historical rows superseded.** §1's "no Android APK or AAB artifact exists for `699f517`" and "install `a20c831` instead"
+(and the same wording in §3.3 row 1, §5.2 and §6.3) are **historical rows about `699f517`**, superseded from `66e2649`
+onward by §1.1. Concretely for scheduling: `ffe9615` was installable with `release-Android-2.0.0-22` id `15347636550`, and
+the newest hosted-green head at the time of this addendum is `3289497` with `release-Android-2.0.0-22` id `15348029541`
+(Android artifact set also holding `release-macOS-2.0.0-22` `15348537424`, `release-webOS-2.0.0-22` `15347977444`,
+`release-Windows-2.0.0-22` `15347574296` and `CCloud-windows-x64-setup` `15347853449`). Either head gives you a real
+APK/AAB; the 40-character head you actually installed is still what goes in the row, and a result obtained on one of them
+must not be recorded against the other.
+
+**What this section does not do.** Every one of the 45 cells in §3.1 stays `Not tested`. No capability claim, no
+`rendererCapability` change, no device observation, and no identifying text — no address, host, query key, token, channel
+name, group-title or cue-derived text — appears in this addendum.
