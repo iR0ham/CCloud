@@ -14,6 +14,12 @@ import 'package:flutter_test/flutter_test.dart';
 // substring comparison can be port-neutral (proof: `Sources/Core/APIClient.swift:206`).
 const _fixtureDir = '../Tests/fixtures/multi-source';
 
+// Round C sentinels: the slash-free path segments `subtitle-renditions.m3u` puts inside its `#EXT-X-MEDIA` URIs, and
+// the tag's own attribute words. They are not addresses and they name no station; asserting their absence is what
+// makes the non-carriage claim exact without putting a URL or a channel name into a test title.
+const _renditionSentinels = ['qsubrendition8', 'qaudio9', 'qnotype7', 'qsubrendition3'];
+const _renditionTagText = ['Untyped', 'Persian', 'Arabic'];
+
 String _fixture(String name) =>
     File('$_fixtureDir/$name').readAsStringSync(encoding: utf8);
 
@@ -103,6 +109,17 @@ void main() {
       expect(hls.format, PlaylistFormat.hlsMediaManifest);
       expect(hls.issues.single.code, 'unsupportedMediaManifest');
       expect(hls.channels, isEmpty);
+      // Round C pinned the refusal's remaining shape on all three ports: one issue, charged to the whole document,
+      // worded with the byte-identical literal the Swift and webOS suites assert too. The last line is the reason the
+      // new recognition branch is safe: a document classified as a manifest still reports nothing about renditions.
+      expect(hls.issues.length, 1, reason: 'one refusal, not a silent empty list or a stack of complaints');
+      expect(hls.issues.single.line, 1, reason: 'the refusal is about the document, so it is line 1');
+      expect(
+        hls.issues.single.message,
+        'playlist for playlist:hls is an HLS media manifest, not an M3U channel list, so no channels were imported',
+        reason: 'the refusal text is the shared literal, not a per-port paraphrase',
+      );
+      expect(hls.subtitleRenditionCount, 0, reason: 'the master fixture spells no subtitle line');
     });
 
     test('malformed input keeps the one good row and reports all four codes', () {
@@ -223,6 +240,102 @@ void main() {
       expect(parsed.format, PlaylistFormat.invalid);
       expect(parsed.channels, isEmpty);
       expect(parsed.issues.map((i) => i.code), contains('malformedEntry'));
+    });
+
+    // Round C: `#EXT-X-MEDIA` gains a named branch in the comment skip and a document-level count, and carries
+    // nothing else. This is a contract round, not a feature — `parsePlaylist` has no production call site on this
+    // port, so no playlist a user can reach changed behaviour and nothing here says subtitles became playable. What
+    // these cases pin is the boundary the round that wires the feature has to stay inside.
+    test('a rendition-bearing document stays a channel list with its three rows', () {
+      final renditions = parsePlaylist(
+        playlistId: 'playlist:renditions',
+        text: _fixture('subtitle-renditions.m3u'),
+      );
+      // The load-bearing half of the new branch: counting a subtitle tag must not read as a variant stream. Only
+      // `#EXT-X-STREAM-INF` classifies a document, and this fixture spells none, so a parser that conflated the two
+      // would answer `hlsMediaManifest` here and three rows would vanish.
+      expect(renditions.format, PlaylistFormat.m3uChannelList);
+      expect(renditions.issues, isEmpty, reason: 'three complete rows leave nothing to report');
+      expect(renditions.channels.length, 3);
+      expect(renditions.channels.map((c) => c.providerChannelId), ['SubTV', 'PlainTV', 'BareTV'],
+          reason: 'each tvg-id is identity on its own, and no rendition group contributes to one');
+      expect(renditions.channels.map((c) => c.line), [2, 7, 9],
+          reason: 'a skipped tag line moves no row number, which is what the UI quotes back');
+      expect(renditions.truncated, isFalse);
+      // Two lines spell `TYPE=SUBTITLES`. The `AUDIO` line and the line with no `TYPE` are not subtitles, so a parser
+      // that counted every `#EXT-X-MEDIA` would answer three and one that matched the enum loosely would answer more.
+      expect(renditions.subtitleRenditionCount, 2,
+          reason: 'only the spelled subtitle enum counts, not the whole tag family');
+      expect(
+        renditions.channels.map((c) => c.streamUrls),
+        [
+          ['https://sub.example/live.m3u8'],
+          ['https://plain.example/live.m3u8'],
+          ['https://bare.example/qbarestem.m3u8'],
+        ],
+        reason: 'the accepted-EXTINF behavior is unchanged: a tag between a header and its address is neither a '
+            'stream nor a block, so the address after it still lands',
+      );
+    });
+
+    test('a counted rendition never becomes an address, a member or a source', () {
+      final renditions = parsePlaylist(
+        playlistId: 'playlist:renditions',
+        text: _fixture('subtitle-renditions.m3u'),
+      );
+      final registry = registerParsedPlaylist(
+        parsed: renditions,
+        playlistId: 'playlist:renditions',
+        providerNamespace: 'fixture:provider',
+      );
+      expect(renditions.subtitleRenditionCount, 2, reason: 'recognized');
+      expect(registry.members.length, 3);
+      expect(registry.sources.length, 3, reason: 'the registry invented no fourth source');
+      expect(registry.issues, isEmpty);
+      // The strongest form the seam allows: the list a source-selection or failover walk reads is *exactly* the set
+      // of addresses the rows were given, so there is no room left in it for anything a tag carried.
+      expect(
+        registry.sources.map((s) => s.streamUrl).toSet(),
+        renditions.channels.expand((c) => c.streamUrls).toSet(),
+        reason: 'the playable list is the rows’ own addresses and nothing else',
+      );
+      final carried = registry.sources.map((s) => s.streamUrl).join(' ');
+      for (final token in _renditionSentinels) {
+        expect(carried.contains(token), isFalse,
+            reason: 'a registered source carries a rendition reference: $token');
+      }
+      final text = registry.members.map((m) => '${m.memberId}|${m.displayName}|${m.providerChannelId}').join(' ');
+      for (final token in _renditionSentinels + _renditionTagText) {
+        expect(text.contains(token), isFalse,
+            reason: 'a member record was built from a rendition line, because it holds $token');
+      }
+    });
+
+    test('a catalog encoded from the rendition parse holds no rendition reference', () {
+      final renditions = parsePlaylist(
+        playlistId: 'playlist:renditions',
+        text: _fixture('subtitle-renditions.m3u'),
+      );
+      final registry = registerParsedPlaylist(
+        parsed: renditions,
+        playlistId: 'playlist:renditions',
+        providerNamespace: 'fixture:provider',
+      );
+      final document = LiveCatalogMigration.encode(
+        LiveCatalogState(members: registry.members, sources: registry.sources),
+      );
+      // A document a restart reads back is where a leaked address would outlive the fetch, which is why the absence
+      // check is repeated on the bytes and not only on the objects above. The count is deliberately not persisted: no
+      // schema-v1 key was reserved for it, because inventing one would be a schema change inside a contract round.
+      for (final token in _renditionSentinels + _renditionTagText) {
+        expect(document.contains(token), isFalse, reason: 'the saved document holds $token');
+      }
+      expect(document.contains('subtitleRenditionCount'), isFalse,
+          reason: 'no persisted field was invented for a parse-time figure');
+      final decoded = LiveCatalogStateCodec.decode(document);
+      expect(decoded.sources.length, 3);
+      expect(decoded.sources.map((s) => s.streamUrl), registry.sources.map((s) => s.streamUrl),
+          reason: 'three addresses survive a write and read cycle, because only three were ever written');
     });
 
     test('parsePlaylistAsync agrees with parsePlaylist for identical input', () async {

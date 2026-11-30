@@ -3,7 +3,7 @@
  * This is the JavaScript half of a three-port contract. The Dart original lives in
  * `flutter_app/lib/core/playlist_parser.dart` + `source_registry.dart` + `live_catalog.dart`, the
  * Swift port in `Sources/Core/LivePlaylistParser.swift` + `Sources/Core/LiveTVM3UText.swift`, and
- * the same five files under `Tests/fixtures/multi-source/` are what all three are judged against.
+ * the same files under `Tests/fixtures/multi-source/` are what all three are judged against.
  * Verdicts, issue codes, ceiling numbers and identity strings are therefore not free choices here:
  * a playlist that yields three members on Android must yield three members on a TV, or the catalog
  * a user syncs between them is a coin flip.
@@ -753,7 +753,11 @@ window.CC = window.CC || {};
         )],
         contentHash: '',
         inputBytes: inputBytes,
-        truncated: true
+        truncated: true,
+        // The line loop never ran, so nothing was read and the honest figure is zero — which is also what
+        // the Swift and Dart results carry here, because their field defaults to zero. A missing key would
+        // make this port answer `undefined` where the other two answer a number.
+        subtitleRenditionCount: 0
       };
     }
 
@@ -782,6 +786,7 @@ window.CC = window.CC || {};
     var open = null;
     var sawExtInf = false;
     var sawStreamInf = false;
+    var subtitleRenditions = 0;
 
     function closeOpen() {
       var row = open;
@@ -850,6 +855,15 @@ window.CC = window.CC || {};
         if (hasPrefix(raw, '#EXT-X-STREAM-INF')) {
           sawStreamInf = true;
         }
+        // Round C recognizes the subtitle tag and carries nothing from it. The URI inside the tag is
+        // never read, never canonicalized and never appended, so a rendition reference cannot become
+        // a playable address; only the spelled enum counts, so an AUDIO line or a line with no TYPE
+        // is simply not a subtitle. The count is per document because an `#EXTINF` media playlist
+        // carries no attribute that names a rendition group, and guessing one from line order would
+        // be inventing a linkage the format does not define.
+        if (hasPrefix(raw, '#EXT-X-MEDIA:') && raw.indexOf('TYPE=SUBTITLES') !== -1) {
+          subtitleRenditions += 1;
+        }
         continue;
       }
 
@@ -901,7 +915,8 @@ window.CC = window.CC || {};
         )],
         contentHash: contentHash,
         inputBytes: inputBytes,
-        truncated: truncated
+        truncated: truncated,
+        subtitleRenditionCount: subtitleRenditions
       };
     }
 
@@ -917,7 +932,8 @@ window.CC = window.CC || {};
         issues: issues,
         contentHash: contentHash,
         inputBytes: inputBytes,
-        truncated: truncated
+        truncated: truncated,
+        subtitleRenditionCount: subtitleRenditions
       };
     }
 
@@ -945,7 +961,10 @@ window.CC = window.CC || {};
       issues: issues,
       contentHash: contentHash,
       inputBytes: inputBytes,
-      truncated: truncated
+      truncated: truncated,
+      // Recognition, not transport: how many `#EXT-X-MEDIA` lines spelled `TYPE=SUBTITLES`. No
+      // consumer reads it yet, and no rendition URI is retained anywhere in this module.
+      subtitleRenditionCount: subtitleRenditions
     };
   }
 

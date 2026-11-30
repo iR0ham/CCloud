@@ -2,7 +2,7 @@
 
 // Task B2-J: the webOS half of the M3U parser and source registry contract.
 //
-// Same five fixtures, same verdicts, same identity recipes as
+// The same shared fixtures, the same verdicts, the same identity recipes as
 // `flutter_app/test/playlist_parser_test.dart` and the `Multi-source playlist parser` block of
 // `Tests/live-foundation/main.swift`. A port that passes its own suite but disagrees with the other
 // two is worse than a port with no suite, so the checks below are written to fail on a *semantic*
@@ -293,6 +293,16 @@ test('hls-master.m3u8 is refused as a media manifest', function () {
   assert.equal(parsed.channels.length, 0, 'a manifest variant is not a channel');
   assert.deepEqual(codes(parsed), ['unsupportedMediaManifest']);
   assert.deepEqual(lines(parsed), [1], 'the refusal is about the whole document, so it is line 1');
+  // Round C pins the whole refusal shape, not just its code: one diagnostic for the document, the shared
+  // sentence (not a webOS paraphrase), and a rendition count of zero, which is what the fixture's bytes
+  // can honestly report because the file spells no subtitle tag at all.
+  assert.equal(parsed.issues.length, 1, 'one refusal for the document, not one issue per variant line');
+  assert.equal(
+    parsed.issues[0].message,
+    'playlist for playlist:hls is an HLS media manifest, not an M3U channel list, so no channels were imported',
+    'the refusal text is the shared literal, not a per-port paraphrase'
+  );
+  assert.equal(parsed.subtitleRenditionCount, 0, 'classification counts only spelled tags, and none is spelled here');
 });
 
 test('malformed.m3u reports each defect once, at its own line', function () {
@@ -364,6 +374,133 @@ test('an address with no row before it is not a channel', function () {
   assert.equal(parsed.channels.length, 0);
   assert.equal(parsed.format, 'empty');
   assert.deepEqual(codes(parsed), [], 'a stray line is ignored rather than reported as a station');
+});
+
+// ---- 4b. subtitle rendition recognition (task #106 Round C) -------------------------------------
+
+// Round C is a contract round, not a feature: `#EXT-X-MEDIA` gains a named branch instead of falling into the
+// comment skip, and the one thing that leaves the parser is a document-level count. Nothing on any port calls this
+// parser from production yet (`parsePlaylist` appears in this module's definition and export and nowhere else in
+// `webos_app/`), so no playlist a user can reach changed behaviour. What these cases buy is a pinned boundary for the
+// round that does wire it: a rendition URI may be recognized, and may not become an address.
+//
+// The fixture's `#EXT-X-MEDIA` lines carry slash-free path segments as sentinels. Asserting their absence from a
+// joined string is therefore exact without naming a host, a channel or an address in a test title, and it survives
+// JSON escaping on the ports that write `/` as `\/`.
+
+const RENDITION_SENTINELS = ['qsubrendition8', 'qaudio9', 'qnotype7', 'qsubrendition3'];
+// The tag's own attribute text. A member record is built from `#EXTINF`, so any of these appearing anywhere in the
+// registry or the saved document means a rendition line was read as though it were a row.
+const RENDITION_TAG_TEXT = ['Untyped', 'Persian', 'Arabic'];
+
+function assertCarriesNothing(values, label) {
+  const joined = values.join(' ');
+  for (const token of RENDITION_SENTINELS) {
+    assert.equal(joined.indexOf(token), -1, label + ' carries a rendition reference: ' + token);
+  }
+  return joined;
+}
+
+test('subtitle-renditions.m3u stays a channel list and reports no defect for the tags it skipped', function () {
+  const parsed = CC.parsePlaylist('playlist:renditions', fixture('subtitle-renditions.m3u'), null);
+  // The load-bearing half of the recognition branch: counting a subtitle tag must not read like a variant stream.
+  // Only `#EXT-X-STREAM-INF` makes a document a manifest, and it is absent here, so a parser that conflated the two
+  // would answer `hlsMediaManifest` with an empty list and the three rows would vanish.
+  assert.equal(parsed.format, 'm3uChannelList', 'a rendition tag is not a master manifest');
+  assert.deepEqual(codes(parsed), [], 'three complete rows leave nothing to report');
+  assert.deepEqual(lines(parsed), [], 'and no line is implicated by a skipped tag');
+  assert.equal(parsed.truncated, false, 'nothing crossed a ceiling');
+  assert.equal(parsed.channels.length, 3, 'the document is three channels, tags notwithstanding');
+  assert.deepEqual(
+    parsed.channels.map(function (channel) {
+      return channel.providerChannelId;
+    }),
+    ['SubTV', 'PlainTV', 'BareTV'],
+    'each tvg-id is identity on its own, and no rendition group contributes to one'
+  );
+  assert.deepEqual(
+    parsed.channels.map(function (channel) {
+      return channel.line;
+    }),
+    [2, 7, 9],
+    'the physical lines are the EXTINF headers, which is what a skipped tag cannot move'
+  );
+  assertCarriesNothing(
+    parsed.channels.map(function (channel) {
+      return channel.streamUrls.join(',');
+    }),
+    'a parsed row'
+  );
+});
+
+test('the recognized tags are counted, and the count is the only thing they contribute', function () {
+  const parsed = CC.parsePlaylist('playlist:renditions', fixture('subtitle-renditions.m3u'), null);
+  assert.equal(parsed.subtitleRenditionCount, 2,
+    'two lines spelled TYPE=SUBTITLES; the AUDIO line and the line with no TYPE are not subtitles, so a parser that ' +
+      'counted every #EXT-X-MEDIA would answer three and one that matched loosely would answer more');
+  const registry = CC.registerParsedPlaylist(parsed, 'playlist:renditions', 'fixture:provider');
+  assert.equal(registry.members.length, 3, 'three rows are three members');
+  assert.equal(registry.sources.length, 3, 'one address each, so the registry invented no fourth source');
+  assert.deepEqual(codes(registry), [], 'and nothing to report');
+  assertCarriesNothing(
+    registry.sources.map(function (source) {
+      return source.streamUrl;
+    }),
+    'a registered source'
+  );
+  const whole = JSON.stringify({ members: registry.members, sources: registry.sources });
+  for (const token of RENDITION_SENTINELS.concat(RENDITION_TAG_TEXT)) {
+    assert.equal(whole.indexOf(token), -1, 'the registry reads as a rendition line because it holds ' + token);
+  }
+  assert.deepEqual(
+    parsed.channels.map(function (channel) {
+      return channel.streamUrls;
+    }),
+    [
+      ['https://sub.example/live.m3u8'],
+      ['https://plain.example/live.m3u8'],
+      ['https://bare.example/qbarestem.m3u8']
+    ],
+    'the accepted-EXTINF behavior is unchanged: a tag between a header and its address neither becomes the row’s ' +
+      'stream nor blocks the address that follows it'
+  );
+});
+
+test('a saved catalog written from the rendition parse holds no rendition reference', function () {
+  const scope = {};
+  loadInto(scope, CONTRACTS_NAME);
+  loadInto(scope, MODULE_NAME);
+  const contracts = scope.CC.playlistContracts;
+  const parser = scope.CC.playlistParser;
+  const parsed = parser.parsePlaylist('playlist:renditions', fixture('subtitle-renditions.m3u'), null);
+  const registry = parser.registerParsedPlaylist(parsed, 'playlist:renditions', 'fixture:provider');
+  const state = contracts.emptyState();
+  state.members = registry.members;
+  state.sources = registry.sources;
+
+  const encoded = contracts.encodeState(state);
+  for (const token of RENDITION_SENTINELS.concat(RENDITION_TAG_TEXT)) {
+    assert.equal(encoded.indexOf(token), -1, 'the document a restart would read back holds ' + token);
+  }
+  // The count belongs to the parse, not to the persisted record: it is a reading of one document, and no schema-v1
+  // field was reserved for it. Writing it into the document would be a schema change wearing a contract round’s
+  // clothes, so the absence of the key name is the assertion that keeps it out.
+  assert.equal(encoded.indexOf('subtitleRenditionCount'), -1,
+    'no persisted field was invented for a parse-time figure');
+  const decoded = contracts.decodeState(encoded);
+  assert.equal(decoded.sources.length, 3, 'three addresses survive a save, and only three were ever there');
+  assertCarriesNothing(
+    decoded.sources.map(function (source) {
+      return source.streamUrl;
+    }),
+    'a decoded source'
+  );
+  assert.equal(contracts.encodeState(decoded), encoded, 'and the round trip is a fixed point');
+  assert.equal(
+    parser.parsePlaylist('playlist:renditions', fixture('subtitle-renditions.m3u'), null).subtitleRenditionCount,
+    2,
+    're-parsing the same bytes answers with the same count, because recognition reads the document and no cache'
+  );
 });
 
 // ---- 5. addresses ---------------------------------------------------------------------

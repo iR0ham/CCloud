@@ -93,6 +93,7 @@ class PlaylistParseResult {
     required this.contentHash,
     required this.inputBytes,
     required this.truncated,
+    this.subtitleRenditionCount = 0,
   });
 
   final PlaylistFormat format;
@@ -108,6 +109,16 @@ class PlaylistParseResult {
   /// in the same record.
   final int inputBytes;
   final bool truncated;
+
+  /// Round C **recognition**, not transport: how many `#EXT-X-MEDIA` lines in this document spelled
+  /// `TYPE=SUBTITLES`. The rendition URIs are deliberately not kept anywhere — the tag stays a
+  /// comment for every other purpose — so a subtitle manifest cannot reach `streamUrls`, a source
+  /// record, the source-selection path or the persisted catalog. The count is per document because
+  /// HLS gives an `#EXTINF` media playlist no attribute that names a rendition group, so any per-row
+  /// figure would be an invention rather than a reading. Nothing consumes it yet: this parser has no
+  /// production call site, which is what makes Round C a contract round. Zero when the payload was
+  /// refused before the line loop ran, because then nothing was read.
+  final int subtitleRenditionCount;
 }
 
 class _Row {
@@ -202,6 +213,7 @@ PlaylistParseResult parsePlaylist({
   _Row? open;
   var sawExtInf = false;
   var sawStreamInf = false;
+  var subtitleRenditions = 0;
 
   void closeOpen() {
     final row = open;
@@ -259,6 +271,14 @@ PlaylistParseResult parsePlaylist({
 
     if (raw.startsWith('#')) {
       if (raw.startsWith('#EXT-X-STREAM-INF')) sawStreamInf = true;
+      // Recognition without carriage: the subtitle tag is counted, and its `URI` attribute is never
+      // read, never canonicalized and never appended, so this line cannot create a playable address.
+      // The spelled enum is the only thing counted — an `AUDIO` line or a line with no `TYPE` is not
+      // a subtitle, and inventing tolerance for a quoted enumerated value would be inventing a
+      // dialect the spec does not have.
+      if (raw.startsWith('#EXT-X-MEDIA:') && raw.contains('TYPE=SUBTITLES')) {
+        subtitleRenditions += 1;
+      }
       continue;
     }
 
@@ -311,6 +331,7 @@ PlaylistParseResult parsePlaylist({
       contentHash: contentHash,
       inputBytes: inputBytes,
       truncated: truncated,
+      subtitleRenditionCount: subtitleRenditions,
     );
   }
 
@@ -328,6 +349,7 @@ PlaylistParseResult parsePlaylist({
       contentHash: contentHash,
       inputBytes: inputBytes,
       truncated: truncated,
+      subtitleRenditionCount: subtitleRenditions,
     );
   }
 
@@ -354,6 +376,9 @@ PlaylistParseResult parsePlaylist({
     contentHash: contentHash,
     inputBytes: inputBytes,
     truncated: truncated,
+    // Recognition, not transport: how many `#EXT-X-MEDIA` lines spelled `TYPE=SUBTITLES`. No
+    // consumer reads it yet, and no rendition URI is retained anywhere in this file.
+    subtitleRenditionCount: subtitleRenditions,
   );
 }
 

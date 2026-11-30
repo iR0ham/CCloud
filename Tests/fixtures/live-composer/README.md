@@ -17,10 +17,13 @@ The slice brief names `tests/fixtures/live_catalog/composer_cases.json`. That pa
   under `Tests/` (`Tests/fixtures`, `Tests/webos`, `Tests/live-foundation`, `Tests/api`, `Tests/player`).
 * The owner's volume and the `macos-15` runners are case-insensitive, so `tests/` would be the *same*
   directory as `Tests/`, and a case-pressed path would resolve differently on a Linux runner than on macOS.
-* The existing fixture groups already have owners: `Tests/fixtures/multi-source/README.md` freezes five files
+* The existing fixture groups already have owners: `Tests/fixtures/multi-source/README.md` freezes its files
   as the M3U parse contract, and `Tests/fixtures/migration/` holds the frozen documents the migration suites
   read. `composer_cases.json` is a third contract with its own consumers, so it gets its own directory rather
-  than becoming a sixth file inside a group that documents itself as five.
+  than adding another file to a group three ports read at once. (Written against five files. Task #106 Round C
+  later added a sixth, `subtitle-renditions.m3u`, which belongs there for exactly the reason this bullet gives —
+  it is shared parse bytes, not a composer case — and the reasoning above is about path casing and ownership,
+  not about a count.)
 
 ## How to read a case
 

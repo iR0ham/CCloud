@@ -1138,6 +1138,15 @@ check(hls.format == .hlsMediaManifest,
 check(hls.issues.first?.code == "unsupportedMediaManifest" && hls.issues.count == 1,
       "the manifest refusal is one named issue, not a silent empty list")
 check(hls.channels.isEmpty, "no channel is invented from a media manifest")
+// Round C pinned the refusal's remaining shape on all three ports, because any change to it is a change to what a
+// user reads when they hand the app a master playlist. The message literal is byte-identical across Swift, Dart and
+// webOS — that identity is the contract — and the last line says the new recognition branch touches the refusal path
+// not at all: a document with no subtitle line still reports none, and one classified as a manifest still reports
+// nothing else.
+check(hls.issues.first?.line == 1, "the refusal is about the whole document, so it is charged to line 1")
+check(hls.issues.first?.message == "playlist for playlist:hls is an HLS media manifest, not an M3U channel list, "
+      + "so no channels were imported", "the refusal text is the shared literal, not a per-port paraphrase")
+check(hls.subtitleRenditionCount == 0, "the master fixture spells no subtitle line, and classification invents none")
 
 let malformed = LivePlaylistParser.parse(
     playlistID: "playlist:malformed", text: playlistFixture("malformed.m3u"), baseURL: nil
@@ -1240,6 +1249,86 @@ let headerless = LivePlaylistParser.parse(
 check(headerless.format == .invalid, "a document without #EXTM3U is not a channel list")
 check(headerless.channels.isEmpty, "no orphan address becomes a channel")
 check(issueCodes(headerless.issues).contains("malformedEntry"), "the header is a content issue")
+
+// MARK: subtitle rendition recognition (task #106 Round C)
+
+// Round C is a contract round, not a feature. `#EXT-X-MEDIA` now has its own branch inside the comment skip instead
+// of being invisible, and the only thing that leaves the parser is a document-level count. Nothing here should be
+// read as subtitles becoming playable: `parse` has no production call site on any port — Swift production code uses
+// only this module's URL helpers — and the live M3U entry remains `LiveTVM3U.parse` at
+// `Sources/Core/LiveTVM3UClient.swift:66`. So no playlist a user can reach changed behaviour. The bytes are the
+// shared fixture the Dart and webOS suites read, so a verdict difference is still a platform difference, and every
+// assertion is against the parsed object rather than encoded text for the `\/` reason stated at the top of this
+// section.
+let renditionText = playlistFixture("subtitle-renditions.m3u")
+let renditions = LivePlaylistParser.parse(
+    playlistID: "playlist:renditions", text: renditionText, baseURL: nil
+)
+// The load-bearing half of the new branch: counting a subtitle tag must not read as a variant stream. Only
+// `#EXT-X-STREAM-INF` classifies a document, and this fixture spells none, so a parser that conflated the two would
+// answer `.hlsMediaManifest` here and the three rows would vanish from the catalog.
+check(renditions.format == .m3uChannelList, "a rendition tag does not turn a channel list into a master manifest")
+check(renditions.issues.isEmpty, "three complete rows leave nothing to report: \(issueCodes(renditions.issues))")
+check(renditions.channels.count == 3, "the rendition fixture parses to three channels, tags notwithstanding")
+check(renditions.channels.map { $0.providerChannelId } == ["SubTV", "PlainTV", "BareTV"],
+      "each tvg-id is identity on its own, and no rendition group contributes to one")
+check(renditions.channels.map { $0.line } == [2, 7, 9],
+      "a skipped tag line moves no row's physical line, which is the number the UI quotes back")
+check(!renditions.truncated, "nothing in the rendition fixture crosses a ceiling")
+// Two lines spell `TYPE=SUBTITLES`. The `AUDIO` line and the line with no `TYPE` are not subtitles, so a parser that
+// counted every `#EXT-X-MEDIA` would answer three and one that matched the enum loosely would answer more.
+check(renditions.subtitleRenditionCount == 2, "only the spelled subtitle enum is counted, not the whole tag family")
+
+// Non-carriage. The sentinels are slash-free path segments the fixture puts inside its rendition URIs, so an absence
+// check here is exact without naming a host or a channel in the message, and it survives JSON escaping downstream.
+let renditionSentinels = ["qsubrendition8", "qaudio9", "qnotype7", "qsubrendition3"]
+let renditionTagText = ["Untyped", "Persian", "Arabic"]
+let renditionURLs = renditions.channels.flatMap { $0.streamUrls }
+check(renditionURLs.count == 3, "one address per row, so the playable list gained nothing from the tags")
+for token in renditionSentinels {
+    check(!renditionURLs.contains(where: { $0.contains(token) }),
+          "a parsed row carries a rendition reference: \(token)")
+}
+check(renditionURLs == [
+    "https://sub.example/live.m3u8",
+    "https://plain.example/live.m3u8",
+    "https://bare.example/qbarestem.m3u8"
+], "the accepted-EXTINF behavior is unchanged: a tag between a header and its address is neither a stream nor a block")
+
+let renditionRegistry = LiveSourceRegistry.register(
+    parsed: renditions, playlistId: "playlist:renditions", providerNamespace: "fixture:provider"
+)
+check(renditionRegistry.members.count == 3, "the rendition rows mint three members")
+check(renditionRegistry.sources.count == 3, "and three sources, so the registry invented no fourth address")
+check(renditionRegistry.issues.isEmpty, "and nothing to report at the registry layer")
+for token in renditionSentinels {
+    check(!renditionRegistry.sources.contains(where: { $0.streamUrl.contains(token) }),
+          "a registered source carries a rendition reference: \(token)")
+}
+
+// The persisted seam: a document written from this parse is what a restart reads back, so a rendition reference that
+// reached it would outlive the playlist fetch. The tag's own attribute text is checked with the URIs because a member
+// record is built from `#EXTINF` alone, and any of those words in the document means a rendition line was read as a
+// row. The count is deliberately *not* a persisted field: no schema key was reserved for it, because inventing one
+// would be a schema change inside a contract round.
+let renditionState = LiveCatalogState(
+    schemaVersion: 1,
+    playlists: [],
+    members: renditionRegistry.members,
+    sources: renditionRegistry.sources,
+    associations: [],
+    preferences: [],
+    recentWatches: [],
+    logicalIdByMemberId: [:]
+)
+let renditionDocument = encodedText(renditionState, "rendition state")
+for token in renditionSentinels + renditionTagText {
+    check(!renditionDocument.contains(token), "the saved document holds \(token)")
+}
+check(!renditionDocument.contains("subtitleRenditionCount"),
+      "no persisted field was invented for a parse-time figure")
+check(decoded(renditionDocument, "rendition document round trip").sources.count == 3,
+      "three addresses survive a write and read cycle, because only three were ever written")
 
 // MARK: registerParsedPlaylist
 

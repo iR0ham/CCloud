@@ -184,6 +184,15 @@ struct PlaylistParseResult: Sendable {
     var contentHash: String
     var inputBytes: Int
     var truncated: Bool
+    /// Round C **recognition**, not transport: how many `#EXT-X-MEDIA` lines in this document spelled
+    /// `TYPE=SUBTITLES`. The rendition URIs are deliberately not kept anywhere — the tag stays a
+    /// comment for every other purpose — so a subtitle manifest cannot reach `streamUrls`, a source
+    /// record, the failover order or the persisted catalog. The count is per document because HLS
+    /// gives an `#EXTINF` media playlist no attribute that names a rendition group, so any per-row
+    /// figure would be an invention rather than a reading. Nothing consumes it yet: no port calls `parse` in
+    /// production — Swift uses only this module's URL helpers — which is what makes Round C a contract round.
+    /// Zero when the payload was refused before the line loop ran, because then nothing was read.
+    var subtitleRenditionCount: Int = 0
 }
 
 /// What one parsed playlist contributes to the catalog: proposed members, sources and issues.
@@ -271,6 +280,7 @@ enum LivePlaylistParser {
         var openKey: String?
         var sawExtInf = false
         var sawStreamInf = false
+        var subtitleRenditions = 0
 
         func closeOpen() {
             guard let key = openKey else { return }
@@ -326,6 +336,14 @@ enum LivePlaylistParser {
 
             if raw.hasPrefix("#") {
                 if raw.hasPrefix("#EXT-X-STREAM-INF") { sawStreamInf = true }
+                // Recognition without carriage: the subtitle tag is counted, and its `URI` attribute
+                // is never read, never canonicalized and never appended, so this line cannot create a
+                // playable address. The spelled enum is the only thing counted — an `AUDIO` line or a
+                // line with no `TYPE` is not a subtitle, and inventing tolerance for a quoted
+                // enumerated value would be inventing a dialect the spec does not have.
+                if raw.hasPrefix("#EXT-X-MEDIA:"), raw.contains("TYPE=SUBTITLES") {
+                    subtitleRenditions += 1
+                }
                 continue
             }
 
@@ -380,7 +398,8 @@ enum LivePlaylistParser {
                 )],
                 contentHash: contentHash,
                 inputBytes: inputBytes,
-                truncated: truncated
+                truncated: truncated,
+                subtitleRenditionCount: subtitleRenditions
             )
         }
 
@@ -397,7 +416,8 @@ enum LivePlaylistParser {
                 issues: issues,
                 contentHash: contentHash,
                 inputBytes: inputBytes,
-                truncated: truncated
+                truncated: truncated,
+                subtitleRenditionCount: subtitleRenditions
             )
         }
 
@@ -423,7 +443,8 @@ enum LivePlaylistParser {
             issues: issues,
             contentHash: contentHash,
             inputBytes: inputBytes,
-            truncated: truncated
+            truncated: truncated,
+            subtitleRenditionCount: subtitleRenditions
         )
     }
 
