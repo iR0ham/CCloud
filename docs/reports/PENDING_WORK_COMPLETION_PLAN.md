@@ -5802,3 +5802,135 @@ finding is that my §63.2 reasoning was incomplete, and the correction is a **ne
 assertions stay exactly as written, and no floor, cap or count is moved to absorb a printed number. If a *different*
 case fails, that is evidence about §60.4 and gets the same treatment: record the printed literal, then fix the harness
 with a discriminating reason, never by deleting or skipping an assertion.
+### §64.1 — settle: the harness push repeated all six literals at zero delta
+
+**Range and remote.** Pushed once: `ffe9615..3289497` (`3289497752481a6f768105473b918d8b57e84aa6`). `main` stayed
+`6dfd925095b0090b623443f396388fd4d552db63`. The range's file list, from `git diff --numstat ffe9615..3289497`:
+`EXECUTION_LOG.md` `46/0`, `Tests/webos/live_player_failover.test.js` `4/4`,
+`docs/reports/OVERNIGHT_EXECUTION_STATE.md` `41/0`, `docs/reports/PENDING_WORK_COMPLETION_PLAN.md` `162/0` — one test
+file and three ledgers, exactly the basis §64.0 claimed, no product, fixture, workflow, manifest or dependency path.
+
+**Runs.** CI `46355837522`, Quality `46355837498`, Build `46355837487` — all `completed/success`, attempt 1.
+CI jobs: `141639592886` Flutter analyze and tests, `141639593033` webOS static JS/JSON/service validation,
+`141639593039` macOS arm64 typecheck, `141639593168` Version and canonical metadata, `141639594376` Live API
+(verified/skipped, the normal state for a non-tag push). Quality jobs: `141639592801` Workflow lint, `141639592959`
+Version consistency, `141639593004` Secret scan, `141639593050` Dependency vulnerability scan, `141639593072`
+Repository hygiene, `141639593083` Required NOTICE files.
+
+**Predicted vs printed, per literal.**
+
+| # | Literal | Printed at `3289497` | Delta |
+|---|---|---|---|
+| 1 | webOS census | `# tests 264`, `# suites 0`, `# pass 264`, `# fail 0`, `# cancelled 0`, `# skipped 0`, `# todo 0` | **0** |
+| 2 | Swift | `typecheck OK (54 files)`, `==> live foundation assertions: 922 (floor 833)` | **0** |
+| 3 | Flutter analyze | `No issues found!` (log shows `ran in 15.8s`; the duration is not part of the pin) | **0** |
+| 4 | Flutter tests | `🎉 288 tests passed, 1 skipped.` | **0** |
+| 5 | Quality | six jobs green | **0** |
+| 6 | Build | eight jobs green, installer proof lines intact | **0** |
+
+**What the zero on literal 1 actually bought.** This is the first head whose webOS suite differs from the previous one, and
+it still counts 264: the two new assertions and the precondition are statements **inside** an existing case body, so the
+directory-glob runner's `test(` census is unmoved — §63.2's arithmetic held as an executed fact, not just an argument.
+The log carries `264` `# Subtest:` lines, `264` `ok` lines and **zero** `not ok`.
+
+**A numbering correction, recorded rather than quietly reused.** The guard case prints as
+`ok 162 - a superseded build cannot drive the live row, and the current build still can`. §63.2 and this ledger's task
+#113 entry called it `ok 161`; that label was never verified against a hosted TAP stream — `ok 161` is the neighbouring
+`switching channel rebuilds the queue from the new row and drops every address of the old one`. The case's **identity** is
+its title, not its index; the index is a runner-ordering artifact and is not a pin. Nothing in the harness depends on the
+number, and the earlier lines are left as written.
+
+**Green executed, and what green does not prove.** Both new assertions ran green on a runner: the current overlay's
+`#p-cur` really does stay `۰:۰۰` under a stale build's `timeupdate`, and the current build's own `loadedmetadata` really
+does render `زنده` in its own duration slot. That proves the assertions hold against the product as it stands. It does
+**not** prove they would fail without the guard: falsifiability here is still an argument from source
+(`webos_app/app/js/player.js:88`, `:90-93`, `:177-181`, `:495-501`), and no runner executed a guard-removed variant,
+because this round writes no product code and would have had to. A mutation run is the only thing that would close that
+gap, and it is not queued here.
+
+**Build.** `46355837487` — eight jobs green: `141639593265` Windows release build, `141639593437` Android/TV universal
+APK + AAB, `141639593459` webOS IPK, `141639593504` Windows Dart analyze, `141639593751` macOS arm64 build,
+`141641478505` Windows runtime smoke, `141641478508` Windows installer install + smoke test, `141641478581` Windows
+compatibility package (Skia). The Android leg printed `ok: APK badging contains package: name='com.ccloud.ccloud'
+versionCode='22' versionName='2.0.0'`, `ok: APK manifest contains android.software.leanback`, `ok: APK badging contains
+leanback-launchable-activity`, `ok: merged manifest contains @drawable/tv_banner`, `APK/AAB legal assertions passed: 14
+files per package`, `APK/AAB assertions passed.` — an **internal debug-signed** artifact for device testing, not a
+distribution signature. The installer leg printed `Installer under test: … CCloud-Windows-2.0.0-22-setup.exe (26647614
+bytes)`, `Add/Remove Programs entry: name=[CCloud 2.0.0 (build 22)] version=[2.0.0]`, `Window title: [CCloud]`,
+`OK: ccloud.exe started, owns a visible window titled CCloud, and stayed alive.`, `OK: setup.exe installed CCloud and the
+installed binary passed the launch smoke test.`, and `Legal files are SHA-256 byte-equal to the canonical repository
+copies (14 compared)`.
+
+**Artifacts at this head.** `release-Android-2.0.0-22` `15348029541`, `release-macOS-2.0.0-22` `15348537424`,
+`release-webOS-2.0.0-22` `15347977444`, `release-Windows-2.0.0-22` `15347574296`, `CCloud-windows-x64-setup`
+`15347853449`, `CCloud-windows-x64` `15348607455`, `CCloud-windows-x64-compat` `15348806292`, plus
+`windows-smoke-evidence` `15347858540`, `windows-installer-smoke-evidence` `15348672245`,
+`windows-smoke-compat-evidence` `15348434022`. Two non-pin size notes, recorded so nobody mistakes them for regressions:
+an artifact's `size_in_bytes` is the **zip container**, so `CCloud-windows-x64-setup` reading `25846944` is not the
+installer's size — the installer's own printed size is `26647614`; and `release-Android-2.0.0-22` measured `126541481`
+here against `126541479` at `ffe9615` and `126541475` at `66e2649`. Bytes of a container never were and are not a pin;
+the install is judged by the entry, the window title, the two `OK:` lines and the digest-based 14-file legal equality.
+
+**Carried forward unchanged.** §C stays **development-accepted and device-open** — a green suite is a fake-DOM result.
+§57.4's guard recommendation stays **superseded**, and **no guard code was written**: `webos_app/app/js/player.js` is not
+in this range and is byte-identical to the previous head, which `git diff --name-only ffe9615..3289497` proves by its
+absence. No floor, `MIN_ASSERTIONS`, `EXPECTED_FILES`, ceiling `LEDGER` or fixture value moved anywhere in this round, and
+no existing assertion was weakened, skipped or deleted — the only file with changed lines is
+`Tests/webos/live_player_failover.test.js`, and its `wc -l` is still 899 with 13 `test(` sites.
+### §64.2 — dated addendum (2026-11-30): the independent review of `a20c831..66e2649`, each site re-verified before being recorded
+
+The review returned **no BLOCKING finding** and confirmed `728633a` as the correct resolution of that round's single
+Dart RED. Its three non-blocking notes are recorded here rather than argued away. Every `path:line` below was re-read by
+me at this head first, and one of the reviewer's sentences is stronger than the evidence in the opposite direction —
+stated with the site, not softened.
+
+**NB-1 — which of `e45f40b`'s five destinations were actually executed.** The commit message asserts that a rendition
+reference "cannot reach `streams`, `primaryStream`, `primaryStreamOf`, the playable source lists or the failover ladder".
+Split by what a suite really runs:
+- `streams`: **executed on all three ports** — webOS `Tests/webos/live_attempt_order.test.js:395-403` (per-row
+  `streamUrls` deep-equal), Dart `flutter_app/test/playlist_parser_test.dart:269-278`, Swift
+  `Tests/live-foundation/main.swift:1286-1296`.
+- The playable source lists: **executed on all three** — webOS `Tests/webos/live_attempt_order.test.js:405-410`, Dart
+  `flutter_app/test/playlist_parser_test.dart:292-295`, Swift `Tests/live-foundation/main.swift:1301-1305`.
+- The stable-catalog round trip: **executed on all three** — webOS `Tests/webos/playlist_parser.test.js:490-498`, Dart
+  `flutter_app/test/playlist_parser_test.dart:335-338`, Swift `Tests/live-foundation/main.swift:1324-1331`.
+- `primaryStream` / `primaryStreamOf`: **proven statically, not asserted at the parse seam, on any port.** Neither field
+  is a parser output — webOS `parsePlaylist` returns rows without it, Swift derives it
+  (`Sources/Core/LiveTVModels.swift:38`) and Dart derives it (`flutter_app/lib/core/models.dart:375`) — so no assertion
+  at the parse seam could exist even in principle. Where I correct the reviewer: "asserted on no port" is too strong.
+  webOS does assert it, at the **composer** seam from hand-built rows
+  (`Tests/webos/live_source_composer.test.js:574-575`, `:605`, `:613`), and `primaryStreamOf` is a webOS-only function
+  (`webos_app/app/js/live_source_composer.js:361`, used at `:411` and `:439`). Swift and Dart assert it nowhere — verified
+  by grep across `Tests/live-foundation/main.swift` and `flutter_app/test/`. The honest sentence is: derived-on-two,
+  asserted-on-one-at-a-different-seam, unasserted-at-the-parse-seam-on-three.
+  The reason the claim is still safe is the static one: `subtitleRenditionCount` is **never read** by any product code —
+  every hit is a parser write, a test read, or ledger prose.
+- The failover ladder: **executed on webOS only**, and the executing case hands the **registry array** to the ordering
+  rule, not a composed row: `Tests/webos/live_attempt_order.test.js:405-413` builds `sources` from
+  `registerParsedPlaylist` and loops `device.order(sources, anchor)` at `:412-417`. The only case that composes and then
+  orders (`:343-355`) uses hand-built rows with no fixture. So the field the product actually reads
+  (`webos_app/app/js/player.js:457`, the composed row's own `streams`) is never carried through the rendition document
+  on any port.
+*Consequence I accept:* the message's five-destination sentence outran the executed evidence. It remains true as an
+argument from source and is now labelled that way here and in the matrix; it is not restated as test coverage.
+
+**NB-2 — the round-trip assertions are asymmetric, and the asymmetry runs the wrong way for Swift.** The gap is on the
+**decoded** side only; in the parse direction Swift does compare the list (`Tests/live-foundation/main.swift:1286-1296`,
+`renditionURLs ==` three literals), so this is not "Swift never checks addresses". After the write, Swift compares
+`sources.count == 3` only (`Tests/live-foundation/main.swift:1330`), so a decode that **permuted or substituted** the
+three addresses stays green — the sentinel loop above it (`:1325-1327`) catches only a leaked sentinel, not a
+re-ordered list. Dart pins the count *and* the URL list (`flutter_app/test/playlist_parser_test.dart:336-338`). webOS is
+strongest: count (`Tests/webos/playlist_parser.test.js:491`), carried-nothing on decoded URLs (`:492-497`), and the
+fixed point `encodeState(decoded) === encoded` (`:498`), which a permutation breaks. Same bytes, three different
+strengths: webOS strongest, Swift weakest. A Swift strengthening (compare the decoded URL list, and the fixed point if the
+codec round-trips) is a one-file follow-up and is **not** part of this push.
+
+**NB-3 — recognition reads the whole line, so the enum string inside another attribute counts.** All three branches
+require the `#EXT-X-MEDIA:` prefix and then search the **rest of the line** for the spelled enum:
+`Sources/Core/LivePlaylistParser.swift:344`, `flutter_app/lib/core/playlist_parser.dart:279`,
+`webos_app/app/js/playlist_parser.js:864`. A media line whose `NAME` embeds that string is therefore counted on all
+three ports and nothing turns red. One nuance the review's phrasing loses: the prefix *is* required, so the false
+positive cannot come from an unrelated tag — only from an attribute value inside a media line. User-visible impact is
+zero because nothing consumes the count (NB-1). **Queued, deliberately not applied in this push:** the fix is one line
+in the shared sixth fixture plus its pins, and a shared-fixture change moves three hosted suites at once — it needs its
+own round, its own predictions and its own settle.
