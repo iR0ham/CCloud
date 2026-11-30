@@ -5759,3 +5759,46 @@ passed — **LOCAL syntax checking only**, explicitly not a test run. Every clai
 an argument from source; **hosted execution of the edited suite is NOT VERIFIED until the next push**, and if that run
 prints a different value, the printed value is the finding and gets corrected in a new commit rather than absorbed by a
 floor. No existing assertion was weakened, skipped or deleted, and `player.js` was not touched.
+
+## 64. TASK #117 (2026-11-30): the harness round's predictions, committed BEFORE any hosted log for the new head is opened
+
+**§64.0 — predictions first.** This is the first push in this ledger's history whose range contains a change to a test
+file that a gate actually runs. Everything below was written and committed before I opened a single log for the new head,
+so the round stays falsifiable in one direction only: the runner judges me, I do not judge the runner after seeing it.
+
+*What is in the range.* `ffe9615..f223c31` plus the §64.0 commit itself — three commits of content:
+`488800c` = `docs/reports/PENDING_WORK_COMPLETION_PLAN.md` `55/0` (§63.1 settle, zero deletions);
+`f223c31` = `docs/reports/PENDING_WORK_COMPLETION_PLAN.md` `64/0`, `EXECUTION_LOG.md` `46/0`,
+`docs/reports/OVERNIGHT_EXECUTION_STATE.md` `41/0`, `Tests/webos/live_player_failover.test.js` `4/4`;
+and this section. (Both unpushed commits were re-read with `git show --format="" --numstat`; the per-file split above is
+the measured one, and it differs from the split quoted in the assignment brief, which merged the two commits' plan
+increments into `119/0` on each. No claim in this section rests on that difference.)
+No path under `Sources/`, `webos_app/`, `flutter_app/lib/`, `flutter_app/test/`, `Tests/live-foundation/`,
+`Tests/fixtures/` (or any fixture directory), `.github/`, `version.json` or any manifest moves; nothing that feeds a
+ratchet, `MIN_ASSERTIONS`, `EXPECTED_FILES`, a `LEDGER` ceiling or a dependency graph is touched.
+
+*Predicted literals for the new head — each must repeat `ffe9615` exactly:*
+1. webOS (`ci.yml:178`, `node --test Tests/webos/`): `# tests 264`, `# suites 0`, `# pass 264`, `# fail 0`,
+   `# cancelled 0`, `# skipped 0`, `# todo 0`. Basis: the runner takes a **directory**, so the census counts `test(`
+   sites; `Tests/webos/live_player_failover.test.js` still holds thirteen of them, and the two new assertions plus the
+   precondition live **inside** an existing case body — an in-case statement costs zero tests (§63.2 arithmetic).
+2. Swift: `typecheck OK (54 files)` and `==> live foundation assertions: 922 (floor 833)`. No Swift source or harness
+   file is in the range, so both numbers are inert.
+3. Flutter analyze: `No issues found!`. Nothing under `flutter_app/` is in the range.
+4. Flutter test: `🎉 288 tests passed, 1 skipped.` Same reason; the skip stays the pre-existing
+   `test/platform_identity_test.dart` macOS-host case.
+5. Quality: six jobs green (`Workflow lint`, `Secret scan`, `Version consistency`, `Repository hygiene`,
+   `Required NOTICE files`, `Dependency vulnerability scan`) — no file added, so the hygiene patterns
+   (`quality.yml:88`, `quality.yml:92`) have nothing new to match.
+6. Build: eight jobs green including the Android APK/AAB leg and the Windows installer proof lines
+   (`Add/Remove Programs entry: name=[CCloud 2.0.0 (build 22)] version=[2.0.0]`, `Window title: [CCloud]`, both `OK:`
+   lines, `Legal files are SHA-256 byte-equal to the canonical repository copies (14 compared)`), and the four
+   `release-*` artifacts plus `CCloud-windows-x64-setup` restored for the new head.
+
+*Where I expect a RED, if any, and what I will do about it.* Prediction 1 is the only live one. Two mechanisms could
+break it: the §60.4 reset in the fake `innerHTML` setter could change a case that was reading text accumulated across
+two `innerHTML` writes, or my new `#p-cur` assertion could be wrong about the guard's reach. If `ok 161` fails, the
+finding is that my §63.2 reasoning was incomplete, and the correction is a **new** commit that says so — the existing
+assertions stay exactly as written, and no floor, cap or count is moved to absorb a printed number. If a *different*
+case fails, that is evidence about §60.4 and gets the same treatment: record the printed literal, then fix the harness
+with a discriminating reason, never by deleting or skipping an assertion.
