@@ -5164,8 +5164,8 @@ among them. CI `46339710530` **failure**: the webOS job `141588219639` printed `
 **`# pass 259`, `# fail 1`**, `# cancelled 0`, `# skipped 0`, `# todo 0`; `141588219990` typecheck, `141588219948`
 Flutter and `141588220108` metadata green, `141588221035` Live API verification skipped as it always is on a push.
 Swift printed `typecheck OK (54 files)` and `==> live foundation assertions: 890 (floor 833)`; Flutter printed
-`No issues found! (ran in 11.7s)` and `🎉 285 tests passed, 1 skipped.` — the three predictions that were arithmetic
-hit exactly, and no floor, pin or case count moved to make them do so.
+`No issues found! (ran in 11.7s)` and `🎉 285 tests passed, 1 skipped.`. §57.6 predicted each of those six literals and
+all six matched; only the webOS split missed it, because §57 wrote `# pass 260 / # fail 0` and this head printed 259/1.
 
 **58.2 The single RED is my harness, and the printed evidence says which line.** `not ok 161 - a superseded build
 cannot drive the live row, and the current build still can`, `failureType: testCodeFailure`, at
