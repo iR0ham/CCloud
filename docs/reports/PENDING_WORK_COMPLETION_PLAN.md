@@ -5350,3 +5350,72 @@ predicted because it never was a pin. Quality and Build are expected to pass on 
 three heads, with the installer byte count reported but not pinned. If any of these five figures differs, the
 difference is the finding and the arithmetic above is what falsifies — no floor, ledger or expected-file list gets
 moved to absorb it.
+
+---
+
+## 60. TASK #109 (2026-11-30): the independent review of `09c26e5..a20c831` returned no blocking finding, and its one CRITICAL note supersedes a guard recommendation I wrote in §57.4
+
+**60.1 Dated addendum superseding §57.4's guard sentence.** The sentence in question, verbatim from §57.4: "the smallest
+correct guard, if a device shows the event exists, is the per-load identity check the seek arm already uses at
+`player.js:110`, applied in `onVideoError`". That sentence stays visible as written history and is **superseded**: the
+reviewer proved the named form is not implementable, and I confirmed it against the source at this head rather than
+accepting it on report. `onVideoError` is declared at `player.js:299` with no parameter and closes over no attempt
+token; the only identity reachable from inside it is `P`, whose `currentSource` the newest `loadMedia` has already
+overwritten at `:98`. An `onVideoError` reading of `P.currentSource === …` is therefore a self-comparison that is
+always true. Anyone implementing §57.4 literally would leave the in-place `switchChannel` hole (`:289-296`) wide open
+while the ledger read as if a guard existed — which is precisely the failure mode an evidence ledger must not create.
+The only real shape is the one already in the file at `:108-112`: a per-attempt listener or token created **inside
+`loadMedia`**, closing over that attempt's own `source`, attached to the element **before** `P.video.load()` at `:104`
+so a synchronous error during `load()` is not missed, and self-removing the way `seekOnce` does at `:109`. The adopted
+decision — the leader's, which I agree with on the evidence — is to **write no such code in this round**, because no
+deterministic test can exhibit the defect on the current architecture (60.3 shows why the obvious line cannot see it)
+and no device evidence yet shows the event exists. §57.4's other conclusions stand unchanged: the per-build generation
+guard at `:495-501`, the two stated bounds at `:443-446`, and the framing "the boundary, stated rather than declared
+closed".
+
+**60.2 The review outcome, accepted as evidence.** The Code Reviewer worked `09c26e5..a20c831` read-only and returned
+**no blocking finding** with four notes. Scope verdict: clean. Ledger verdict: truthful — every hosted literal in §58
+and §59 was re-read from the runs rather than recalled, and the §58.5 prediction-versus-actual delta of zero held.
+Three notes are actionable: 60.1 above, and two harness notes recorded below as **queued, not applied in this push**.
+The fourth was already closed inside Round C. The leader independently re-read the head state and the hosted outcomes
+(`a20c831` as dev remote head, `main` unmoved, CI `46342157200` / Quality `46342157159` / Build `46342157167` all
+completed/success at attempt 1, eight Build jobs green including `windows / Windows release build` `141596080191` and
+`windows / Windows installer install + smoke test` `141597995112`), so P2 stands hosted-executed at `260 / 260 / 0`
+with `ok 161` green and that work is not re-done here.
+
+**60.3 Harness note one — `:711` cannot discriminate the guard. QUEUED for Round D, not applied in this push.** The
+only production writer of the duration text is `player.js:92`, inside the `loadedmetadata` handler bound at `:90-93`,
+and the `overlay` it writes into is the build-local element created at `:25` and appended at `:54` — the markup literal
+at `:42` is the other and initial value. A superseded build's handler therefore cannot reach the current build's
+overlay whether the generation guard exists or not, so deleting `liveMedia` entirely leaves
+`Tests/webos/live_player_failover.test.js:711` green. The case as a whole stays falsifiable, and the lines that carry
+that weight are `:708`, `:709`, `:710`, `:712`, `:714`, `:715`/`:718` and `:720`; `:712` is the one that actually reads
+the detached overlay after `stale.video.fire('loadedmetadata')` at `:703`, which is exactly where an unguarded stale
+build would write. So `:711` is a real but non-discriminating assertion — keep it, and make its message say what it
+proves instead of implying it tests the guard. Recorded as a harness note, **not** an acceptance failure: nothing
+claimed green was claimed on the strength of that line alone.
+
+**60.4 Harness note two — the `2/2` text fix accumulates `textContent`. QUEUED for Round D, not applied in this
+push.** `parseInto` appends at `Tests/webos/live_player_failover.test.js:186` and `:190`, while the `innerHTML`
+property defined at `:242` has a setter body (`:245-248`) that resets `raw` and `childNodes` but not `textContent`. An
+element parsed twice therefore carries its text twice. Current effect is zero: every comparison in the suite reads
+`innerHTML`/`raw`, and the leak scan's `visibleStrings` only becomes **more** conservative under accumulation, never
+blind. The exposure is prospective — a future `textContent === <one sentence>` assertion on a multi-parse element would
+produce a false RED. A one-line reset inside that setter closes it. Both notes are deferred rather than fixed now for
+one reason: each needs added or edited lines inside `Tests/webos/live_player_failover.test.js`, whose `:NNN` pins are
+load-bearing across §57, §58 and §59, and silently renumbering them would invalidate citations that are currently
+accurate. Round D lands them with symbol anchors instead of numeric pins.
+
+**60.5 §C's status, stated once and precisely.** §C is **development-accepted and device-open**. It is not "closed",
+and no push can close it: what remains is the in-place `src` reassignment question, which needs the H713 or another
+real webOS target (§47's checklist covers none of P2), and the guard that 60.1 deliberately leaves unwritten until a
+device shows the event exists.
+
+**60.6 What this push carries, and the prediction it must not disturb.** One push, exactly
+`a20c831..<this commit>`: Round C's contract commit `e45f40b`, Round C's composer commit `e183b3a`, the §59 record
+`efcb997`, and this docs-only correction. Nothing after it in this round. Because 60.3 and 60.4 touch no test line and
+no product file, §59.7's census prediction stays attributable to Round C alone: webOS `# tests 264 / # suites 0 /
+# pass 264 / # fail 0`, Swift `typecheck OK (54 files)` with `==> live foundation assertions: 922 (floor 833)`, Flutter
+`🎉 288 tests passed, 1 skipped.` If any figure differs, the printed value is the finding, the accounting is repaired
+in a NEW commit, and that commit goes out in the NEXT round — no floor, `MIN_ASSERTIONS`, `LEDGER` or `EXPECTED_FILES`
+entry moves to absorb a difference, and no assertion is weakened or skipped.
