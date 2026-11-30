@@ -85,14 +85,14 @@ window.CC = window.CC || {};
   // refusal is that the credential does not travel.
   var SECRET_MESSAGE = 'Credential-bearing address withheld from the composed row list';
   var CREDENTIAL_EXCLUDED_MESSAGE = 'Credential-backed source excluded from the composed row list';
-  // F-b disclosure seam, Flutter-only at this head (2026-11-29): the Dart wrapper counts these refusals and its
-  // `LiveScreen` pane renders one fixed Persian line carrying the count and nothing else
-  // (`flutter_app/lib/core/live_multi_source.dart`, `liveMultiSourceCredentialNote`). This port still has no
-  // production call site for the composer, so there is no surface here to show a count in — and when one lands,
-  // it must carry the COUNT ONLY: no address, no query-key name, no channel or document text, in this app's
-  // Persian digit convention. The `sole-credential-url` case in `Tests/fixtures/live-composer/
-  // composer_cases.json` pins the leak boundary on all three ports, so a webOS pane that echoed more than a
-  // number would still be one fixture case away from red.
+  // F-b disclosure seam. The Dart wrapper counts these refusals and its `LiveScreen` pane renders one fixed
+  // Persian line carrying the count and nothing else (`flutter_app/lib/core/live_multi_source.dart`,
+  // `liveMultiSourceCredentialNote`). webOS reached the same shape after this note was written: this module's
+  // own `compose` is called from `js/live_multi_source.js:161`, which counts the refusals through `refusalCount`
+  // and `js/screens/live.js:84` prints the result through `noteText`. So the seam is live here too, and the rule
+  // that made this paragraph worth writing still binds: the line carries the COUNT ONLY — no address, no query
+  // key name, no channel or document text — in the app's Persian digit convention. The `sole-credential-url`
+  // case in `Tests/fixtures/live-composer/composer_cases.json` pins that boundary on all three ports.
 
   // The built-in record is a view precondition, not an event, so its timestamp is the epoch rather than the
   // clock: an impure value would make the composed output differ between two runs of the same bytes, which
@@ -551,8 +551,8 @@ window.CC = window.CC || {};
   /**
    * Attempt order for one row: the anchor first, then every other address the row lists, in array order.
    *
-   * P1 lands the rule and no wiring: nothing calls this yet — `js/player.js` reads no `streams` field at all — so
-   * `Tests/webos/live_attempt_order.test.js` is the only consumer and playback on a real device stays unverified.
+   * P2 wired this: `js/player.js:457` passes the composed row's own `streams` anchored on its `primaryStream`, so the
+   * rule is what a channel switch actually walks. Both webOS suites are consumers, and playback on a TV stays unverified.
    * The rule is deliberately NOT the Swift or Dart ordering. `Sources/Player/PlaybackController.swift:212-221`
    * puts a saved preference first and pushes unhealthy addresses last through `LinkHealth`, and
    * `flutter_app/lib/screens/player_screen.dart:282-305` rotates over preference plus health the same way. webOS
@@ -580,7 +580,11 @@ window.CC = window.CC || {};
     var start = null;
     var i;
     if (typeof anchor === 'number') {
-      if (typeof values[anchor] === 'string' && values[anchor].trim() !== '') start = values[anchor];
+      // The index addresses the caller's array, which is what the paragraph above promises. `values`
+      // has already dropped non-string cells, so indexing it would name a different address than the
+      // caller meant; the raw cell is read instead, and a non-string cell names nothing.
+      var at = Array.isArray(streams) ? streams[anchor] : null;
+      if (typeof at === 'string' && at.trim() !== '') start = at;
     } else if (typeof anchor === 'string' && anchor.trim() !== '') {
       for (i = 0; i < values.length; i++) {
         if (values[i] === anchor) start = anchor;
@@ -588,7 +592,10 @@ window.CC = window.CC || {};
     }
 
     var order = [];
-    var seen = {};
+    // A null-prototype map, as the `rows` map in `playlist_parser.js` already is for the same reason: an address
+    // spelled `__proto__` is an ordinary key here, and on a plain `{}` assigning it would silently
+    // re-target the object's prototype instead of marking the address seen, so it could repeat.
+    var seen = Object.create(null);
     if (start !== null) {
       order.push(start);
       seen[start] = true;

@@ -30,6 +30,13 @@
  *  * return the caller's array, or reorder it in place, and case 9 fails on identity and on the preserved copy;
  *  * read a health, preference or clock input, or take a third parameter, and case 11 fails on `Function.length`
  *    and on the parameter list it pins.
+ *
+ * Round C (§59.6) added a twelfth case for the seam between this rule and the parser — a rendition-bearing document
+ * must produce a ladder of addresses only — and turned two review findings into executed assertions instead of
+ * comments: the anchor index is now resolved against the caller's array rather than the string-filtered copy (NB-1),
+ * and the seen-set is a null-prototype map so an address spelled `__proto__` is deduped like any other (NB-7). The
+ * first case's opening assertion duplicated `boot()`'s own type check, which no production change could fail (NB-4);
+ * it pins the exported surface instead.
  */
 'use strict';
 
@@ -41,6 +48,26 @@ const test = require('node:test');
 const ROOT = path.resolve(__dirname, '../..');
 const JS_DIR = path.join(ROOT, 'webos_app', 'app', 'js');
 const MODULE = 'live_source_composer.js';
+// Round C: the same shared bytes the Swift and Dart parser suites read, so the non-carriage claim below runs on
+// production-shaped rows built by the real parser instead of on a stream list invented here. Placeholder hosts only.
+const RENDITION_FIXTURE = path.join(ROOT, 'Tests', 'fixtures', 'multi-source', 'subtitle-renditions.m3u');
+// The slash-free path segments that file puts inside its `#EXT-X-MEDIA` URIs. They are not addresses a port may
+// name in a test title and they carry no channel text; they exist so an absence check survives JSON escaping
+// (Foundation writes `/` as `\/`) and needs no host literal anywhere in the assertion.
+const RENDITION_SENTINELS = ['qsubrendition8', 'qaudio9', 'qnotype7', 'qsubrendition3'];
+
+function fixtureBytes() {
+  assert.ok(fs.existsSync(RENDITION_FIXTURE), 'the shared rendition fixture is missing; three suites read these bytes');
+  return fs.readFileSync(RENDITION_FIXTURE, 'utf8');
+}
+
+function withoutSentinels(values) {
+  const joined = values.join(' ');
+  for (const token of RENDITION_SENTINELS) {
+    assert.equal(joined.indexOf(token), -1, 'a rendition reference reached the playable list: ' + token);
+  }
+  return joined;
+}
 
 // Identical to `Tests/webos/live_source_composer.test.js:44-53`: a device that boots one of these suites boots the
 // same stack in the same order, so a helper proven here is proven in the module the TV actually loads.
@@ -126,7 +153,16 @@ function boot() {
 
 test('the composer exports the attempt order next to the compose it belongs to', function () {
   const device = boot();
-  assert.equal(typeof device.composer.attemptOrderOf, 'function', 'the helper is not a function');
+  assert.deepEqual(Object.keys(device.composer), [
+    'builtInPlaylistId',
+    'builtInProviderNamespace',
+    'issueSecretRefusal',
+    'issueFoldGap',
+    'issueCredentialExcluded',
+    'compose',
+    'attemptOrderOf'
+  ], 'the exported surface is the contract, in declaration order: boot() proves `attemptOrderOf` is callable, ' +
+    'and this is what fails if a key is renamed, dropped or added beside it');
   assert.equal(typeof device.composer.compose, 'function', 'adding a key must not displace the joined list');
   assert.notEqual(device.composer.attemptOrderOf, device.composer.compose, 'two names, two jobs');
 });
@@ -144,6 +180,21 @@ test('an index anchor leads the list and the rest keeps array order', function (
     device.order(streams, 2),
     [streams[2], streams[0], streams[1]],
     'and the last address leads without the tail being reversed'
+  );
+  // NB-1, fixed in Round C. `stringList` drops non-string cells, so resolving the index against its
+  // output made a row with a hole anchor a different address than the caller named — index 2 below
+  // became index 1's value. The index is now read off the caller's array and the cell must still be a
+  // usable string, which is the one behaviour the paragraph above had been claiming all along.
+  const holed = ['https://cdn.example/a.m3u8', null, 'https://cdn.example/c.m3u8'];
+  assert.deepEqual(
+    device.order(holed, 2),
+    [holed[2], holed[0]],
+    'index 2 is the third cell of the row even though the second cell is not an address'
+  );
+  assert.deepEqual(
+    device.order(holed, 1),
+    [holed[0], holed[2]],
+    'an index onto a cell that is not an address names no anchor, so the array order stands'
   );
 });
 
@@ -191,6 +242,16 @@ test('identical addresses are tried once, at their first position', function () 
     device.order(streams, 2),
     device.order(streams, 0),
     'anchoring the second copy of the same address is the same attempt order, not a different one'
+  );
+  // NB-7, fixed in Round C: the seen-set is now a null-prototype map, the same way `playlist_parser.js`
+  // already builds its row maps. On a plain `{}` the write `seen['__proto__'] = true` re-targets the object's
+  // prototype instead of creating a key, so an address spelled that way never registered as seen and the loop
+  // tried it again. The fix is `Object.create(null)`; the assertion below is what proves it.
+  const proto = ['__proto__', 'https://cdn.example/a.m3u8', '__proto__'];
+  assert.deepEqual(
+    device.order(proto, 0),
+    ['__proto__', proto[1]],
+    'an address that looks like an internal key is an ordinary string here, and is still tried exactly once'
   );
 });
 
@@ -313,4 +374,46 @@ test('the helper consumes only the row list and the anchor, and takes nothing el
     assert.equal(body.indexOf(forbidden), -1, 'the helper must not reach for ' + forbidden);
   }
   assert.deepEqual(device.order(['a', 'b'], 1), ['b', 'a'], 'and the pinned shape is the shape that answers');
+});
+
+// Round C, §59.6: the one place the two slices meet. `player.js:457` builds the ladder from the row's own address
+// list, so a subtitle reference that leaked out of the parser would be tried as a stream on a real TV. This case is
+// the negative-carriage proof on the *failover* side of that seam: the same shared bytes the parser suites read, run
+// through the real parse and the real registry, then handed to the real ordering rule. Recognition is asserted in the
+// same breath as absence, because "counted nothing" and "carried nothing" are different claims and only the pair of
+// them is the contract. No device runs here, so what a TV does with the ladder stays unverified.
+test('the ladder a rendition-bearing row walks is addresses and nothing else', function () {
+  const device = boot();
+  const parser = device.CC.playlistParser;
+  assert.equal(typeof parser.parsePlaylist, 'function', 'this suite boots the parser, so the fixture is real bytes');
+
+  const parsed = parser.parsePlaylist('playlist:renditions', fixtureBytes(), null);
+  assert.equal(parsed.subtitleRenditionCount, 2,
+    'two lines in the shared fixture spelled the subtitle enum, and those two are all the parser took from them');
+  assert.equal(parsed.channels.length, 3, 'the same document is three ordinary rows, not a manifest');
+
+  const rowUrls = parsed.channels.map(function (channel) {
+    return channel.streamUrls;
+  });
+  assert.deepEqual(rowUrls, [
+    ['https://sub.example/live.m3u8'],
+    ['https://plain.example/live.m3u8'],
+    ['https://bare.example/qbarestem.m3u8']
+  ], 'each row keeps exactly the address the document wrote under it, and a tag line between header and address ' +
+    'neither becomes one nor blocks the real one');
+
+  const registry = parser.registerParsedPlaylist(parsed, 'playlist:renditions', 'fixture:provider');
+  const sources = registry.sources.map(function (source) {
+    return source.streamUrl;
+  });
+  assert.equal(sources.length, 3, 'the registry minted one source per row, so the list the player consumes is short');
+  withoutSentinels(sources);
+
+  for (const anchor of [sources[0], sources[1], sources[2], 0, 2]) {
+    const ladder = device.order(sources, anchor);
+    assert.equal(ladder.length, 3, 'whichever address or position anchors the row, the walk is its three addresses');
+    withoutSentinels(ladder);
+    assert.deepEqual(ladder.slice().sort(), sources.slice().sort(),
+      'and the ladder is a permutation of the row’s addresses, so no attempt was invented from a tag');
+  }
 });
