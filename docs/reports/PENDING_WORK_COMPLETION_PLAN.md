@@ -5500,3 +5500,44 @@ and read the Flutter job's `Analyze` and `Test` steps against the still-standing
 `🎉 288 tests passed, 1 skipped.` — while webOS `264`, Swift `922 (floor 833)` and `54 files` are now measured history and
 must not drift. If they do, the printed value is the finding and the accounting is repaired in a new commit, never by
 moving a floor.
+
+---
+
+## 62. TASK #112 (2026-11-30): the Dart repair is now on the remote head, and this section's predictions were committed BEFORE any run was read
+
+**62.0 The push, and why the predictions are separable from the reading.** Exactly one push was spent: range
+`699f517..66e2649e02884d9ddef9f9ae8e3747dce6694aa2` — two commits, `728633a` (the one-line Dart test-scope repair) and
+`66e2649` (§61 plus the two dated ledger sections). The gate was re-read immediately before pushing: dev head still
+`699f517f28032db8563592e76452c94f81ad8c97`, `main` still `6dfd925095b0090b623443f396388fd4d552db63`, working tree empty,
+unpushed range exactly those two commits, and the ten most recent branch runs all `completed` — nothing in flight that a
+second push could cancel. The range touches four files and no product code:
+`flutter_app/test/playlist_parser_test.dart` at `1/1` plus three append-only ledgers. Nothing in `09c26e5..66e2649` was
+amended, rebased, reset or stashed; no source, fixture, `Tests/`, `webos_app/` or `Sources/` line moved; no tag,
+release, signing change, install or production distribution label moved; no external provider was probed.
+After the push, `git ls-remote origin` read `66e2649e02884d9ddef9f9ae8e3747dce6694aa2` for the dev branch and
+`6dfd925095b0090b623443f396388fd4d552db63` for `main`.
+
+**62.1 Predictions for the run this head will produce, committed before a single hosted log was opened.** These are
+stated so the round is falsifiable; §61 already proved webOS and Swift are not disturbed by this range, and the two
+figures below are the ones that never got to print.
+
+| literal | predicted print |
+| --- | --- |
+| Flutter `Analyze` step | `No issues found!` — the prior head printed `1 issue found. (ran in 12.9s)` for one undefined name |
+| Flutter `Test` step | `🎉 288 tests passed, 1 skipped.` — §59.7's figure, which was reached by no runner at `699f517` because `Test` was skipped |
+| webOS validation | unchanged `# tests 264`, `# suites 0`, `# pass 264`, `# fail 0`, `# cancelled 0`, `# skipped 0`, `# todo 0` |
+| macOS typecheck | unchanged `typecheck OK (54 files)` and `==> live foundation assertions: 922 (floor 833)` |
+| Quality | six jobs green |
+| Build | all eight jobs green including `android / Android/TV universal APK + AAB`, and the installer step printing the `Add/Remove Programs entry:`, `Window title:`, both `OK:` lines and `Legal files are SHA-256 byte-equal to the canonical repository copies (14 compared)`; the `.exe` byte count is an observation, never a pin |
+
+The two branch-critical consequences if these land: the three Dart Round C cases
+(`a rendition-bearing document stays a channel list with its three rows`,
+`a counted rendition never becomes an address, a member or a source`,
+`a catalog encoded from the rendition parse holds no rendition reference`) become **hosted-executed for the first
+time**, and Android APK/AAB artifacts exist again for the current head, which is what makes the owner's Android device
+rows installable at all. If any figure differs, the printed value is the finding and the arithmetic is repaired in a
+later round's new commit — no floor, `MIN_ASSERTIONS`, `EXPECTED_FILES` or ceiling `LEDGER` entry moves, and no
+assertion is weakened, skipped or deleted. If `Analyze` is still red, the exact diagnostic line is quoted verbatim and
+a second analyzer error would mean the repair changed the resolution graph; if `Analyze` is green and `Test` is red,
+the Dart expectations were hand-traced rather than executed and the three cases are labeled
+`written, analyze-clean, hosted-RED`.
