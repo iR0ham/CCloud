@@ -4117,3 +4117,48 @@ behavior, sentence, digit or setting changed - observability only, and the recor
   Flutter's `Analyze` and `Test` steps for `No issues found!` and `🎉 288 tests passed, 1 skipped.`, and confirm webOS
   `264` and Swift `922 (floor 833)` / `54 files` did not drift. Then Round D (§60.3, §60.4 with symbol anchors, and the
   §F Round C2 design checkpoint). Verdict: **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
+
+## 2026-11-30 (full-stack engineer, task #112) - one push round: the Dart repair landed, the Flutter steps printed, §62 records the settle
+
+- **Assignment and pre-state, re-verified before acting.** Leader's brief: I was the only writer; execute the single
+  pending push and record the settle, with no new source or test edits. `git remote show` gave dev
+  `699f517f28032db8563592e76452c94f81ad8c97` and `main` `6dfd925095b0090b623443f396388fd4d552db63`; local HEAD was
+  `66e2649e02884d9ddef9f9ae8e3747dce6694aa2`, porcelain empty, and the unpushed range was exactly `699f517..66e2649` =
+  `728633a` (the one-line Dart repair) + `66e2649` (§61 ledgers). Nothing was in flight, so `cancel-in-progress: true`
+  plus the shared concurrency key at `ci.yml:39-41` could not destroy evidence. `docs/reports/DEVICE_VALIDATION_MATRIX.md`
+  was confirmed absent on disk and **not created** — that document is the Test Engineer's text deliverable, outside this round.
+- **Falsifiability first.** Before opening any hosted log I committed §62.0/§62.1 locally (`1c32bec`, 41 added lines, zero
+  deleted) with the six predicted literals and the two RED-handling branches standing. Only then did I push and read.
+- **Push (the round's only one).** `git push origin ci/github-first-foundation` → `699f517..66e2649`. Re-read afterward:
+  remote dev head `66e2649e02884d9ddef9f9ae8e3747dce6694aa2`, `main` unmoved at `6dfd9250…`. No amend, rebase, reset or
+  stash touched `09c26e5..66e2649`; no tag, release, signing, install or distribution label moved.
+- **Hosted result: every prediction hit at zero delta.** CI `46350931318`, Quality `46350931360`, Build `46350931374` all
+  **completed/success**. Flutter `Analyze` printed `No issues found! (ran in 15.6s)` and `Test` printed
+  `🎉 288 tests passed, 1 skipped.` — the two steps that were red or skipped at `699f517`. webOS held `# tests 264 /
+  # suites 0 / # pass 264 / # fail 0 / # cancelled 0 / # skipped 0 / # todo 0`; Swift held `typecheck OK (54 files)` and
+  `==> live foundation assertions: 922 (floor 833)`. Build's eight jobs were green including
+  `android / Android/TV universal APK + AAB`, and the installer step reprinted the `Add/Remove Programs entry`,
+  `Window title: [CCloud]`, both `OK:` lines and `Legal files are SHA-256 byte-equal to the canonical repository copies
+  (14 compared)` (14 files compared; the setup.exe byte count stayed an observation, never a pin). No floor,
+  `MIN_ASSERTIONS`, `EXPECTED_FILES` or ceiling `LEDGER` entry was moved; no assertion weakened, skipped or deleted.
+- **What that buys.** The three Dart Round C cases became hosted-executed for the first time, so §C's non-carriage
+  contract is now hosted-evidenced on all three ports — while the shared parser still has zero production call sites, so
+  nothing user-visible changed. Android artifacts exist again for this head: `release-Android-2.0.0-22` (id
+  `15346382433`, `126541475 bytes`) holding `CCloud-Android-2.0.0-22-internal-debug-signed.apk` and `.aab`, which is what
+  makes the owner's Android phone and Android TV device rows installable. They are internal debug-signed build outputs,
+  not a production distribution.
+- **Verification actually performed.** GitHub Actions remains the only record of execution: no local build, test,
+  analyze, package, sign, render or lint workload ran. The only local checks were Git reconciliation, diff arithmetic
+  (`git diff --numstat`, `git diff -U0 | grep -c '^-[^-]'`) and read-only source inspection. All device behavior stays
+  **NOT VERIFIED**.
+- **Ledgers.** §62 (41/0 in `1c32bec`, then 68/0 for the settle half) here, plus this entry and the matching OVERNIGHT
+  section; each ledger commit proves `git diff -U0 | grep -c '^-[^-]'` = `0` per file. **Honesty note:** the first draft
+  of the §62.1 commit message claimed 48 added lines while `--numstat` prints 41; while that commit was still unpushed and
+  outside every protected range I corrected the message with a tree-hash-verified amend (`bcf14e8f6fa85b445e79157ad38765cc01bf9db6`
+  before and after, so no content moved). The pushed range was never amended. §60.3 and §60.4 remain **QUEUED for Round D,
+  not applied**, and §C remains **development-accepted and device-open** with §57.4's guard sentence superseded and **no
+  guard code written**.
+- **Next exact action.** One push of the §62 record commits in the next round, then Round D: §60.3 and §60.4 applied with
+  symbol anchors instead of numeric pins, and §F's Round C2 design checkpoint (variant selection, bandwidth ranking,
+  rendition-to-variant association, second-fetch lifecycle, cancellation/stale-response/retry rules, platform differences)
+  written before any C2 code. Verdict: **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**

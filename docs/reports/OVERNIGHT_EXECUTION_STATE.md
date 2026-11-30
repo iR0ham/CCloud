@@ -2152,3 +2152,42 @@ Plan §40 carries the argument; this is the checkpoint. Head at assignment `5ff6
   `922 (floor 833)` / `54 files` did not drift. A differing printed figure is the finding; floors never move to absorb
   it. Then Round D: the two harness notes with symbol anchors, and §F's Round C2 design checkpoint. Verdict:
   **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
+
+## task #112 — one push round, Flutter restored, §62 settle (2026-11-30) — CLOSED GREEN on the hosted head, ledger commits held locally
+
+- **Branch / HEAD / remote at handoff.** Branch `ci/github-first-foundation`. The round's single push moved remote dev
+  from `699f517f28032db8563592e76452c94f81ad8c97` to `66e2649e02884d9ddef9f9ae8e3747dce6694aa2`
+  (`699f517..66e2649` = `728633a` one-line Dart repair + `66e2649` §61 ledgers). `main`
+  `6dfd925095b0090b623443f396388fd4d552db63`, untouched. Working-tree HEAD after this record is a **local, unpushed**
+  commit holding §62; the round's push budget was already spent and no second push was made.
+- **Terminal hosted status, read after confirming nothing was pending.** CI `46350931318` success; Quality
+  `46350931360` success (six jobs); Build `46350931374` success (eight jobs, `141624044968`, `141624045211`,
+  `141624045290`, `141624045370`, `141624045444`, `141625897455`, `141625897511`, `141625897703`). Full per-job ids and
+  the predicted-vs-printed table are in §62.2 of `docs/reports/PENDING_WORK_COMPLETION_PLAN.md`.
+- **Predictions versus printouts: all six deltas zero.** `No issues found!`, `🎉 288 tests passed, 1 skipped.`, webOS
+  `264/0/264/0` with suites/cancelled/skipped/todo all `0`, Swift `typecheck OK (54 files)` and
+  `==> live foundation assertions: 922 (floor 833)`, six Quality jobs green, eight Build jobs green with the installer
+  proof lines. The arithmetic in §59.7 therefore closed on the second attempt with no correction commit needed, and no
+  floor, `MIN_ASSERTIONS`, `EXPECTED_FILES` or ceiling `LEDGER` entry moved.
+- **Newly hosted-executed.** Dart's three Round C cases (`a rendition-bearing document stays a channel list with its
+  three rows`, `a counted rendition never becomes an address, a member or a source`, `a catalog encoded from the
+  rendition parse holds no rendition reference`) now pass on a runner; Round C's non-carriage contract is hosted-evidenced
+  on webOS, Swift and Dart. **Android artifacts exist again** for this head — artifact `release-Android-2.0.0-22`
+  (id `15346382433`) with `CCloud-Android-2.0.0-22-internal-debug-signed.apk` and `.aab` — so the owner's Android phone
+  and Android TV rows in the device matrix are installable. Internal debug-signed outputs only: no production signing,
+  store upload, distribution label, or install performed by me.
+- **Ownership conflicts: none.** One writer this round; no teammate touched `Tests/`, `Sources/`, `flutter_app/`,
+  `webos_app/`, `.github/` or the ledgers. `docs/reports/DEVICE_VALIDATION_MATRIX.md` was **not** created (Test
+  Engineer's deliverable, out of this round's scope).
+- **Unresolved owner decisions (carried, not engineering failures).** Internal Iran playlist/catalogue inclusion; a
+  macOS count-only disclosure message; `automaticFailoverEnabled` as an active user-facing behavior; authorization to
+  probe external providers/sources. Preserved behavior on all four; no external probing performed.
+- **NOT VERIFIED (carried forward in substance).** Every behavior on a real TV, phone, tablet or emulator — including
+  the whole Android row this round only made installable; the in-place `switchChannel` stale-`error` question (no guard
+  code written, §60.1); `rendererCapability` on any port; subtitle playback, rendition-to-variant association, subtitle
+  UI and the webOS capability gate; the two §60.3/§60.4 harness notes, still **QUEUED for Round D, not applied**.
+  GitHub Actions is the only record of execution; no local build, test, analyze, package, sign, render or lint workload
+  ran this round — only Git reconciliation, diff arithmetic and read-only source inspection.
+- **Next action.** One push of the §62 record commits in the next round, then Round D: apply §60.3 and §60.4 with symbol
+  anchors, and write §F's Round C2 design checkpoint before any C2 code. Verdict unchanged:
+  **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**

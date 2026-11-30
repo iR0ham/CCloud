@@ -5541,3 +5541,71 @@ assertion is weakened, skipped or deleted. If `Analyze` is still red, the exact 
 a second analyzer error would mean the repair changed the resolution graph; if `Analyze` is green and `Test` is red,
 the Dart expectations were hand-traced rather than executed and the three cases are labeled
 `written, analyze-clean, hosted-RED`.
+
+**62.2 Predicted versus printed, per literal, and every reading is from the hosted log at `66e2649`.** CI
+`46350931318` **completed/success** — `141624044335` webOS static validation, `141624044275` macOS arm64 typecheck,
+`141624044082` version and canonical metadata, `141624044365` Flutter analyze and tests, `141624046109` Live API
+verification skipped (its normal state on a push). Quality `46350931360` **completed/success** — `141624044296`
+workflow lint, `141624044531` required NOTICE files, `141624044552` dependency vulnerability scan, `141624044587`
+secret scan, `141624044611` repository hygiene, `141624044662` version consistency. Build `46350931374`
+**completed/success** — all eight jobs: `141624044968` webOS IPK, `141624045211` windows / Dart analyze,
+`141624045290` android / Android+TV universal APK + AAB, `141624045370` macOS arm64 build, `141624045444` Windows
+release build, `141625897455` Windows compatibility package (Skia), `141625897511` Windows runtime smoke test,
+`141625897703` Windows installer install + smoke test. Nothing was in flight when the readings were taken.
+
+| literal | §62.1 prediction | printed | delta |
+| --- | --- | --- | --- |
+| Flutter `Analyze` | `No issues found!` | `No issues found! (ran in 15.6s)` | **zero** (wall clock never a pin) |
+| Flutter `Test` | `🎉 288 tests passed, 1 skipped.` | `🎉 288 tests passed, 1 skipped.` | **zero** |
+| webOS census | `264 / 0 / 264 / 0` + suites/cancelled/skipped/todo `0` | `# tests 264`, `# suites 0`, `# pass 264`, `# fail 0`, `# cancelled 0`, `# skipped 0`, `# todo 0` | **zero on all seven** |
+| Swift | `typecheck OK (54 files)` and `922 (floor 833)` | both, verbatim | **zero** |
+| Quality | six green jobs | six green jobs | zero |
+| Build | eight green jobs + installer proof | eight green jobs; installer printed `CCloud-Windows-2.0.0-22-setup.exe (26648828 bytes)`, `Add/Remove Programs entry: name=[CCloud 2.0.0 (build 22)] version=[2.0.0]`, `Window title: [CCloud]`, both `OK:` lines and `Legal files are SHA-256 byte-equal to the canonical repository copies (14 compared)` | zero, byte count an observation |
+
+§59.7's Flutter figure therefore closed at the second attempt and no floor, `MIN_ASSERTIONS`, `EXPECTED_FILES` or
+ceiling `LEDGER` entry was touched; no assertion was weakened, skipped or deleted anywhere in this round.
+
+**62.3 What became hosted-executed for the first time.** The three Dart Round C cases are now green on a runner, not
+merely written: `parsePlaylist a rendition-bearing document stays a channel list with its three rows`,
+`parsePlaylist a counted rendition never becomes an address, a member or a source`, and `parsePlaylist a catalog encoded
+from the rendition parse holds no rendition reference` — each printed with a pass mark in the Flutter job log. Round C's
+non-carriage contract is therefore now hosted-evidenced on all three ports: webOS at `264` since `699f517`, Swift at
+`922` since `699f517`, Dart at `288` at this head. The framing in §59.6 and §60 does not change with that: the shared
+parser still has zero production call sites on any port, so this is the contract being proven, not subtitles becoming
+reachable.
+
+**62.4 Android artifacts exist again, and what that buys.** Job `141624045290` uploaded artifact
+`release-Android-2.0.0-22` (id `15346382433`, `126541475 bytes`), and the job log names the two files inside it:
+`CCloud-Android-2.0.0-22-internal-debug-signed.apk` and `CCloud-Android-2.0.0-22-internal-debug-signed.aab`. At
+`699f517` that job was red at `Analyze`, so no Android artifact existed for the head at all; restoring it is what makes
+the owner's Android phone and Android TV device rows installable. These are **internal debug-signed** build outputs for
+device verification: no production signing, no store upload, no distribution label moved, and nothing was installed by
+me on any device or in the owner's session.
+
+**62.5 Two facts preserved rather than restated as closed.** §C remains **development-accepted and device-open** (§60.5):
+no push in this round touched that question, and §57.4's in-place `switchChannel` guard sentence stays superseded by
+§60.1 with **no guard code written** — the real shape (a per-attempt listener inside `loadMedia`, attached before
+`P.video.load()` at `:104`) remains a design note awaiting device evidence. §60.3 (`live_player_failover.test.js:711`
+has no discriminating power against the guard) and §60.4 (`parseInto` accumulates `textContent` because the
+`innerHTML` setter at `:245-248` never resets it) stay **QUEUED for Round D, not applied**; this push deliberately
+carried neither, so the hosted readings above attribute to one one-line Dart change and nothing else.
+
+**62.6 Standing state, honesty notes, and the next exact action.** Branch `ci/github-first-foundation`; remote dev head
+`66e2649e02884d9ddef9f9ae8e3747dce6694aa2`; `main`
+`6dfd925095b0090b623443f396388fd4d552db63`, unmoved. §62 itself is **local and unpushed** — the round's single push had
+to carry the repair, so this section and its predictions ride the next push. One honesty note about how: the first
+draft of the §62.1 commit message claimed 48 added lines when `git diff --numstat` prints 41; while that commit was
+still unpushed and outside every protected range I corrected the message so the record matches the diff, and the tree
+hash before and after was identical (`bcf14e8f6fa85b445e79157ad38765cc01bf9db6`), so no content moved and the pushed
+range was untouched. Append-only proof for every ledger commit in this round: `git diff -U0 | grep -c '^-[^-]'` =
+`0` for all three files, per commit. **Ownership conflicts: none** — one writer, and no teammate touched `Tests/`,
+`Sources/`, `flutter_app/`, `webos_app/`, `.github/` or the ledgers. **Carried NOT VERIFIED list, unchanged in
+substance:** every behavior on a real TV, phone, tablet or emulator, including the whole Android row this round merely
+made installable; the in-place `switchChannel` stale-`error` question; `rendererCapability` on any port; and everything
+gated by the four open owner decisions — internal Iran catalogue sourcing, the macOS count-only disclosure string,
+`automaticFailoverEnabled` as an active user-facing behavior, and external provider/source probing — plus the §54 items
+beyond Round C (playback, rendition-to-variant association, subtitle UI, webOS capability gate). **Next exact action:**
+one push of the §62 commits in the next round, then Round D — §60.3 and §60.4 applied with symbol anchors instead of
+numeric pins, and the §F Round C2 design checkpoint (variant selection, bandwidth ranking, rendition-to-variant
+association, second-fetch lifecycle, cancellation and stale-response rules) written before any C2 code. Verdict
+unchanged: **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
