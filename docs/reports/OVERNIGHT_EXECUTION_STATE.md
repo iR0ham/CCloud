@@ -1994,3 +1994,42 @@ Plan §40 carries the argument; this is the checkpoint. Head at assignment `5ff6
   smallest form is the identity check already at `player.js:110`) or goes on the device matrix instead.
 - **Device flag.** No TV, emulator or hardware evidence exists for the ladder; the H713 checklist from §47 still covers
   none of P2. Verdict: **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
+
+## task #104 settle (2026-11-30) - pushed head `a59f09e` is CI-RED on one harness assertion, and the fix is committed unpushed
+
+- **Branch.** `ci/github-first-foundation`. **HEAD:** `a59f09ebcb7d2895f038eabb91f2b68208a0238b`
+  (= docs commit `a59f09e` on top of `aea0d0f`). **Last verified remote SHA:** `a59f09e` for the dev branch,
+  `6dfd925095b0090b623443f396388fd4d552db63` for `main`; re-read with `ls-remote` after the push and unchanged.
+- **Active round.** Closed as **PARTIALLY GREEN, one RED in the test harness**, not left running. The round spent its
+  one push and, per instruction, did not spend a second. Unpushed local work exists and is listed below.
+- **Completed SHAs this round.** Pushed: `aea0d0f` (one harness line at `Tests/webos/live_player_failover.test.js:201`
+  plus the §56 record) and `a59f09e` (§57 + the two dated corrections, docs only). Local, unpushed: the `2/2`
+  `parseInto` text-capture fix at `:186`/`:190` bundled with the §58 records in all three ledgers.
+- **Run ids and terminal states on `a59f09e`.** Quality `46339710656` success — `141588219735` repository hygiene,
+  `141588219989` workflow lint, `141588220031` version consistency, `141588220060` dependency vulnerability scan,
+  `141588220079` required NOTICE files, `141588220082` secret scan. Build `46339710679` success — eight jobs including
+  `141589930864` Windows installer install + smoke test, `141589930844` runtime smoke, `141589930788` compatibility
+  package, `141588220715` Dart analyze, `141588220707` android APK+AAB, `141588220683` webOS IPK, `141588220593`
+  Windows release build, `141588220539` macOS arm64 build. CI `46339710530` **failure** — `141588219639` webOS
+  validation failed; `141588219948` Flutter, `141588219990` macOS typecheck, `141588220108` metadata succeeded;
+  `141588221035` Live API verification skipped (its normal state on a push). No job was pending when read.
+- **Actual printed counts.** webOS `# tests 260`, `# suites 0`, `# pass 259`, `# fail 1`, `# cancelled 0`,
+  `# skipped 0`, `# todo 0`. Swift `typecheck OK (54 files)`, `==> live foundation assertions: 890 (floor 833)`.
+  Flutter `No issues found! (ran in 11.7s)`, `🎉 285 tests passed, 1 skipped.` The sole RED: `not ok 161 - a superseded
+  build cannot drive the live row, and the current build still can` at `Tests/webos/live_player_failover.test.js:680`,
+  aborting at `:711` with `'' !== '۰:۰۰'` — a fake-DOM tokenizer gap, not a player defect.
+- **Windows.** Install-and-launch proof now on **both** `09c26e5` (re-run attempt 2, job `141585151127`) and `a59f09e`
+  (job `141589930864`), sizes 26648045 / 26647551 bytes for build 22 — an observation, never a pin. §56's statement that
+  the current head lacked this proof is superseded; it stays in place as written history.
+- **Ownership conflicts.** None. One writer for the round; no teammate touched `Tests/webos/`, `webos_app/`, `Sources/`,
+  `flutter_app/`, `.github/` or the ledgers during it.
+- **Unresolved owner decisions (decisions, not failures).** Internal Iran catalogue; macOS count-only disclosure string;
+  `automaticFailoverEnabled` as an active user-facing behavior; external provider/source probing. Plus the §54 subtitle
+  items, which stay later work, and one queued cosmetic comment fix at `live_source_composer.js:554-555` that §57.3(c)
+  records rather than changes.
+- **Next exact action.** Push the committed `2/2` harness fix with its §59 record — one push, then read the webOS job:
+  expect `# tests 260 / # pass 260 / # fail 0` with `ok 161` present. If `:711` still aborts, the tokenizer diagnosis is
+  wrong and belongs back at phase 1, not a weakened assertion.
+- **Device flag.** No TV, emulator or hardware run has ever exercised the ladder; `switchChannel`'s in-place rebuild
+  leaves the cross-generation stale-error question open on real webOS. The H713 checklist from §47 still covers none of
+  P2. Verdict: **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**

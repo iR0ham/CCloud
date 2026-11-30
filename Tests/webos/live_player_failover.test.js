@@ -183,11 +183,11 @@ function parseInto(root, html, dom) {
   let i = 0;
   while (i < html.length) {
     const lt = html.indexOf('<', i);
-    if (lt === -1) break;
+    if (lt === -1) { stack[stack.length - 1].textContent += html.slice(i); break; } // text after the last tag
     const gt = html.indexOf('>', lt);
     if (gt === -1) break;
     let inner = html.slice(lt + 1, gt);
-    i = gt + 1;
+    stack[stack.length - 1].textContent += html.slice(i, lt); i = gt + 1; // text belongs to the element open on the stack
     if (inner.charAt(0) === '/') {
       if (stack.length > 1) stack.pop();
       continue;

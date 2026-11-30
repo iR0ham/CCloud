@@ -5150,3 +5150,83 @@ established), and all four owner decisions in §A of the directive.
 exact content at `09c26e5` attempt 2, so a RED there is a fresh upstream event rather than our diff. The RED *shape*
 remains the discriminator: a `TypeError` naming the test file means a harness seam, an assertion quoting
 `visibleDump` means the player, and only the second one would be a P2 defect.
+
+---
+
+## 58. TASK #104 settle (2026-11-30): the pushed head prints `# tests 260 / # pass 259 / # fail 1`, the one RED is my tokenizer dropping template text, and §C is now partly executed-green with its exact boundary printed
+
+**58.1 The hosted outcome on the pushed head.** Push range `09c26e5..a59f09ebcb7d2895f038eabb91f2b68208a0238b`
+(`aea0d0f` + `a59f09e`), dev head now `a59f09e`, `main` still `6dfd925095b0090b623443f396388fd4d552db63`.
+Quality `46339710656` success — six jobs green: `141588219735` hygiene, `141588219989` workflow lint,
+`141588220031` version consistency, `141588220060` dependency vulnerability scan, `141588220079` required NOTICE
+files, `141588220082` secret scan. Build `46339710679` success — all eight jobs green, installer job `141589930864`
+among them. CI `46339710530` **failure**: the webOS job `141588219639` printed `# tests 260`, `# suites 0`,
+**`# pass 259`, `# fail 1`**, `# cancelled 0`, `# skipped 0`, `# todo 0`; `141588219990` typecheck, `141588219948`
+Flutter and `141588220108` metadata green, `141588221035` Live API verification skipped as it always is on a push.
+Swift printed `typecheck OK (54 files)` and `==> live foundation assertions: 890 (floor 833)`; Flutter printed
+`No issues found! (ran in 11.7s)` and `🎉 285 tests passed, 1 skipped.` — the three predictions that were arithmetic
+hit exactly, and no floor, pin or case count moved to make them do so.
+
+**58.2 The single RED is my harness, and the printed evidence says which line.** `not ok 161 - a superseded build
+cannot drive the live row, and the current build still can`, `failureType: testCodeFailure`, at
+`Tests/webos/live_player_failover.test.js:680`, aborting on **`:711`** with `error: none wrote a duration into the
+current row`, `'' !== '۰:۰۰'`, `expected: '۰:۰۰'`, `actual: ''`. That is not thirteen aborts this time and not the
+player: the case asks what the overlay template puts in the duration slot before anything runs, and
+`parseInto` (`:181-211`) tokenizes only `<…>` spans — it never materializes the text between tags — so every parsed
+element starts with `textContent === ''`. The template at `webos_app/app/js/player.js:42` really does carry
+`۰:۰۰` there; the bytes were checked to be identical between the template literal and the assertion (`db b0 3a db b0
+db b0`, i.e. U+06F0 Persian zeros around an ASCII colon), so the expectation was right and the seam was blind.
+`:712` carries the same claim for the detached overlay and never executed. **LOCAL byte inspection of two literals,
+no project code executed.**
+*The fix, committed and deliberately unpushed:* `parseInto` now accumulates inter-tag text onto the element that is
+open on the stack and trailing text the same way — two single-line replacements at `:186` and `:190`, numstat **2/2**,
+file still 899 lines with the same thirteen `test(` sites, so §55's census and every `:NNN` citation into this file stay
+true. `node --check` passes — **LOCAL, syntax only**. The change is inert for production: every `textContent` use in
+`webos_app/app/js/` is a write (checked across all thirteen files), so nothing reads what the tokenizer now fills, and
+the only assertions that touch it are `:664` and `:897`, both of which overwrite it from player code.
+
+**58.3 What 259 green now proves about §C — and the exact line where that proof stops.** Twelve of the thirteen ladder
+cases executed green: `ok 154`–`ok 160` and `ok 162`–`ok 166`. For the owner's question that means, as *executed*
+evidence rather than reasoning:
+* `ok 160 - switching channel rebuilds the queue from the new row and drops every address of the old one` — the new
+  pass walks the new row's two addresses and never returns to either of the old row's.
+* `ok 162 - teardown leaves no controls timer, no source reference and no live player behind` — an `error`, `waiting`,
+  `loadedmetadata` and a play rejection fired on a torn-down element change nothing, not even `calls.load`.
+* `ok 166 - an armed seek belongs to the source that armed it, so a second load in one build cannot be driven by the
+  first` — the per-load identity guard, with its positive control that a real fraction does land.
+* `ok 156 - no address is re-tried within one pass, and the pass ends where the row ends` — four distinct addresses
+  buy exactly four attempts, and an error after exhaustion reloads nothing.
+* `not ok 161` got *partway* to the cross-build claim before it aborted: `:708`–`:710` ran and passed, which is the
+  executed proof that eight stale callbacks plus an in-flight play rejection on the replaced build's element neither
+  moved the current row off its anchor nor opened the failure screen nor cleared its spinner. What has **still not
+  executed anywhere** is `:711` onward — the untouched-duration claim, the detached overlay, `active()`,
+  `device.orderCalls.length === 2` (no replacement ladder was derived), and the timer ledger (`scheduled() === [4000]`)
+  — and also the last line, `:720`, which is what proves the guard does not simply swallow the *current* row's own
+  error. So §C's cross-build half is **partially executed and pending this harness fix**, not proven end to end.
+Unchanged from §57.4 and still open regardless of that fix: `switchChannel` rebuilds the ladder in place on one
+element under one generation, no case fires a stale error through that path, and whether a webOS video element emits
+one is a device question.
+
+**58.4 Windows, on two heads now.** The installer install-and-launch proof exists on `09c26e5` (attempt 2 of
+`46301688762`, §57.1) and again on `a59f09e` (job `141589930864`), printing
+`Installer under test: … CCloud-Windows-2.0.0-22-setup.exe (26647551 bytes)`,
+`Add/Remove Programs entry: name=[CCloud 2.0.0 (build 22)] version=[2.0.0] location=[C:\Program Files\CCloud\]`,
+`Window title: [CCloud]`, `OK: ccloud.exe started, owns a visible window titled CCloud, and stayed alive.`,
+`OK: setup.exe installed CCloud and the installed binary passed the launch smoke test.` and
+`Legal files are SHA-256 byte-equal to the canonical repository copies (14 compared)`. The two runs printed sizes
+494 bytes apart for the same version and build number, which is the standing reason the byte count is an observation
+and never a pin. The `media_kit` archive integrity failure did not recur in either run; its cause remains unknown.
+
+**58.5 Next round, predicted before it is pushed.** One push of the committed `2/2` harness fix plus its record. Expect
+webOS `# tests 260`, `# suites 0`, `# pass 260`, `# fail 0`, `# cancelled 0`, `# skipped 0`, `# todo 0`, and `ok 161`
+among the passes. Swift `typecheck OK (54 files)` / `890 (floor 833)`, Flutter `No issues found!` /
+`🎉 285 tests passed, 1 skipped.`, Quality six green, Build green on this content twice already. Discriminator
+unchanged: a `TypeError` naming the file is a seam, an assertion quoting `visibleDump` is the player, and a text
+literal that disagrees with `player.js:42` is the tokenizer.
+
+**58.6 Standing state.** `main` byte-untouched; no `MIN_ASSERTIONS`, `LEDGER`, `EXPECTED_FILES` or floor moved anywhere
+in this round; no existing test skipped, weakened or deleted; the round spent exactly one push and stopped there, and
+the correction above is held unpushed on purpose. Still NOT VERIFIED: any device or emulator behavior of the ladder,
+the in-place-switch stale error, and the subtitle items of §54 (decisions only). Verdict:
+**DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED**, with the P2 suite now 259/260 executed-green and the remaining RED
+located in the test harness, not in `webos_app`.
