@@ -6216,3 +6216,74 @@ six literals.**
 not certify device behaviour, and they do not close the guard counterfactual: no runner has executed a guard-less product
 variant (§65.2). `node --check` on the edited file passed, disclosed as LOCAL syntax checking, which proves parsing and
 nothing else.
+
+
+### §65.1 — settle: the push repeated all six literals at zero delta, and the row-identity prediction hit exactly
+
+Read only after §65.0 was committed and pushed, so the predictions above are falsifiable rather than retrospective.
+
+**Range and remote.** Pushed once: `3289497..a6aed88` (`a6aed882818dd1d399551b50d06258c162002541`). `main` stayed
+byte-identical at `6dfd925095b0090b623443f396388fd4d552db63`. `git diff --numstat 3289497..a6aed88`:
+`EXECUTION_LOG.md` `62/0`, `Tests/webos/live_player_failover.test.js` `1/1`, `docs/reports/DEVICE_VALIDATION_MATRIX.md`
+`33/0`, `docs/reports/OVERNIGHT_EXECUTION_STATE.md` `49/0`, `docs/reports/PENDING_WORK_COMPLETION_PLAN.md` `414/0`.
+
+**Push gate, as measured before the push.** dev `3289497752481a6f768105473b918d8b57e84aa6`, `main` `6dfd925095b0090b623443f396388fd4d552db63`,
+`git status --porcelain` empty, `total_count` `0` for `status=in_progress` and `0` for `status=queued` on the branch. One
+push for the whole task, including the §65, §65.0 and comment commits.
+
+**Predicted vs printed.**
+
+| # | Literal | Predicted | Printed at `a6aed88` | Delta |
+|---|---|---|---|---|
+| 1 | webOS census | `264 / 0 / 264 / 0 / 0 / 0 / 0` | `# tests 264`, `# suites 0`, `# pass 264`, `# fail 0`, `# cancelled 0`, `# skipped 0`, `# todo 0` | **0** |
+| 2 | Swift | `typecheck OK (54 files)` + `922 (floor 833)` | `typecheck OK (54 files)`, `==> live foundation assertions: 922 (floor 833)` | **0** |
+| 3 | Flutter analyze | `No issues found!` | `No issues found! (ran in 19.1s)` | **0** |
+| 4 | Flutter tests | `288 passed, 1 skipped` | `🎉 288 tests passed, 1 skipped.` | **0** |
+| 5 | Quality | six jobs green | six jobs `completed/success` | **0** |
+| 6 | Build | eight jobs green + installer proof lines | eight jobs `completed/success`, lines present | **0** |
+
+Three non-pin observations, recorded so nobody later mistakes them for regressions: the analyze duration moved `15.8s` →
+`19.1s`, the installer's printed size moved `26647614` → `26647658` bytes, and `release-Android-2.0.0-22` measured
+`126541483` against `126541481` at `3289497` and `126541479` at `ffe9615`. Wall-clock durations and container byte counts
+are not pins and were never treated as such.
+
+**Runs and jobs, all `completed/success` on attempt 1 at this head (verified with `ls-remote`, not `headRefOid`).** CI
+`46358887657` — `141649277393` macOS arm64 typecheck, `141649277726` Flutter analyze and tests, `141649277792` Version
+and canonical metadata, `141649277794` webOS static JS/JSON/service validation, `141649279496` Live API verification
+(`skipped`, the normal state for a non-tag push). Quality `46358887702` — `141649277717` Required NOTICE files,
+`141649278055` Dependency vulnerability scan, `141649278069` Workflow lint, `141649278084` Secret scan, `141649278169`
+Repository hygiene, `141649278171` Version consistency. Build `46358887677` — `141649278619` macOS arm64 build,
+`141649278760` Windows Dart analyze, `141649278905` Windows release build, `141649279016` webOS IPK, `141649279030`
+Android/TV universal APK + AAB, `141651448436` Windows compatibility package (Skia), `141651448480` Windows installer
+install + smoke test, `141651448505` Windows runtime smoke test.
+
+**The TAP evidence, verbatim.** Job `141649277794` carries **264** `# Subtest:` lines, **264** `ok …` rows and **zero**
+`not ok` rows. The two rows whose identity §65.0 predicted:
+
+```
+ok 161 - switching channel rebuilds the queue from the new row and drops every address of the old one
+ok 162 - a superseded build cannot drive the live row, and the current build still can
+```
+
+Each title appears exactly once as an `ok` row — and once more as its own `# Subtest:` header, which is why a raw grep for
+either string returns two hits — and no `not ok` row exists anywhere in the log. The indices are exactly what §64.1
+recorded, which retires the earlier `ok 161` mislabel a second time, on a different head, rather than by argument.
+
+**What this settle buys.** The `1/1` comment commit `554bf8b` is now hosted-proven inert: the census stayed 264 and the
+pass stayed 264, so the edit added no case, hid no case, and changed no executed statement. That is the specific claim
+§65.0 made, and it is the reason the round was worth a push at all — the qualifications in §65 describe a discrimination
+structure, and this confirms the file describing it is still the same file the runner executed.
+
+**Artifacts at this head.** `release-Android-2.0.0-22` `15349009969`, `release-macOS-2.0.0-22` `15349652673`,
+`release-webOS-2.0.0-22` `15349626537`, `release-Windows-2.0.0-22` `15348923733`, `CCloud-windows-x64-setup`
+`15349547557`, `CCloud-windows-x64` `15349123186`, `CCloud-windows-x64-compat` `15349183573`, `windows-smoke-evidence`
+`15349387916`, `windows-installer-smoke-evidence` `15348859024`, `windows-smoke-compat-evidence` `15349972204`. The
+Android leg printed its badging and merged-manifest proofs (`versionCode='22' versionName='2.0.0'`,
+`android.software.leanback`, `leanback-launchable-activity`, `@drawable/tv_banner`) and
+`APK/AAB legal assertions passed: 14 files per package`; the installer leg printed `Add/Remove Programs entry:
+name=[CCloud 2.0.0 (build 22)] version=[2.0.0]`, `Window title: [CCloud]`, both `OK:` lines, and `Legal files are
+SHA-256 byte-equal to the canonical repository copies (14 compared)`.
+
+**No ratchet moved.** No `MIN_ASSERTIONS`, `EXPECTED_FILES`, ceiling `LEDGER`, assertion floor, floor or fixture value was
+changed anywhere in this round, and no assertion was weakened, skipped or deleted — the only non-ledger file in the range
+differs by one comment line. Nothing needed absorbing: the round printed exactly the six predicted values.
