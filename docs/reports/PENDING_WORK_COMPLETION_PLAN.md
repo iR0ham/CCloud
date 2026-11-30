@@ -5640,3 +5640,58 @@ no workflow file mentions a `docs/` path at all; `.github/workflows/quality.yml`
 step matches only build-output directory patterns and binary/signing extensions, so a markdown report under
 `docs/reports/` cannot trip it. If Quality nevertheless turns red, the finding is that this basis was incomplete, and it
 gets recorded as such — not fixed by moving a threshold.
+
+**63.1 Settle, read after every run at `ffe9615` reached a terminal state and nothing was pending.** Post-push
+`git ls-remote origin`: dev `ffe9615351c245eff7016c4759b122bf1498d5c9`, `main`
+`6dfd925095b0090b623443f396388fd4d552db63` — byte-identical to the pre-push reading, and exactly one push was made.
+CI `46353525341` **completed/success** (jobs `141632236477` macOS typecheck, `141632236732` version and canonical
+metadata, `141632236753` webOS static JS/JSON/service validation, `141632236783` Flutter analyze and tests,
+`141632237785` Live API verification skipped — its normal push state); Quality `46353525247` **completed/success**
+(`141632236459` dependency vulnerability scan, `141632236733` required NOTICE files, `141632236762` version consistency,
+`141632236793` workflow lint, `141632236876` secret scan, `141632237057` repository hygiene); Build `46353525329`
+**completed/success**, attempt 1, all eight jobs (`141632237376` windows Dart analyze, `141632237605` webOS IPK,
+`141632237700` macOS arm64 build, `141632237725` android APK+AAB, `141632237734` windows release build,
+`141634099998` windows installer install + smoke test, `141634100003` windows runtime smoke test, `141634100042`
+windows compatibility package (Skia)).
+
+| §63.0 literal | printed at `ffe9615` | delta |
+| --- | --- | --- |
+| Flutter `Analyze` | `No issues found! (ran in 15.9s)` | **zero** (the wall clock is not part of the literal) |
+| Flutter `Test` | `🎉 288 tests passed, 1 skipped.` | **zero** |
+| webOS census | `# tests 264`, `# suites 0`, `# pass 264`, `# fail 0`, `# cancelled 0`, `# skipped 0`, `# todo 0` | **zero on all seven** |
+| Swift | `typecheck OK (54 files)`, `==> live foundation assertions: 922 (floor 833)` | **zero** |
+| Quality | six jobs, all completed/success | **zero** |
+| Build + installer | eight jobs completed/success; `Add/Remove Programs entry: name=[CCloud 2.0.0 (build 22)] version=[2.0.0]`, `Window title: [CCloud]`, `OK: ccloud.exe started, owns a visible window titled CCloud, and stayed alive.`, `OK: setup.exe installed CCloud and the installed binary passed the launch smoke test.`, `Legal files are SHA-256 byte-equal to the canonical repository copies (14 compared)` | **zero** |
+
+Two non-pin observations, recorded so nobody mistakes them for drift: the installer step reported
+`CCloud-Windows-2.0.0-22-setup.exe (26646570 bytes)` where the previous head printed `26648828 bytes`, and the Android
+artifact is `126541479 bytes` against `126541475` at `66e2649`. Neither byte count was ever a pinned literal — the
+installs are judged by the `Add/Remove Programs` entry, the window title and the two `OK:` lines, and the legal
+byte-equality check compares digests of the fourteen canonical files, not sizes.
+
+**The new report file did not move any gate.** `Repository hygiene` (`141632237057`) is the only Quality step that
+inspects the file list, and its log shows both `git ls-files | grep` predicates producing no output before the step
+succeeded: `docs/reports/DEVICE_VALIDATION_MATRIX.md` matches neither the build-output directory pattern nor the
+binary/signing extension pattern, which is exactly what §63.0 predicted from the workflow text. So §63.0's basis held;
+the reasoning that `Tests/live-foundation/run.sh:83` is the only `docs/reports` reference in the gate surface, and that
+no workflow names a `docs/` path, needs no correction.
+
+**Artifacts restored at this head, with ids actually read:** `release-Android-2.0.0-22` `15347636550`,
+`release-macOS-2.0.0-22` `15346864476`, `release-webOS-2.0.0-22` `15346299969`, `release-Windows-2.0.0-22`
+`15347054422`, `CCloud-windows-x64-setup` `15347810641`, plus `CCloud-windows-x64` `15348250409`,
+`CCloud-windows-x64-compat` `15347319803` and the three smoke-evidence artifacts. The Android leg is green again, so the
+owner's phone and Android TV device rows remain installable at the new head, still as internal debug-signed build output
+and not as a distribution.
+
+**Round C stays a contract round.** The three Dart cases — `a rendition-bearing document stays a channel list with its
+three rows`, `a counted rendition never becomes an address, a member or a source`, `a catalog encoded from the rendition
+parse holds no rendition reference` — printed as passes in `141632236783`, so they are executed rather than merely
+present on every push, not just once. The shared parser still has **zero production call sites** on all three ports, so
+nothing user-visible changed and no subtitle playback is claimed here.
+
+**Carried forward unchanged:** §C is **development-accepted and device-open**; §57.4's in-place `switchChannel` guard
+sentence stays superseded by §60.1 with **no guard code written anywhere**; §60.3 and §60.4 were still queued at the
+moment of this push — the range `66e2649..ffe9615` contains no `Tests/` change, which is what keeps the zero deltas
+above attributable to documentation alone. Step 3 of this round applies them locally afterwards, and §63.2 states their
+exact status. Append-only proof for the ledger commits in the pushed range: `0` deleted lines for `1c32bec`, `aefa8bf`,
+`8443c23` and `ffe9615` each, measured with `git show --format="" -U0 <sha> | grep -c '^-[^-]'`.
