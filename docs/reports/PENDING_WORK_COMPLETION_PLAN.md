@@ -6086,3 +6086,78 @@ user's catalog silently stops saving. macOS still intentionally has **no** user-
 `credentialNote` getter exist only on Flutter (`flutter_app/lib/core/live_multi_source.dart:88`, `:151-152`), and
 `Sources/Core/LiveMultiSource.swift:44-45` records that fact rather than working around it. Adding macOS copy is an owner
 decision (§7.2 of the matrix), not a Round D task.
+
+
+## 65. TASK #119 (2026-11-30): the three attribution qualifications the Test Engineer's independent read produced, each with the site I re-verified
+
+The ordinal question is already settled in §64.1 and is **not** repeated here: the guard case is
+`ok 162 - a superseded build cannot drive the live row, and the current build still can`
+(`Tests/webos/live_player_failover.test.js:680`), and `ok 161` is the switch-channel case (`:649`). §64.1 carries that
+correction; this section adds only what §64.1 does not say. Everything below was read by me at this head, not inherited
+from the adjudication. Subsection numbers §65.0, §65.1 and §65.2 are reserved for this round's predictions, settle and
+carried limits, so the three qualifications below are unnumbered.
+
+### Qualification 1 — what `:711`'s `#p-cur` half is actually entitled to
+
+The assertion file uses `assert` from `node:assert/strict` (`:45`), so `assert.equal` **aborts the test function at the
+first failure** — there is no soft-assertion mode. Which line goes RED is therefore load-bearing information, not
+cosmetic.
+
+Under **full** removal of the `liveMedia` wrapper (`webos_app/app/js/player.js:495-501`, the guard that compares `P.gen`
+against the captured `gen`), the case does not reach `:711` at all. The stale `error` fired at `:698` runs `onVideoError`
+(`player.js:299`), which calls `advanceAttempt` (`player.js:473-478`), which calls `loadMedia(P.ladder[P.ladderPos], 0)`
+against the **module-level** `P` — and `P` was replaced by the second `open()` (`player.js:56-63`, `gen: ++GEN` at
+`:62`), so `P.video` is the *current* row's element. The current row walks off its anchor `E` onto `D`, and the first
+assertion after the fires — `:708` (`assert.equal(view.video.src, E, 'no stale callback moved the current row off its
+address')`) — is where the case aborts.
+
+`:711` is therefore **reached-as-RED only for the narrower and more realistic mutant** in which the `timeupdate` binding
+at `player.js:88` is left unguarded while the sibling bindings (`:83`-`:89`) stay wrapped. In that shape `onTimeUpdate`
+(`player.js:177-181`) reads `var v = P.video, o = P.overlay` and writes `o.querySelector('#p-cur')`, so a stale
+`timeupdate` lands in the **current** row's time slot and nothing else moves. Recorded precisely:
+
+- The assertion **extends** the case's coverage to the un-guarded-`timeupdate`-binding shape, and it is the file's only
+  assertion that can catch that shape — `#p-cur` appears exactly once in the whole file, at `:711` (grep-verified).
+- It does **not** make the whole case discriminating. `:708` is the line that catches the whole-wrapper shape, and `:712`
+  (`assert.equal(stale.overlay.querySelector('#p-dur').textContent, '۰:۰۰', …)`) is the line that can catch the
+  un-guarded-`loadedmetadata` shape at all, because the live branch would write `زنده` into the detached overlay
+  (`player.js:90-93`). The three lines partition the mutant space; no single one of them carries it.
+- The `#p-dur` half of the same physical line (`:711`, first statement) **remains pass-by-construction** for the reason
+  already documented: `loadedmetadata` writes through the build-local `overlay` (`player.js:92`), never through
+  `P.overlay`, so a stale write can never reach the current row's duration slot and that statement cannot fail for that
+  cause. A green hosted run does not change this.
+
+### Qualification 2 — the precondition at `:702` is load-bearing, and is now self-documenting
+
+`view.video.currentTime = 20; stale.video.fire('timeupdate');` (`:702`) is what makes the assertion able to see anything.
+`CC.fmtTime` (`webos_app/app/js/util.js:20-29`) turns `20` into `۰:۲۰`, which differs from the markup seed `۰:۰۰` written
+into `#p-cur` by the overlay template (`player.js:38`). The fake media element initialises `currentTime: 0` (`:227`), so
+without the offset write `CC.fmtTime(0)` prints exactly the seed value and the `#p-cur` assertion would hold **even if an
+unguarded stale write reached the row** — silently degrading from discriminating to pass-by-construction.
+
+Two consequences, both intended: the qualification is recorded here, **and** the line now says so in the file. The edit
+is comment-only and line-neutral: `git diff --numstat` `1/1` on that file, `wc -l` still `899`, and the single
+`-702 +702` hunk header proves nothing moved. Because it names the **slot** (`#p-cur`) rather than an assertion index, it
+stays accurate if the case's position in the TAP stream ever shifts.
+
+### Qualification 3 — the `duration = 42` literal inside `:721` is decorative on the live branch
+
+`:721` sets `view.video.duration = 42` and then fires `loadedmetadata` on the current row, asserting `#p-dur` reads
+`زنده`. `liveOpts` (`:436`) returns `live: true` at `:439`, so the ternary at `player.js:92` takes the live word
+**regardless of the duration value** — the number feeds the assertion's outcome in no way. The same pattern exists in the
+closing seek case, which sets `duration = 100` (`:894`) and asserts the identical slot at `:897`-`:898`; that is the
+"same slot the live tail pins" that `:721`'s own message refers to.
+
+The assertion itself is **not** a defect and is not being changed: it is a genuine positive control against an
+over-broad guard — if the `GEN` comparison swallowed the current build's own callbacks, this is the line that would go
+RED. Only the literal is decorative. A non-live (`opts.live === false`) sibling case is the shape where the same write
+would become load-bearing, and no such case exists in this file today; that is a scope observation for a future round, not
+a deficiency in `:721`.
+
+### What this section does not do
+
+No assertion was added, weakened, skipped or deleted; no expected literal changed; no statement moved line; no fixture,
+product file, workflow, manifest or dependency path is in this round. `player.js` is untouched, so the guard's existence
+is still a source fact rather than a device fact. §C stays **development-accepted and device-open**, §57.4's guard
+sentence stays superseded with **no guard code written**, and the counterfactual limit stated in §64.1 is carried forward
+unchanged in §65.2.
