@@ -2191,3 +2191,44 @@ Plan §40 carries the argument; this is the checkpoint. Head at assignment `5ff6
 - **Next action.** One push of the §62 record commits in the next round, then Round D: apply §60.3 and §60.4 with symbol
   anchors, and write §F's Round C2 design checkpoint before any C2 code. Verdict unchanged:
   **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
+
+## task #113 — docs-only push of `66e2649..ffe9615`, then the Round D harness slice applied locally (2026-11-30) — PUSH SETTLED GREEN, harness slice UNPUSHED
+
+- **Branch / HEAD / remote at handoff.** Branch `ci/github-first-foundation`. Pushed range `66e2649..ffe9615`
+  (`1c32bec`, `aefa8bf`, `8443c23`, `ffe9615`) — documentation only, four commits, no `Sources/`, `webos_app/`,
+  `flutter_app/`, `Tests/`, `.github/`, manifest, workflow or dependency path. Remote dev
+  `ffe9615351c245eff7016c4759b122bf1498d5c9`; `main` `6dfd925095b0090b623443f396388fd4d552db63`, never targeted. Local
+  HEAD afterwards is **ahead by the unpushed** §63.1, §63.2 and harness-slice commits.
+- **Completed SHAs and CI.** CI `46353525341`, Quality `46353525247`, Build `46353525329` — all `completed/success`,
+  attempt 1. §63.1 carries the fifteen job ids actually read. **Predicted versus printed: zero delta on all six
+  literals**, so §63.0's docs-only reasoning held; the new `DEVICE_VALIDATION_MATRIX.md` moved no gate, evidenced by the
+  hygiene job's two empty `git ls-files | grep` predicates.
+- **Actual test counts and failures (hosted, this head).** webOS `264` tests, `264` pass, `0` fail, `0` cancelled,
+  `0` skipped, `0` suites, `0` todo. Flutter `288` passed and `1` skipped with `No issues found!`; the three Dart Round
+  C rendition cases print as passes, so they are executed on every push rather than merely present. Swift
+  `typecheck OK (54 files)` and `922` assertions against floor `833`. Windows installer proof lines reprinted, including
+  the fourteen-file legal digest equality.
+- **Artifacts for this head.** `release-Android-2.0.0-22` `15347636550`, `release-macOS-2.0.0-22` `15346864476`,
+  `release-webOS-2.0.0-22` `15346299969`, `release-Windows-2.0.0-22` `15347054422`, `CCloud-windows-x64-setup`
+  `15347810641`. Android stays internal debug-signed build output for device verification — no production signing, no
+  store upload, no distribution label movement, no install performed by me.
+- **Ownership conflicts: none.** `8443c23` is the project manager's authorship and was left byte-identical; the
+  shared-checkout ledger appends stayed serialized (one writer this round).
+- **Round D slice status.** §60.3 and §60.4 are **applied locally, unpushed**: `Tests/webos/live_player_failover.test.js`
+  `4/4` changed lines with `wc -l` still `899`, so all `:NNN` citations hold. §60.4 makes the fake `innerHTML` setter
+  reset `textContent`; §60.3 was rewritten against `#p-cur` because the duration slot is closure-local and therefore
+  cannot discriminate the `liveMedia` guard, and the record states the rejected alternatives with their line costs.
+- **Unresolved owner decisions (carried, not engineering failures).** Internal Iran playlist/catalogue inclusion; a
+  macOS count-only disclosure message; `automaticFailoverEnabled` as an active user-facing behavior; authorization to
+  probe external providers or sources. Nothing was decided on the owner's behalf and no probing occurred.
+- **NOT VERIFIED (carried forward in substance).** All device behavior — every TV, phone, tablet and emulator row,
+  including the Android row the artifacts merely make installable; the in-place `switchChannel` stale-`error` question,
+  still with **no guard code written**; `rendererCapability` on any port; subtitle playback, rendition-to-variant
+  association, subtitle UI and the webOS capability gate; and now the **edited webOS suite itself** — its green run and
+  the claimed red-on-guard-removal behaviour are arguments from source until the next hosted push proves them.
+  GitHub Actions remains the only record of execution; the only local checks were Git arithmetic, grep and
+  `node --check` (LOCAL syntax checking).
+- **Next action.** One push of the unpushed §63.1/§63.2 and harness commits, then read the webOS census against the
+  prediction `264 / 264 / 0`; a differing printed value is the finding and never absorbed by moving a floor. Then Round
+  D's persisted contract and §F's Round C2 design checkpoint. Verdict unchanged:
+  **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**

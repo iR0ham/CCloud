@@ -244,7 +244,7 @@ function makeElement(tag, dom) {
     set: function (html) {
       e.raw = String(html);
       for (const child of e.childNodes) child.parentNode = null;
-      e.childNodes = [];
+      e.childNodes = []; e.textContent = ''; // §60.4: a re-parse starts from no text, because parseInto appends
       parseInto(e, e.raw, dom);
     }
   });
@@ -699,7 +699,7 @@ test('a superseded build cannot drive the live row, and the current build still 
   stale.video.fire('waiting');
   stale.video.fire('canplay');
   stale.video.fire('playing');
-  stale.video.fire('timeupdate');
+  view.video.currentTime = 20; stale.video.fire('timeupdate'); // the row’s clock is ahead of its rendered slot, so an unguarded stale write shows up at once
   stale.video.fire('progress');
   stale.video.fire('loadedmetadata');
   stale.video.fire('ended');
@@ -708,7 +708,7 @@ test('a superseded build cannot drive the live row, and the current build still 
   assert.equal(view.video.src, E, 'no stale callback moved the current row off its address');
   assert.equal(errorBox(view).classList.contains('show'), false, 'none opened the failure screen');
   assert.equal(spinner(view).classList.contains('show'), true, 'none cleared the current spinner');
-  assert.equal(view.overlay.querySelector('#p-dur').textContent, '۰:۰۰', 'none wrote a duration into the current row');
+  assert.equal(view.overlay.querySelector('#p-dur').textContent, '۰:۰۰', 'none wrote a duration into the current row'); assert.equal(view.overlay.querySelector('#p-cur').textContent, '۰:۰۰', 'and none wrote a time, which is the guard’s own job: every time write goes through P.overlay');
   assert.equal(stale.overlay.querySelector('#p-dur').textContent, '۰:۰۰', 'and none reached the detached overlay');
   assert.equal(device.CC.player.active(), true, 'the player is still the live row the viewer is watching');
   assert.equal(device.orderCalls.length, 2, 'the stale events derived no replacement ladder');
@@ -718,7 +718,7 @@ test('a superseded build cannot drive the live row, and the current build still 
   assert.deepEqual(device.timers.scheduled(), [4000], 'which is the controls hide, not a teardown timer');
 
   view.video.fire('error');
-  assert.equal(view.video.src, D, 'the current build’s own error still advances, so the guard is not swallowing it');
+  assert.equal(view.video.src, D, 'the current build’s own error still advances, so the guard is not swallowing it'); view.video.duration = 42; view.video.fire('loadedmetadata'); assert.equal(view.overlay.querySelector('#p-dur').textContent, 'زنده', 'and its own metadata still renders the live word, the same slot the closing seek case pins on its live tail');
 });
 
 test('teardown leaves no controls timer, no source reference and no live player behind', function () {

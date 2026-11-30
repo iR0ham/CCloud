@@ -4162,3 +4162,49 @@ behavior, sentence, digit or setting changed - observability only, and the recor
   symbol anchors instead of numeric pins, and §F's Round C2 design checkpoint (variant selection, bandwidth ranking,
   rendition-to-variant association, second-fetch lifecycle, cancellation/stale-response/retry rules, platform differences)
   written before any C2 code. Verdict: **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
+
+## 2026-11-30 (full-stack engineer, task #113) - docs-only push of the §62 records and the device matrix, then the Round D harness slice applied line-neutrally
+
+- **Pre-state accepted and re-checked, not re-derived.** The project manager's numbers matched the checkout exactly:
+  dev `66e2649`, `main` `6dfd925095b0090b623443f396388fd4d552db63`, HEAD `8443c23`, porcelain clean, range
+  `66e2649..8443c23` = `1c32bec` + `aefa8bf` + `8443c23`. `8443c23` is the manager's
+  `docs/reports/DEVICE_VALIDATION_MATRIX.md` (447/0, new file) and was **not** amended, rewritten or edited by me.
+- **Step 1, pre-declared then pushed once.** §63.0 went in as `ffe9615` (31/0) with the six literals written before any
+  hosted log for this head was opened, plus the verified basis for the docs-only claim. Gate re-read immediately before
+  pushing: dev still `66e2649`, `main` byte-identical, porcelain clean, and `total_count` = `0` for both
+  `status=in_progress` and `status=queued`, so nothing could be cancelled. One push: `66e2649..ffe9615`; re-read after:
+  dev `ffe9615351c245eff7016c4759b122bf1498d5c9`, `main` unmoved.
+- **Step 2, settle: all six deltas zero.** CI `46353525341`, Quality `46353525247`, Build `46353525329` each
+  **completed/success** at attempt 1, with every job id read (§63.1). Printed: `No issues found! (ran in 15.9s)`,
+  `🎉 288 tests passed, 1 skipped.`, the seven webOS census lines at `264/0/264/0` and `0/0/0/0`,
+  `typecheck OK (54 files)`, `==> live foundation assertions: 922 (floor 833)`, six Quality jobs, eight Build jobs, and
+  the installer proof lines including `Legal files are SHA-256 byte-equal to the canonical repository copies
+  (14 compared)`. **Quality did not react to the new report file**: the hygiene job's log shows both
+  `git ls-files | grep` predicates producing empty output, and that step is the only Quality step inspecting the file
+  list. Artifacts at this head: `release-Android-2.0.0-22` `15347636550`, `release-macOS-2.0.0-22` `15346864476`,
+  `release-webOS-2.0.0-22` `15346299969`, `release-Windows-2.0.0-22` `15347054422`, `CCloud-windows-x64-setup`
+  `15347810641`. Two size differences (`26646570` vs `26648828` setup bytes, `126541479` vs `126541475` Android bytes)
+  are recorded as observations, never pins. No floor, `MIN_ASSERTIONS`, `EXPECTED_FILES` or ceiling `LEDGER` value moved.
+- **Step 3, the harness slice, local and unpushed.** §60.4 and §60.3 are applied in
+  `Tests/webos/live_player_failover.test.js` with `git diff --numstat` `4 4` and `wc -l` unchanged at `899`, so every
+  `:NNN` citation stays valid; the pinned lines were re-read after editing. §60.4 merges `e.textContent = ''` into the
+  existing reset at `:247` so a re-parse starts from no text. §60.3 could not be applied as written — `player.js:92`
+  paints the duration slot through the **build-local** `overlay`, so no current-overlay `#p-dur` assertion can fail when
+  `liveMedia` is removed — and was applied against the slot that is reachable, `#p-cur`, which
+  `player.js:177-181` writes through module-level `P.overlay`: the precondition joins `:702` and the assertion joins
+  `:711`, plus a positive control on `:721` proving the current build's own metadata still renders. Rejected forms and
+  their line costs are in §63.2. No existing assertion was weakened, skipped or deleted, and no product file moved.
+- **Verification actually performed.** GitHub Actions is still the only record of execution: no local build, test,
+  analyze, package, sign or render workload ran. Local work was `git` reconciliation, `grep`, `wc -l`, `git diff
+  --numstat` and `node --check` on the edited file — the last labeled **LOCAL syntax checking only**. Discrimination
+  claims for the edited suite are arguments from source; **hosted execution of that suite is NOT VERIFIED until the
+  next push**.
+- **Ledgers and append-only proof.** `ffe9615` 31/0, `488800c` (§63.1) 55/0, and this round's §63.2 (64/0) plus the
+  matching EXECUTION_LOG and OVERNIGHT sections: every ledger commit prints `0` for
+  `git show --format="" -U0 <sha> | grep -c '^-[^-]'`. **Ownership conflicts: none** — one writer, `8443c23` respected as
+  the manager's, and no teammate touched `Tests/`, `Sources/`, `flutter_app/`, `webos_app/` or `.github/` this round.
+- **Next exact action.** Push `ffe9615..` (§63.1, §63.2 and the harness slice) in the next round and read the webOS
+  census: `# tests 264 / # pass 264 / # fail 0` is the prediction for the edited suite; `ok 161` must stay green with
+  the guard intact. Then Round D proper on the persisted contract (`subtitleTracks`, `selectedSubtitleTrackId`,
+  `subtitlesEnabled`) and §F's Round C2 design checkpoint before any C2 code. Verdict:
+  **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**

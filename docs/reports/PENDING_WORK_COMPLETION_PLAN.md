@@ -5695,3 +5695,67 @@ moment of this push — the range `66e2649..ffe9615` contains no `Tests/` change
 above attributable to documentation alone. Step 3 of this round applies them locally afterwards, and §63.2 states their
 exact status. Append-only proof for the ledger commits in the pushed range: `0` deleted lines for `1c32bec`, `aefa8bf`,
 `8443c23` and `ffe9615` each, measured with `git show --format="" -U0 <sha> | grep -c '^-[^-]'`.
+
+**63.2 Round D harness slice, applied locally and deliberately unpushed.** Both queued notes (`§60.3`, `§60.4`) are now
+applied in `Tests/webos/live_player_failover.test.js` as a single **line-neutral** edit: `git diff --numstat` prints
+`4 4` and `wc -l` still prints `899`, so every `:NNN` citation this file owns keeps pointing at the statement it named.
+The cited lines were re-read after editing rather than trusted: `:186` and `:190` are still the `textContent +=` appends,
+`:201` still the `createElement` call, the `innerHTML` property still begins at `:242` with its setter body spanning
+`:245-248`, the case header still `:680`, both `#p-dur` reads still `:711` and `:712`, the composer-walk case still
+`:813`, and the closing live-slot assertion still `:897`.
+
+*What the pin survey found, before touching anything* (the requested pre-condition): no gate or suite pins this file's
+shape. `node --test Tests/webos/` at `ci.yml:178` takes a **directory**, so the census comes from `test(` sites and no
+workflow lists the files; the CI syntax step is `find webos_app/app webos_app/service -name '*.js'`, which never reads
+`Tests/`. The only `docs/reports` reference in the gate surface remains the comment at `Tests/live-foundation/run.sh:83`.
+Every `.length, NN` assertion in the suite is about domain sizes, not lines (`channel_identity.test.js:688` seventeen
+fields, `live_source_composer.test.js:296` and `live_multi_source.test.js:819` eleven cases, `store_writes.test.js:408`
+the 80-entry history cap, `live_attempt_order.test.js:264` thirty addresses), the two `split('\n')` helpers
+(`language_ceiling.test.js:88`, `live_multi_source.test.js:940`) strip comments from **product** sources under
+`JS_DIR = webos_app/app/js` and never index a test file, `EXPECTED_FILES` names only product modules, and
+`live_multi_source.test.js` locates that list with `indexOf('const EXPECTED_FILES = [')`, i.e. by literal text rather
+than by line number. The string `899` appears nowhere in `Tests/` as a count, and `:NNN` citations inside `Tests/webos`
+live only in comments, never in an assertion message or pinned string. The one size-sensitive assertion nearby,
+`strings.length > 40` in the no-disclosure walk, counts pushed strings per created element and is therefore insensitive
+to the text reset below.
+
+*§60.4* is merged into the existing reset statement: `:247` now reads `e.childNodes = []; e.textContent = ''` before
+`parseInto` runs at `:248`, so an element parsed twice starts from no text instead of appending to the previous parse.
+No line was added and the `:245-248` range still describes the setter body. The change is inert for today's suite —
+every `innerHTML` assignment in `player.js` (`:11` through `el`, `:253`, `:304`) begins with a tag, so the root-level
+append at `:186`/`:190` only ever added empty strings — which is what §60.4 measured; it removes a latent accumulation
+rather than fixing an observable defect.
+
+*§60.3* needed a correction of approach, recorded here because the queued note asked for the wrong slot. The current
+overlay's `#p-dur` **cannot** be made into a guard test in any phrasing: `player.js:90-93` writes that slot through the
+build-local `overlay` closure, so a superseded build's `loadedmetadata` can only ever paint its own detached overlay —
+removing `liveMedia` leaves the current row's duration slot untouched, which is precisely why `:711` was a
+template/tokenizer tripwire while `:712` is the assertion that actually reacts to guard removal. The reachable slot is
+the **time** one: `onTimeUpdate` at `player.js:177-181` reads `P.video` and writes `P.overlay`, both module-level, so a
+stale event that slips past the guard renders into the current row. The applied form therefore (i) puts the precondition
+on `:702` — `view.video.currentTime = 20;` on the same line as the stale `timeupdate` fire, so the live row's clock is
+ahead of its rendered slot while no current-build `timeupdate` has ever run, and (ii) adds a second assertion on `:711`
+that the current overlay's `#p-cur` still reads the markup value `۰:۰۰` (`player.js:38`). With `liveMedia` intact that
+write never happens; with it removed, the stale event renders `CC.fmtTime(20)` into the current row and `:711` fails —
+which is the discriminating power §60.3 asked for, on the current overlay. Because the expected value is the markup
+literal and not a formatted number, the assertion does not depend on `fmtTime`'s rendering, so no new constant is
+invented. (iii) The same line budget also carries the missing positive control at `:721`: the current build's own
+`loadedmetadata` still writes `زنده` into its own duration slot, the property `:897` pins for a fresh live build, which
+is what catches an over-broad guard that swallows the current row — the direction the case previously proved only for
+the error path.
+
+Alternatives considered and rejected, with their line cost: the literal `#p-dur` read on the current overlay, 0 net
+lines but 0 discriminating power for guard removal; converting `:711` instead of extending it, 0 net lines but it would
+delete an existing assertion, which the round forbids; making `#p-dur` genuinely reachable would mean changing
+`player.js:92` from the closure `overlay` to `P.overlay` — a product edit that alters the behaviour under test and is out
+of scope here. The applied form is the only one that is line-neutral, non-deleting, and able to fail on guard removal.
+
+*Predicted webOS census for this content, on the next push:* `# tests 264`, `# suites 0`, `# pass 264`, `# fail 0`,
+`# cancelled 0`, `# skipped 0`, `# todo 0` — this file keeps thirteen `test(` sites and the whole suite keeps 264,
+because statements added inside an existing case body cost zero tests under a directory-glob runner. Swift must still
+print `typecheck OK (54 files)` and `==> live foundation assertions: 922 (floor 833)`, and Flutter must still print
+`🎉 288 tests passed, 1 skipped.`: no product, Swift or Dart file moved. `node --check` was run on the edited file and
+passed — **LOCAL syntax checking only**, explicitly not a test run. Every claim in this section about what turns red is
+an argument from source; **hosted execution of the edited suite is NOT VERIFIED until the next push**, and if that run
+prints a different value, the printed value is the finding and gets corrected in a new commit rather than absorbed by a
+floor. No existing assertion was weakened, skipped or deleted, and `player.js` was not touched.
