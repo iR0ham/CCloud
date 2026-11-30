@@ -699,7 +699,7 @@ test('a superseded build cannot drive the live row, and the current build still 
   stale.video.fire('waiting');
   stale.video.fire('canplay');
   stale.video.fire('playing');
-  view.video.currentTime = 20; stale.video.fire('timeupdate'); // the row’s clock is ahead of its rendered slot, so an unguarded stale write shows up at once
+  view.video.currentTime = 20; stale.video.fire('timeupdate'); // load-bearing, not decoration: a non-default currentTime is what makes the current row’s #p-cur slot differ from its markup seed, so the #p-cur assertion below can see a stale write; deleting this write would silently turn that assertion into pass-by-construction
   stale.video.fire('progress');
   stale.video.fire('loadedmetadata');
   stale.video.fire('ended');
