@@ -3873,3 +3873,57 @@ behavior, sentence, digit or setting changed - observability only, and the recor
   subtitle code was written this round; §54 is decisions only. No device, emulator or TV-browser claim is made
   anywhere. **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED**, with the added qualifier that the P2 test evidence is
   RED-pending-rerun rather than green.
+
+## 2026-11-30 (full-stack engineer, task #104) - a re-run that cost no push restores the Windows installer proof on `09c26e5`, and the one-line harness fix goes out with the §57 record
+
+- **State verified before acting.** Branch `ci/github-first-foundation`, local HEAD `aea0d0f31799a9894ada1e672aecd120d342c072`,
+  worktree clean, one commit ahead. `git ls-remote origin`: dev
+  `09c26e5f0de4b16fc40d0e0823fbd3bfe3a10eb3`, `main`
+  `6dfd925095b0090b623443f396388fd4d552db63` — byte-identical, unmoved all round. Every run of the previous round was
+  terminal before anything was pushed (`46301688755` success, `46301688734` failure, `46301688762` on its attempt 2).
+- **The Windows proof, re-observed for zero pushes.** `gh run rerun 46301688762 --failed` on the same SHA reached
+  `completed / success` on attempt 2 with all eight jobs green (`141583529960` release build, `141583532201` android,
+  `141583570738` Dart analyze, `141583577806` macOS, `141583590448` webOS IPK, `141585151127` installer install + smoke,
+  `141585151145` Skia compatibility package, `141585151183` runtime smoke). Job `141585151127` printed
+  `Installer under test: … CCloud-Windows-2.0.0-22-setup.exe (26648045 bytes)`,
+  `Add/Remove Programs entry: name=[CCloud 2.0.0 (build 22)] version=[2.0.0] location=[C:\Program Files\CCloud\]`,
+  `Window title: [CCloud]`, `OK: ccloud.exe started, owns a visible window titled CCloud, and stayed alive.`,
+  `OK: setup.exe installed CCloud and the installed binary passed the launch smoke test.` and
+  `Legal files are SHA-256 byte-equal to the canonical repository copies (14 compared)`, with artifact
+  `windows-installer-smoke-evidence` (id `15340778928`). So the install-and-launch proof exists on **`09c26e5`** — the
+  byte count is an observation of that runner, not a pin.
+- **media_kit failed once, not twice.** Attempt 1 died at `CMakeLists.txt:43` of the `media_kit` Windows video-libs
+  plugin on an archive integrity check; attempt 2 of the identical SHA shows no integrity error, only two
+  `CMake Warning (dev)` lines at `:90` and `:126`, and builds the installer. Nothing in `pubspec`, CMake, the workflows
+  or the dependency set was changed to chase it, and none needed changing: the failure did not reproduce.
+- **The round’s single push.** `aea0d0f` (test harness `:201`, numstat **1/1**, plus the §56 record) together with this
+  docs-only §57 commit, dev `09c26e5` → the pushed head. Nothing under `webos_app/`, `Sources/`, `flutter_app/` or
+  `.github/` moved in this push at all — the only non-ledger file in it is one test line — and no floor, pin,
+  `MIN_ASSERTIONS`, `LEDGER` or `EXPECTED_FILES` entry was touched.
+- **Two dated ledger corrections, both additive.** §52.1 recorded `2/2` for `Tests/webos/store_writes.test.js` where
+  `git diff --numstat 149a0e2^ 149a0e2` prints `3 3`; §50.4(g) recorded zero `LinkHealth` hits in `webos_app/`, which
+  was exact at `72e4c1e` and went stale at P1 — the current head prints one (a doc comment at
+  `live_source_composer.js:557`), `attemptOrder` five, `deprioritiz` still zero, and the same sentence’s "`streams` 0
+  hits in `player.js`" is stale from P2 as well. Neither correction changes a conclusion; both are recorded in §57.3,
+  with the one comment line that P2 left false (`live_source_composer.js:554-555`) queued instead of edited.
+- **§C, with its boundary named.** The generation guard at `player.js:495-501` (captured `gen`, `++GEN` only in
+  `open()`) makes cross-build consumption impossible, and the executed cases `a superseded build cannot drive the live
+  row, and the current build still can`, `teardown leaves no controls timer, no source reference and no live player
+  behind`, `an armed seek belongs to the source that armed it…` and `switching channel rebuilds the queue from the new
+  row…` are what will demonstrate it once the pushed head prints green. The gap is `switchChannel`
+  (`player.js:289-296`), which rebuilds the ladder **in place** on the same element and the same generation: a late or
+  duplicate `error` for the previous row’s address would consume one step of the new row’s ladder, no case fires that
+  interleaving, and whether the platform emits such an event is a device question — NOT VERIFIED. §C is therefore
+  *bounded*, not closed.
+- **Workload discipline.** No local test, build, analyze or package run. The only local execution anywhere in this
+  round was `node --check` on the edited test file — **LOCAL, syntax only**. Everything a runner has not printed for
+  the pushed head is labelled NOT VERIFIED, and no green claim is made for it in this entry.
+- **Next-round prediction, exactly.** webOS `# tests 260`, `# suites 0`, `# pass 260`, `# fail 0`, `# cancelled 0`,
+  `# skipped 0`, `# todo 0`; Swift `typecheck OK (54 files)` and `==> live foundation assertions: 890 (floor 833)`;
+  Flutter `No issues found!` and `🎉 285 tests passed, 1 skipped.`; Quality six green jobs; Build reported from what
+  actually runs, with the windows chain known-good on this content at attempt 2. A `TypeError` naming the test file is
+  still a seam, an assertion quoting `visibleDump` is still the player.
+- **Owner decisions still open, as decisions not failures:** an internal Iran catalogue, a macOS count-only disclosure
+  string, making `automaticFailoverEnabled` an active behavior, and external provider probing. **Device flag:** the P2
+  ladder has never been exercised on a TV or emulator, and the in-place-switch stale-error question can only be closed
+  by one. **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**

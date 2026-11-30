@@ -5033,3 +5033,120 @@ No subtitle code was written; §54 remains decisions only. The webOS failover sl
 reviewed, with its acceptance evidence still open**, and no device, emulator or TV-browser claim is made anywhere in
 it. **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED** stands, now with the additional honest qualifier that the P2
 test evidence is RED-until-rerun rather than green.
+
+---
+
+## 57. TASK #104 (2026-11-30): a push-free re-run restores the Windows proof on `09c26e5`, one harness line is corrected and pushed, and §C is answered with its boundary named
+
+**57.1 The re-run that cost no push.** `gh run rerun 46301688762 --failed` re-ran only the failed workflow on the same
+SHA `09c26e5f0de4b16fc40d0e0823fbd3bfe3a10eb3`; nothing was pushed for it. Attempt 2 reached `completed / success`, and
+all eight of its jobs are green: `141583529960` windows / Windows release build, `141583532201` android / universal APK
++ AAB, `141583570738` windows / Dart analyze, `141583577806` macOS arm64 build, `141583590448` webOS IPK,
+`141585151127` Windows installer install + smoke test, `141585151145` Windows compatibility package (Skia),
+`141585151183` Windows runtime smoke test. The install-and-launch proof therefore exists, re-observed on **`09c26e5`**
+and nowhere earlier, with the literals `Installer under test: … CCloud-Windows-2.0.0-22-setup.exe (26648045 bytes)`,
+`Add/Remove Programs entry: name=[CCloud 2.0.0 (build 22)] version=[2.0.0] location=[C:\Program Files\CCloud\]`,
+`Window title: [CCloud]`, `OK: ccloud.exe started, owns a visible window titled CCloud, and stayed alive.`,
+`OK: setup.exe installed CCloud and the installed binary passed the launch smoke test.` and
+`Legal files are SHA-256 byte-equal to the canonical repository copies (14 compared)`; the evidence artifact is
+`windows-installer-smoke-evidence` (id `15340778928`, holding `windows-smoke-installed.png`). The byte count is an
+observation of that runner, not a pin, per the standing rule that installer size is never a threshold.
+*The media_kit failure did not repeat.* Attempt 1 died at
+`flutter/ephemeral/.plugin_symlinks/media_kit_libs_windows_video/windows/CMakeLists.txt:43` with the mpv archive
+failing its integrity check; attempt 2 of the *same* SHA prints no integrity error and only two `CMake Warning (dev)`
+lines at `:90` and `:126` of that same file, then builds the installer. So this is **one** failure, not two: an
+upstream fetch that did not repeat, with no repo change between the attempts. Nothing in `pubspec`, CMake, the
+workflows or the dependency set was touched, as instructed.
+
+**57.2 The round's single push, and its exact scope.** `aea0d0f` plus this docs-only commit, on
+`ci/github-first-foundation`, range starting at `09c26e5`. `aea0d0f` changes one line of test harness
+(`Tests/webos/live_player_failover.test.js:201`, **1/1**) and appends the §56 record; this commit appends §57 to the
+three ledgers. No file under `webos_app/`, `Tests/`, `Sources/`, `flutter_app/` or `.github/` changes here beyond what
+`aea0d0f` already carries, `main` stays at `6dfd925095b0090b623443f396388fd4d552db63`, and every run of the previous
+round was terminal before the push (`46301688755` success, `46301688734` failure, `46301688762` success on attempt 2).
+
+**57.3 Two dated corrections to earlier entries, both additive.**
+* **(a) §52.1's numstat.** `docs/reports/PENDING_WORK_COMPLETION_PLAN.md:4597-4598` records "**6/6** and **2/2** for
+  the two suites". `git diff --numstat 149a0e2^ 149a0e2` prints **`3 3`** for `Tests/webos/store_writes.test.js`; the
+  correct pair is 6/6 for `live_multi_source.test.js` and 3/3 for `store_writes.test.js`. The sentence's other three
+  readings (1/1 `screens/live.js`, 3/3 `store.js`, 6/6) match the print exactly. No conclusion moves: the three lines
+  were rationale text with byte-identical assertions, which is what §52.1 says of them and what §53's hosted green
+  confirmed. The record was wrong about arithmetic, not about behavior.
+* **(b) §50.4(g)'s grep-zero claim.** `docs/reports/PENDING_WORK_COMPLETION_PLAN.md:4471-4476` states that
+  `LinkHealth`, `attemptOrder` and `deprioritiz` each return **0** hits in `webos_app/`. That was exact at `72e4c1e`,
+  when it was written, and went stale with P1 (`60c2e66`) and P2 (`1353b47`). At the current head: `LinkHealth` **1**
+  hit — the doc comment at `webos_app/app/js/live_source_composer.js:557` — `attemptOrder` **5** (`:548` and `:578` of
+  the composer, `player.js:436`, `:456`, `:457`), `deprioritiz` still **0**. The one `LinkHealth` hit is prose naming
+  what the Swift controller does and stating that webOS has neither substrate, so the *substance* §50.4(g) supports —
+  "webOS has no health substrate at all" — is untouched; the grep evidence recorded for it is not. The same sentence's
+  "`0` hits for `streams` in that file" is stale the same way: `player.js:457` now reads `ch.streams`.
+* **(c) One more stale line found while making (b), recorded rather than fixed.** `live_source_composer.js:554-555`
+  still says "P1 lands the rule and no wiring: nothing calls this yet — `js/player.js` reads no `streams` field at
+  all". P2 wired it at `1353b47`, so that comment is false on the current head. It is a comment, not behavior, and
+  `webos_app/` is closed for this push, so the fix is a one-line doc edit queued for the next round rather than a
+  change smuggled into a settle commit.
+
+**57.4 §C's critical acceptance question, answered with the guard named and the gap named.** The question is whether an
+error callback from an old row or attempt can arrive after a new row's ladder is built and consume its first step. The
+mechanism that decides it is `liveMedia` at `player.js:495-501`: every media callback is bound through a wrapper that
+captured `gen = P.gen` at bind time, and `P` is rebuilt only by `open()`, which does `gen: ++GEN` at `:62`. A callback
+bound by a replaced build therefore returns at `:498` before it can touch the current row.
+*What the executed cases demonstrate* (these are the cases the runner reached last round and printed as RED only
+through the harness seam at `:201`; the pushed head is their first executed-green reading):
+* `a superseded build cannot drive the live row, and the current build still can` — builds row one, opens row two,
+  then fires `error`, `waiting`, `canplay`, `playing`, `timeupdate`, `progress`, `loadedmetadata` and `ended` on the
+  **old** element plus a real play rejection, and asserts the current row never left its anchor, no failure screen,
+  the spinner intact, no duration written into either overlay, `orderCalls.length` still 2 (no replacement ladder was
+  derived), and exactly one scheduled timer — the controls hide. It then fires `error` on the **current** element and
+  the ladder advances, which is what proves the guard is not simply swallowing events.
+* `teardown leaves no controls timer, no source reference and no live player behind` — after `close()`, `error`,
+  `waiting`, `loadedmetadata` and a play rejection on the torn-down element change nothing, not even `calls.load`, so
+  teardown invalidates outstanding callbacks.
+* `an armed seek belongs to the source that armed it, so a second load in one build cannot be driven by the first` —
+  the *per-load* identity guard at `player.js:110`, which is a different guard from the per-build generation one, and
+  is exercised with positive controls so it cannot be satisfied by a harness that cannot write `currentTime`.
+* `switching channel rebuilds the queue from the new row and drops every address of the old one` — the new pass walks
+  the new row's two addresses and never returns to either of the previous row's.
+*The boundary, stated rather than declared closed:* `switchChannel` at `player.js:289-296` rebuilds the ladder **in
+place** — same build, same `gen`, same media element. A late or duplicate `error` that the platform delivers for the
+previous row's address on that shared element is indistinguishable from a fresh one and would consume one step of the
+new row's ladder, skipping an address that was never tried. **No case fires that interleaving**, and whether a webOS
+video element emits an error for a superseded load is a device question — NOT VERIFIED by any run in this repository.
+The cost is bounded (a skipped address, never a re-tried dead one — `player.js:443-446` states both bounds) and the
+smallest correct guard, if a device shows the event exists, is the per-load identity check the seek arm already uses
+at `player.js:110`, applied in `onVideoError`. So §C reads: **no cross-build and no post-teardown consumption, proven
+by executed cases; one in-place-switch path neither guarded nor reproduced.** §C is not closed by this round.
+*The other §C items, with what actually proves them:* anchor-first ordering then array order — `the first attempt is
+the address the live screen already hands the player, and the ladder is the helper answer`
+(`live_player_failover.test.js:529`) and `an index anchor leads the list and the rest keeps array order`
+(`live_attempt_order.test.js:134`); dedupe — `identical addresses are tried once, at their first position` (`:176`),
+and the narrower truth is `live_source_composer.js:565-567`: dedupe is **exact-string**, so two spellings of one origin
+may legitimately both be tried, which must not be reported as origin-level dedupe; no input mutation — `the caller
+array and the row that holds it survive the call` (`:241`) plus `live_player_failover.test.js:545`; no health,
+preference or clock input — `the helper consumes only the row list and the anchor, and takes nothing else` (`:297`)
+and `the ladder is reached through the composer and takes no clock, timer or health input of its own`
+(`live_player_failover.test.js:813`), the latter being a source-region walk over `player.js`, so it is static evidence,
+not a fired callback, and is recorded as static; no magic retry limit — `the cap is the row's distinct address count,
+never a fixed number` (`:197`), with the honest note that «تلاش دوباره» starts a fresh pass each press, so pass count
+is viewer-driven by design and only the per-pass length is bounded; no address, host or query key in any string the TV
+could show — `no address, query key or host reaches any string the TV could show`
+(`live_player_failover.test.js:782`), which walks every element the device ever created, every attribute, style value
+and toast, and asserts zero matches while printing counts only.
+
+**57.5 What this round did not touch, and what still has no evidence.** No Round C parser work, no subtitle field or
+fixture, no `#EXT-X-MEDIA` code, no NB-1/NB-4 change, no new webOS file, no `screens/live.js` behavior change, no
+final-overlay copy change, no external probing, no tag/release/signing/install, no `main` movement. No floor, pin,
+`MIN_ASSERTIONS`, `LEDGER` or `EXPECTED_FILES` entry was moved. Still NOT VERIFIED after this round: the pushed head's
+own hosted counts (settled by §58), every ladder assertion on a real TV or emulator, the in-place-switch stale-error
+question above, the Windows mpv archive's reliability (one transient upstream failure observed, root cause not
+established), and all four owner decisions in §A of the directive.
+
+**57.6 Predictions for the pushed head, stated before the push.** The webOS validation job will print `# tests 260`,
+`# suites 0`, `# pass 260`, `# fail 0`, `# cancelled 0`, `# skipped 0`, `# todo 0` — the census total is unchanged from
+§56.7 because the fix is line-neutral and adds no case, and the thirteen `not ok 154`–`166` were all one
+`TypeError: dom.createElement is not a function`, so removing it removes all thirteen. Swift stays
+`typecheck OK (54 files)` with `==> live foundation assertions: 890 (floor 833)`; Flutter stays `No issues found!` and
+`🎉 285 tests passed, 1 skipped.`; Quality keeps six green jobs. On Build, the windows chain is now known-good on this
+exact content at `09c26e5` attempt 2, so a RED there is a fresh upstream event rather than our diff. The RED *shape*
+remains the discriminator: a `TypeError` naming the test file means a harness seam, an assertion quoting
+`visibleDump` means the player, and only the second one would be a P2 defect.

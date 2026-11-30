@@ -1944,3 +1944,53 @@ Plan §40 carries the argument; this is the checkpoint. Head at assignment `5ff6
   discriminator: a `TypeError` naming the test file means the seam, an assertion quoting `visibleDump` means the
   player. Swift/Flutter/Quality unchanged; the windows build needs its own re-run before it can be predicted.
   Verdict: **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
+
+## task #104 (2026-11-30) - the free re-run restored the Windows installer proof on `09c26e5`, the harness line went out alone, and §C is bounded rather than closed
+
+- **Branch / HEAD / remote.** Branch `ci/github-first-foundation`; HEAD before this push was
+  `aea0d0f31799a9894ada1e672aecd120d342c072` on a clean worktree; last verified remote dev SHA before pushing was
+  `09c26e5f0de4b16fc40d0e0823fbd3bfe3a10eb3`; `main`
+  `6dfd925095b0090b623443f396388fd4d552db63`, byte-identical and never touched. Active round: task #104, closing the P2
+  slice's acceptance evidence. Completed SHAs in the chain: `149a0e2` → `f3759b6` → `1353b47` → `09c26e5` → `aea0d0f` →
+  this docs commit.
+- **Run ids and terminal states.** Re-run of Build `46301688762` attempt 2 on the unchanged SHA: `completed / success`;
+  jobs `141583529960`, `141583532201`, `141583570738`, `141583577806`, `141583590448`, `141585151127`, `141585151145`,
+  `141585151183` all green. Previous round: Quality `46301688755` success, CI `46301688734` failure
+  (`# tests 260`, `# pass 247`, `# fail 13`), Build `46301688762` attempt 1 failure. §56’s line that “this head has no
+  installer install-and-launch proof” is superseded by the attempt-2 evidence above; it is left in place as the record
+  of what was true when it was written.
+- **Windows status.** The `media_kit` mpv-archive integrity failure occurred **once** and did not repeat on a re-run of
+  the same SHA, so it is an upstream transient, not a regression: no `pubspec`, CMake, workflow or dependency file was
+  changed. The installer was installed silently, registered in Add/Remove Programs as `CCloud 2.0.0 (build 22)`,
+  launched, owned a visible window titled `CCloud`, stayed alive, and its legal files came back SHA-256 byte-equal (14
+  compared). Root cause of the transient fetch failure is not established.
+- **This push.** One push only, `09c26e5` → `aea0d0f` plus one docs-only commit. Total non-ledger content: one test
+  line (`Tests/webos/live_player_failover.test.js:201`, numstat 1/1). No file under `webos_app/`, `Sources/`,
+  `flutter_app/` or `.github/` moved. No floor, pin, `MIN_ASSERTIONS`, `LEDGER` or `EXPECTED_FILES` value was adjusted.
+  Existing tests were not skipped, weakened or deleted; nothing was added to the case count, so the census stays 260.
+- **Ledger corrections issued this round (append-only, §57.3).** §52.1’s `2/2` for `store_writes.test.js` → the commit
+  prints `3 3`; §50.4(g)’s zero-hit `LinkHealth` grep → one hit at current head
+  (`live_source_composer.js:557`, a comment), `attemptOrder` five, `deprioritiz` zero, and the same sentence’s
+  zero-`streams`-in-`player.js` clause is stale from P2 too. One further comment line that P2 falsified
+  (`live_source_composer.js:554-555`, “nothing calls this yet”) is queued for the next round because `webos_app/` is
+  closed here.
+- **§C outcome, stated as evidence and as boundary.** Cross-build and post-teardown stale callbacks cannot consume a
+  ladder step — `liveMedia`’s captured `gen` versus `++GEN` in `open()` (`player.js:62`, `:495-501`) — and the executed
+  cases named in §57.4 are the demonstration once the pushed head prints them green. **Not** reproduced or guarded:
+  `switchChannel` (`player.js:289-296`) rebuilds the ladder in place on the same element and generation, so a late or
+  duplicate `error` for the previous row’s address would cost one step of the new row. Whether webOS emits such an
+  event is a device question — NOT VERIFIED.
+- **Actual counts for the pushed head: none yet.** Nothing has been called green for it. Prediction before the push:
+  webOS `# tests 260 / # suites 0 / # pass 260 / # fail 0 / # cancelled 0 / # skipped 0 / # todo 0`, Swift
+  `typecheck OK (54 files)` + `==> live foundation assertions: 890 (floor 833)`, Flutter `No issues found!` +
+  `🎉 285 tests passed, 1 skipped.`, Quality six green jobs, Build reported from what actually runs.
+- **Ownership conflicts.** None. One writer for the round; no teammate touched `Tests/webos/`, `webos_app/` or the
+  ledgers during it.
+- **Unresolved owner decisions (decisions, not failures).** Internal Iran catalogue; macOS count-only disclosure
+  string; `automaticFailoverEnabled` as an active user-facing behavior; external provider/source probing. All four stay
+  untouched, plus the §54 subtitle items that are still later work.
+- **Next exact action.** Read the pushed head’s Quality/CI/Build logs, take the real counts, then open §58 with the
+  settle and — if the suite is green — decide whether the in-place-switch stale error needs a per-load guard (its
+  smallest form is the identity check already at `player.js:110`) or goes on the device matrix instead.
+- **Device flag.** No TV, emulator or hardware evidence exists for the ladder; the H713 checklist from §47 still covers
+  none of P2. Verdict: **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
