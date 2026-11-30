@@ -3979,3 +3979,87 @@ behavior, sentence, digit or setting changed - observability only, and the recor
   `# tests 260 / # pass 260 / # fail 0` with `ok 161` among them, everything else already known-good on this content.
   **Device flag:** no TV or emulator has ever exercised the ladder, and the in-place-switch stale error can only be
   closed on one. **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
+
+## 2026-11-30 (full-stack engineer, task #106) - the single pinned push settles P2 green at `260 / 260 / 0`, §C's tail becomes executed evidence, and Round C is written as a contract round that stays unpushed
+
+- **Branch / HEAD / remote.** `ci/github-first-foundation`. The one push in this window was `a59f09e..a20c831703d12a43123fa5c7aa49d5fa59f5afc2`
+  (`0f3cdb9` harness fix + `a20c831` record) — nothing newer was sent, and `git ls-remote origin` read back
+  `a20c831703d12a43123fa5c7aa49d5fa59f5afc2` for the dev branch and `6dfd925095b0090b623443f396388fd4d552db63` for
+  `main`, so the last verified remote SHA *is* the pushed head and `main` never moved. Round C sits in new commits after
+  `a20c831` and stays UNPUSHED pending the leader's go-ahead. No commit in `09c26e5..a20c831` was amended, rebased,
+  reset, stashed or discarded while the Code Reviewer read that range.
+- **Terminal states and ids.** CI `46342157200` completed/success — webOS `141596079400`, macOS typecheck
+  `141596079576`, metadata `141596079617`, Flutter `141596079795`, Live API `141596081057` skipped. Quality
+  `46342157159` completed/success across six jobs (`141596079365` NOTICE, `141596079647` secret scan, `141596079668`
+  version consistency, `141596079669` dependency vulnerability scan, `141596079685` workflow lint, `141596079717`
+  repository hygiene). Build `46342157167` completed/success, 8/8 jobs, installer job `141597995112`.
+- **Actual printed counts.** webOS `# tests 260`, `# suites 0`, `# pass 260`, `# fail 0`, `# cancelled 0`,
+  `# skipped 0`, `# todo 0`, with `ok 161 - a superseded build cannot drive the live row, and the current build still
+  can` among the passes. Swift `typecheck OK (54 files)` and `==> live foundation assertions: 890 (floor 833)`. Flutter
+  `No issues found! (ran in 12.3s)` and `🎉 285 tests passed, 1 skipped.` Windows installer job printed
+  `CCloud-Windows-2.0.0-22-setup.exe (26647286 bytes)`, `Add/Remove Programs entry: name=[CCloud 2.0.0 (build 22)]
+  version=[2.0.0]`, `Window title: [CCloud]`, both `OK:` launch/install lines and `Legal files are SHA-256 byte-equal
+  to the canonical repository copies (14 compared)`.
+- **Prediction versus actual: zero delta.** §58.5 predicted all six literals above and the presence of `ok 161` green;
+  every one matched, including the `# pass` / `# fail` split that §57.6 had got wrong. The queued discriminator was
+  never needed, which is recorded as a hit rather than as luck: the tokenizer diagnosis was the reason the push was
+  worth spending at all.
+- **What §C now proves, and where it stops.** `ok 161` no longer aborts at `:711`, so the untouched-duration claim, the
+  detached overlay, `active()`, `device.orderCalls.length === 2` and the timer ledger, plus `:720`'s proof that the
+  guard still lets the *current* build's own error through, are now executed-green instead of reasoned-about — thirteen
+  of thirteen ladder cases on the runner. The residual hole is unchanged in kind and is a **device question, not a
+  passing claim**: whether a webOS element emits a stale media error when `src` is reassigned in place on one element
+  under one generation. **NOT VERIFIED on any device or emulator.**
+- **Round C (local, unpushed) is a contract round with no user-visible effect.** `#EXT-X-MEDIA` got an explicit branch
+  inside the comment skip on all three ports that counts lines spelling `TYPE=SUBTITLES` and carries nothing else — the
+  URI is never read, canonicalized or appended — plus one document-level `subtitleRenditionCount` field that is
+  deliberately not persisted. Repo-wide grep at this head re-proves the framing: `parse` has zero production call sites
+  on any port (Swift production calls only the module's URL helpers; its live entry is legacy `LiveTVM3U.parse` at
+  `Sources/Core/LiveTVM3UClient.swift:66`; webOS `parsePlaylist` appears only at definition and export; Dart's only
+  inside `playlist_parser.dart`), so **no subtitle became reachable and no playback is claimed**. Untouched: legacy
+  `parseM3u`, `unionRow`/`union` dedupe, `primaryStream` semantics, the §51.2 ladder rule; no new numeric constant was
+  added, so nothing needed a rendition cap, timeout or retry budget.
+- **Carried review findings, as assertions rather than comments.** NB-1 index anchor now resolved against the caller's
+  array (two holed-array cases), NB-7 seen-set is `Object.create(null)` (one `__proto__` dedupe case), NB-4 the export
+  surface is pinned by its seven keys in declaration order instead of duplicating `boot()`'s type check, and the false
+  comment §57.3(c) queued at `live_source_composer.js:554-555` now says what P2 actually wired at `js/player.js:457`
+  while keeping TV behavior labeled unverified. Three honest-findings corrections came out of the audit: the brief's
+  `Sources/LiveTV/LiveTVM3UClient.swift` path is really `Sources/Core/`; my own comment had pinned
+  `playlist_parser.js:779`, true at `a20c831` but shifted to `:783` by my four-line insertion, so both numeric pins
+  became symbol anchors; and `live_source_composer.js:88-93` still claimed webOS had no production call site for the
+  composer and a Flutter-only disclosure seam, which `live_multi_source.js:161` + `screens/live.js:84` superseded. The
+  webOS pre-loop oversized refusal now reports `subtitleRenditionCount: 0` like the Swift and Dart defaults instead of
+  leaving the key absent.
+- **Round C census prediction, committed before any push of it.** webOS `# tests 264 / # suites 0 / # pass 264 /
+  # fail 0 / # cancelled 0 / # skipped 0 / # todo 0` (260 + 3 + 1; extensions inside existing cases add none), Swift
+  `==> live foundation assertions: 922 (floor 833)` (890 + 32 loop-expanded checks) with `typecheck OK (54 files)`
+  unchanged because no new `Sources/*.swift` file exists, Flutter `🎉 288 tests passed, 1 skipped.` (285 + 3) and
+  `No issues found!`. Quality and Build expected green on this content; the installer byte count will be reported and
+  not pinned. A differing figure is the finding — no floor, `LEDGER` or `EXPECTED_FILES` value gets moved to absorb it.
+- **Verification actually performed, and its ceiling.** GitHub Actions remains the only evidence: no local test, build,
+  analyze, package, sign or render workload ran in this round. `node --check` was run on the four touched JS files —
+  **LOCAL syntax checking only**, which proves nothing about behavior. Everything else was verified by reading code and
+  logs: the fixture was traced through all three parsers by hand, every new Swift/Dart/JS symbol, label and field name
+  was grep-confirmed against its definition (`LiveCatalogState` labels, `LiveSourceRegistry.register`,
+  `encodedText`/`decoded`, `registerParsedPlaylist`, `LiveCatalogMigration.encode`, `LiveCatalogStateCodec.decode`, the
+  composer's seven export keys, `player.js:457`), the `line`-number convention was checked against `valid.m3u`'s
+  existing pins, no whole-object or `Object.keys` pin of a parse result exists anywhere in the three suites (the two
+  candidates found are a `JSON.parse` of a legacy storage document and member-list consumers), the language ceiling runs
+  on comment-stripped code so the backticks in my new comments cannot trip it, and `subtitleRenditionCount == 0` for
+  the master refusal is true by construction because that fixture spells no `#EXT-X-MEDIA` line. **Local runtime: NOT
+  VERIFIED. Device behavior: NOT VERIFIED.**
+- **Ownership conflicts.** None. One writer; no teammate touched `Tests/`, `Sources/`, `flutter_app/`, `webos_app/`,
+  `.github/` or the ledgers during the window, and the Code Reviewer's read-only work on `09c26e5..a20c831` is why
+  Round C was kept out of the push.
+- **Unresolved owner decisions (decisions, not failures).** The four §A items: internal Iran catalogue sourcing, the
+  macOS count-only disclosure string, `automaticFailoverEnabled` as an active user-facing behavior, and external
+  provider/source probing. Plus the §54 subtitle items, of which Round C executes only the recognition-and-non-carriage
+  contract; playback, rendition association and any subtitle UI remain later rounds, and the webOS stale-error question
+  needs the owner's device.
+- **Ledger.** §59 appended to `docs/reports/PENDING_WORK_COMPLETION_PLAN.md` (**120/0**), plus this entry and the
+  matching OVERNIGHT section; all three files verified `git diff -U0 | grep -c '^-[^-]'` = 0 per commit.
+- **Next exact action.** Await the leader's go-ahead, then push the Round C commits once and read the three hosted
+  jobs against §59.7: webOS `# tests 264 / # pass 264 / # fail 0`, Swift `922 (floor 833)` with `54 files`, Flutter
+  `288 tests passed, 1 skipped`. If a figure differs, take the printed value as the finding and correct the arithmetic
+  in a new commit rather than moving a floor. The one thing no push can close is the in-place `src` reassignment, which
+  needs the H713 or another real webOS target. **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**

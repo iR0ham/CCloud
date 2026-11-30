@@ -5230,3 +5230,123 @@ the correction above is held unpushed on purpose. Still NOT VERIFIED: any device
 the in-place-switch stale error, and the subtitle items of §54 (decisions only). Verdict:
 **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED**, with the P2 suite now 259/260 executed-green and the remaining RED
 located in the test harness, not in `webos_app`.
+
+## 59. TASK #106 (2026-11-30): the one pinned push turns webOS `260 / 260 / 0` exactly as §58.5 predicted, §C's `:711`–`:721` tail becomes executed-green, and Round C lands locally as a contract round that stays unpushed
+
+**59.1 The push, and nothing else in the window.** Exactly one push was spent: range
+`a59f09e..a20c831703d12a43123fa5c7aa49d5fa59f5afc2`, i.e. `0f3cdb9` (the `2/2` fake-DOM tokenizer fix §58.2 committed
+but held) plus `a20c831` (its §58 record). Nothing newer went out. `git ls-remote origin` read back at this settle
+gives `refs/heads/ci/github-first-foundation` = `a20c831703d12a43123fa5c7aa49d5fa59f5afc2` and
+`refs/heads/main` = `6dfd925095b0090b623443f396388fd4d552db63`, so `main` is byte-untouched and the remote head is the
+commit the record below is about. All three workflows on that head reached a terminal state before anything was
+written here: CI `46342157200` completed/success, Quality `46342157159` completed/success, Build `46342157167`
+completed/success (8/8 jobs). No `cancel-in-progress` casualty occurred because no second push existed to cause one.
+
+**59.2 What the runner printed, and the §58.5 delta — zero on every line.** CI jobs, all read from
+`repos/iR0ham/CCloud/actions/jobs/<id>/logs`: webOS `141596079400`, macOS typecheck `141596079576`, metadata
+`141596079617`, Flutter `141596079795`, Live API verification `141596081057` (skipped, its standing state on a push).
+webOS census block, verbatim: `# tests 260`, `# suites 0`, `# pass 260`, `# fail 0`, `# cancelled 0`, `# skipped 0`,
+`# todo 0`, and inside it `ok 161 - a superseded build cannot drive the live row, and the current build still can`.
+Swift: `typecheck OK (54 files)` and `==> live foundation assertions: 890 (floor 833)`. Flutter:
+`No issues found! (ran in 12.3s)` and `🎉 285 tests passed, 1 skipped.` §58.5 predicted the webOS seven lines, the
+Swift two, the Flutter two and the presence of `ok 161` among the passes; **every one of them matched, so the
+prediction/actual delta for this round is zero** — including the `# pass`/`# fail` split that §57.6 got wrong (260/0
+predicted against 259/1 printed there, and 260/0 printed here). The only figure that is never a pin is the analyze
+wall-clock (`11.7s` then `12.3s`) and the installer byte count below. The §58.2 discriminator (TypeError → seam,
+`visibleDump` → player, text literal vs `player.js:42` → tokenizer) was therefore never needed: the fix it predicted
+was the right one.
+
+**59.3 §C is now answered with an executed tail, and the boundary moved to one device question.** §58.3 had to record
+that `ok 161` aborted at `:711` and that everything after it was unexecuted. On `a20c831` the same case runs to its
+last line green, so the following are now **executed** evidence rather than reasoning about code: the untouched-duration
+claim at `:711`, the detached-overlay assertion, `active()`, `device.orderCalls.length === 2` (no replacement ladder was
+derived for the superseded build), the timer ledger `scheduled() === [4000]`, and `:720`'s proof that the per-build
+guard does not also swallow the *current* build's own error. With `ok 154`–`ok 160` and `ok 162`–`ok 166` green, the
+ladder contract is now thirteen-of-thirteen executed-green on the runner. What does **not** move is the residual hole
+§57.4 opened and §58.3 restated: `switchChannel` reassigns `src` on one element under one generation, and whether a
+real webOS video element emits a stale media error through that path is unobservable in a fake DOM. That stays
+**NOT VERIFIED and is a device question**, not a passing claim — the owner's acceptance test on the H713 (or any real
+webOS target) is the only thing that can close it.
+
+**59.4 Windows, on a third head.** Build run `46342157167` on `a20c831`, installer job `141597995112`, printed
+`Installer under test: … CCloud-Windows-2.0.0-22-setup.exe (26647286 bytes)`,
+`Add/Remove Programs entry: name=[CCloud 2.0.0 (build 22)] version=[2.0.0] location=[C:\Program Files\CCloud\] …`,
+`Window title: [CCloud]`, `OK: ccloud.exe started, owns a visible window titled CCloud, and stayed alive.`,
+`OK: setup.exe installed CCloud and the installed binary passed the launch smoke test.` and
+`Legal files are SHA-256 byte-equal to the canonical repository copies (14 compared)`. The install-and-launch proof now
+exists on `09c26e5`, `a59f09e` and `a20c831`, with build-22 sizes 26648045 / 26647551 / 26647286 — three different byte
+counts for one version and build number, which is the standing evidence that the size is an observation and the
+`Add/Remove Programs` entry plus the window title are the assertions.
+
+**59.5 Standing state and ownership.** `main` untouched; no tag, release, signing, install, or external provider/IPTV
+probe was performed; no `MIN_ASSERTIONS`, `LEDGER` or `EXPECTED_FILES` value moved; no existing test skipped, weakened
+or renamed. One writer in this window, but note the concurrency the brief imposed: the Code Reviewer was reading
+`09c26e5..a20c831` while this section was written, which is exactly why everything in §59.6 sits in new commits after
+`a20c831` and none of it was pushed. No conflict arose; no teammate touched `Tests/`, `Sources/`, `flutter_app/`,
+`webos_app/` or the ledgers during the window.
+
+**59.6 Round C — written, committed, deliberately UNPUSHED, and a contract round rather than a feature.** Scope is
+the owner's §E list, no more. Three parsers gained an explicit branch at the comment skip they previously fell
+through (`Sources/Core/LivePlaylistParser.swift:344-346`, `webos_app/app/js/playlist_parser.js:864-866` and
+`flutter_app/lib/core/playlist_parser.dart:271-282`) because no existing attribute helper can see `#EXT-X-MEDIA` at
+all. The branch **recognizes and does not carry**: it counts lines spelling `TYPE=SUBTITLES` and never reads,
+canonicalizes or appends the `URI` inside the tag, so no rendition reference can become an address. The count is a
+document-level field (`subtitleRenditionCount`) and is deliberately **not** persisted — HLS gives an `#EXTINF` media
+playlist no attribute naming a rendition group, so a per-row figure or a document-order linkage would be an invention,
+and a schema-v1 key for it would be a schema change wearing a contract round's clothes. No proprietary `#EXTINF`
+subtitle attribute was invented, no standard linkage was claimed, no new numeric constant was added anywhere, and the
+existing `maxUrlsPerMember` needed no bound because nothing new is buffered. Untouched as instructed:
+`live_catalog.dart`'s legacy `parseM3u` path, `unionRow`/`union` canonical dedupe, `primaryStream` semantics, and the
+§51.2 ladder rule.
+
+Why this is a contract round and must be read that way: **the shared parser has zero production call sites on all three
+ports.** Repo-wide grep at this head re-confirms it — Swift production code uses only `LivePlaylistParser`'s URL
+helpers (`LiveSourceComposer.swift:292,351,352`, `BuiltInLiveCatalogAdapter.swift:90,95,108`) and never `parse`; its
+live M3U entry remains the legacy `LiveTVM3U.parse` at `Sources/Core/LiveTVM3UClient.swift:66`; webOS `parsePlaylist`
+appears only at its definition and export inside `playlist_parser.js`; the Dart `parsePlaylist`/`parsePlaylistAsync`
+pair is reached only from inside `playlist_parser.dart`. So no playlist a user can reach changed behavior, **no
+subtitle became reachable, and nothing here should be reported as subtitle support**. What Round C buys is a pinned
+boundary — the non-carriage tests over `streams`, `primaryStream`, `primaryStreamOf`, the playable source lists and the
+failover path — that the round which does wire playback has to stay inside.
+
+The bytes are shared: a sixth file, `Tests/fixtures/multi-source/subtitle-renditions.m3u`, whose four slash-free
+sentinel path segments and three tag attribute words exist only so absence can be asserted exactly without putting a
+host, a station name or cue text into a test title (`Tests/fixtures/multi-source/README.md` carries the dated section;
+`Tests/fixtures/live-composer/README.md`'s file-count sentence was made count-free with a dated parenthetical because it
+had gone stale). Suites updated together, per the standing rule that a fixture change is three hosted suites at once:
+webOS gains three cases in `Tests/webos/playlist_parser.test.js` (section 4b) and one in
+`Tests/webos/live_attempt_order.test.js`; Dart gains three in `flutter_app/test/playlist_parser_test.dart`; Swift gains
+twenty `check(` sites in `Tests/live-foundation/main.swift`, three of them loop-wrapped (4 + 4 + 7 iterations = **32
+executed assertions**). The master-rejection pin is now identical on all three ports — code, `line: 1`, issue count 1,
+the shared message literal, empty channels, `subtitleRenditionCount == 0` — which closes the gap where Swift carried
+four pins and webOS/Dart only two or three.
+
+Three review findings were carried as executable assertions rather than comments: NB-1 (an index anchor was resolved
+against the string-filtered copy, so a row with a non-string cell anchored a different address than the caller named —
+now read off the caller's array, pinned by two holed-array cases), NB-7 (the seen-set was a plain `{}`, so an address
+spelled `__proto__` re-targeted the prototype instead of registering as seen and could repeat — now
+`Object.create(null)`, pinned by a `__proto__` dedupe case), NB-4 (the first case's opening assertion duplicated
+`boot()`'s own type check, which no production change could fail — it now pins the seven exported keys in declaration
+order). The false comment §57.3(c) queued at `live_source_composer.js:554-555` was corrected to say what P2 wired
+(`js/player.js:457` passes the composed row's own `streams` anchored on its `primaryStream`), with the TV behavior
+still labeled unverified. Two further honest-findings corrections came out of the citation audit: the brief's own path
+for the legacy entry was wrong (`Sources/LiveTV/…` → `Sources/Core/LiveTVM3UClient.swift:66`, which is what the line
+actually holds), and my new comment pinned `playlist_parser.js:779` — true against `a20c831`, but my own four-line
+insertion had moved that statement to `:783`, so both numeric pins were replaced with symbol anchors that cannot
+drift. Also found and fixed while editing that file: `live_source_composer.js:88-93` claimed webOS had "no production
+call site for the composer" and that the disclosure seam was Flutter-only, both of which P2 and the multi-source read-
+through superseded (`live_multi_source.js:161` calls `compose`, `screens/live.js:84` prints the count line). The webOS
+count was made shape-consistent too: the pre-loop oversized refusal now reports `subtitleRenditionCount: 0` rather
+than `undefined`, matching the Swift and Dart field defaults.
+
+**59.7 Census prediction for Round C, written before it is pushed and committed with it.** webOS expects the seven-line
+block `# tests 264`, `# suites 0`, `# pass 264`, `# fail 0`, `# cancelled 0`, `# skipped 0`, `# todo 0` — 260 executed
+on `a20c831` plus three cases in `playlist_parser.test.js` plus one in `live_attempt_order.test.js`; the master-test
+extension and the NB-1/NB-4/NB-7 assertions live *inside* existing cases, so they add no test. Swift expects
+`==> live foundation assertions: 922 (floor 833)` — 890 printed on `a20c831` plus the 32 loop-expanded checks — and
+`typecheck OK (54 files)` unchanged, because Round C adds no `Sources/*.swift` file, only a field and a branch.
+Flutter expects `🎉 288 tests passed, 1 skipped.` (285 + 3) and `No issues found!`; the analyze wall-clock is not
+predicted because it never was a pin. Quality and Build are expected to pass on this content as they have on the last
+three heads, with the installer byte count reported but not pinned. If any of these five figures differs, the
+difference is the finding and the arithmetic above is what falsifies — no floor, ledger or expected-file list gets
+moved to absorb it.
