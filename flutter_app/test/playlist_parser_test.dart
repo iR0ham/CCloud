@@ -332,7 +332,7 @@ void main() {
       }
       expect(document.contains('subtitleRenditionCount'), isFalse,
           reason: 'no persisted field was invented for a parse-time figure');
-      final decoded = LiveCatalogStateCodec.decode(document);
+      final decoded = LiveCatalogMigration.migrate(document);
       expect(decoded.sources.length, 3);
       expect(decoded.sources.map((s) => s.streamUrl), registry.sources.map((s) => s.streamUrl),
           reason: 'three addresses survive a write and read cycle, because only three were ever written');
