@@ -5295,3 +5295,97 @@ behavior, sentence, digit or setting changed - observability only, and the recor
   the only hosted signal for change (4), and row 11's two titles are the only hosted signal for change (2). Rows 19-21
   are iff-clauses whose real cause is runner scheduling or upstream asset availability, not this diff. §74.1 stays
   unpushed as the natural tail for the next round.
+
+## 2026-12-01 (full-stack engineer, task #135 round §75) - §74.1 settles the round-74 head twenty-two rows at a time, twenty match and two mismatch (one is a census pattern of mine that only ever matched webOS), §75.0 pre-declares the new head before any log for it exists, and the two LOW review findings are repaired inside the test files without moving a single census
+
+- **Verified starting state before writing anything.** `git ls-remote` printed `13728132120ec17b3e76f7c74a95c55598d3f074`
+  for `refs/heads/ci/github-first-foundation` and
+  `6dfd925095b0090b623443f396388fd4d552db63` for `refs/heads/main`; `git rev-parse HEAD` printed the same dev SHA, `git
+  status` was clean and the branch was zero commits ahead. Nothing was read from a cached PR field.
+- **The settle, in one line per interesting row.** All three runs for `1372813` are terminal and were read to completion:
+  Quality `46661089906` six jobs success, CI `46661090109` success with `Live API verification` `completed/skipped`
+  (`142690510907`), Build `46661090223` success with **all eight jobs green** — the first fully-green Build of the mission.
+  `142690507258:1103`, `142690510546:1336`, `142690508045:295` each print `No issues found!` once;
+  `142690507258:1467` and `142690510546:1712` print `🎉 301 tests passed, 1 skipped.`; `142690507867:1581`-`:1588` print
+  the eight webOS summary lines at 278/278/0; `142690508119:338`-`:340` print `assertions: 1075`,
+  `==> live foundation assertions: 1075 (floor 833)`, `live foundation OK`; `142690508119:293` and `142690509058:593` are
+  the two printers of `typecheck OK (54 files)`; the six recipe vectors over five distinct digests print byte-identical in
+  four jobs; `142690510546:2217` prints `APK/AAB legal assertions passed: 14 files per package`.
+- **Two retractions of my own committed text, as dated addenda.** §73.1 addendum (h)(1) claimed the exact prefix
+  `# caption recipe vector ` gives 6 in `142653424964`; re-measured, the anchored count there is **0** and the naive count
+  is **6** — the total of 12 for head `57b2453` is only reachable with the port-agnostic pattern, which is now the
+  published census. §73.1 addendum (b) cited `:1347` for `Analyzing flutter_app...`; the line is **`:1346`**, `:1347` is
+  empty, and the classification is unaffected because it rests on `:1348`/`:1350`/`:1351`. Line numbers are addresses, not
+  pins, and both fixes name the pipeline that produced them.
+- **F1, the substantive method finding.** The `# ` prefix belongs to webOS's TAP printer, not to the contract: Swift
+  writes `caption recipe vector <name> -> <digest>` and Dart writes the same through `print`. So the pattern §74.0 row 15
+  actually specified yields **6 in webOS and 0 in every other job** (sum 6), while the volume the row intended is
+  **6 per printing job × 4 jobs = 24**. Row 15 is recorded as a MISMATCH of my own pattern with the corrected pattern
+  published in §74.1(a), together with the naive-substring figures (8 webOS, **7** per Dart job, 6 Swift) and the reason
+  the Dart figure is 7 rather than 6: the recipe test's own `print` calls make the runner fold that row into a group whose
+  title line carries both a `✅` and the words.
+- **F2, the windows surprise, reported as a mismatch rather than a win.** §74.0 row 20 predicted the upstream
+  `mpv-dev-x86_64-20230924-git-652a1dd.7z` integrity class would still be red; at `1372813` the release leg is green
+  (`142690508729:415` `√ Built build\windows\x64\runner\Release\ccloud.exe`, `:438` stages `libmpv-2.dll` at 29,764,622
+  bytes, `:813` uploads `release-Windows-2.0.0-22` at 61,077,195 bytes) with zero hits for the three failure literals. By
+  elimination the cause is confined to `download_and_verify` in `media_kit_libs_windows_video/windows/CMakeLists.txt`
+  (`:43` from `:77` in the failing run): **the cache keys and dependency resolution are byte-identical** in the red leg
+  `142653425744` and the green leg `142690508729` (`flutter-windows-stable-3.47.8-x64-737ba8f885dc774b53b442759999a312c9461e4e`,
+  `flutter-pub-windows-stable-3.47.8-x64-737ba8f885dc774b53b442759999a312c9461e4e-fde33c37e49e4ffd0e4ea7045f5f0054fbd10e72e1…`,
+  `Got dependencies!` in both, same 32-outdated set), the diff contains no workflow, pubspec or lockfile byte, and the
+  green log narrates no fetch at all. That is transient upstream availability, established by elimination and **never
+  printed as a cause** — not a repair by this round. Consequently "reproduces" is retired for this class, and
+  `EXECUTION_LOG.md:5210`'s "the Android-installable head stays `96cc193`" is superseded: android is green at `1372813`
+  with `release-Android-2.0.0-22` (id `15495256416`, 126,534,797 bytes). Both historical sentences stay byte-identical.
+  The upstream-asset vendoring/mitigation item is **downgraded from necessity to OPTIONAL HARDENING** as a dated addendum;
+  the owner's decision remains the owner's.
+- **Measured detail that contradicts a number handed to me.** The `windows-smoke-evidence` artifact for this head is
+  **268,824** bytes per both the API record and `142694576611`; the figure quoted in the review brief (268,844) is not
+  what the runner uploaded. Transcribed, not corrected by assumption.
+- **Phase B, test-only, two files, census-neutral (`616db9e`, numstat `12/7` webOS, `35/13` Dart).** F3 in
+  `Tests/webos/channel_identity.test.js:765`-`:777`: the round-74 inequality that could not fail for a wrong
+  implementation is replaced by a positive layout pin — `K.subtitleTrackId('s3', 'fas\nز', 'یرنویس فارسی')` must equal
+  `'sub:' + P.stableKeyHash('s3\nfas\nز\nیرنویس فارسی')`, i.e. the newline is carried as data and the separator count still
+  says three fields — while the folded-separators denial at `:774` and the two-records-cannot-collide refusal at `:777`
+  stay beside it, so the three assertions now discriminate the two mutations instead of banning one. No `test(` line was
+  added, so `# tests` must stay 278. F4 in `flutter_app/test/live_source_composer_test.dart`: the executed deletion witness
+  no longer depends on indentation or on the length of a type name — the pair line is found by a `trim()` equality scan
+  (`:618`-`:627`) and cut by `removeAt(pairLines.single)` (`:628`), the reader's span begins at the newline after the
+  constructor call (`:738`) instead of `open + 'ChannelSourceRecord('.length`, and shape is asserted before length
+  (`:636` then `:640`, `:647` then `:651`) so a structural mismatch reports as itself. A call that keeps its first field on
+  the same line as the constructor name is now an explicit refusal (`:740`), which makes **eight** `StateError` refusals in
+  `_carriedFieldsFrom` (`:693`, `:703`, `:707`, `:709`, `:726`, `:728`, `:740`, `:749`) and nine `throw StateError`
+  occurrences in the file, the ninth being the unrelated fixture helper at `:288`. The seven original refusal titles, the
+  `carried.keys == persisted` chain at `:592`, the 18-field count and the per-pair rule with its `{channelId, memberId}`
+  exception are unchanged; no Dart string is built with `+` anywhere in the new code, which is the exact class of `info`
+  that reddened three legs in round 73.
+- **Local checks, and only these.** `node --check Tests/webos/channel_identity.test.js` (syntax parse) and
+  `dart format --output=none` on the Dart test file (parse-and-report only; nothing written, no formatting applied). No
+  `flutter analyze`, no `dart analyze`, no test run, no build, no package, no sign, no install, no emulator, no device,
+  nothing fetched from a stream host — every behavioural claim about these two files is **NOT VERIFIED** until round 76's
+  hosted logs print §75.0 rows 11, 21 and 22.
+- **Ledger work.** §74.1 (22 rows, **20 MATCH / 2 MISMATCH / 0 NOT VERIFIED**, `20 + 2 + 0 = 22` stated against §74.0's own
+  twenty-two-row declaration) with parts (a)-(g); §75.0 (24 rows: 21 unconditional, 2 iff for the Windows-domain legs and
+  the macOS reservation, 1 zero-delta rule, `21 + 2 + 1 = 24`) written and committed before any hosted log for the new head
+  exists; the ten legs, three censuses, row titles, artifact/tag expectations, both Phase B falsification levers and the
+  refusal census are all pre-declared with the corrected row-15 pattern and the F6 commands.
+- **Append-only proofs, measured.** `git diff -U0 1372813..HEAD -- <file> | grep -c '^-[^-]'` = **0** for
+  `docs/reports/PENDING_WORK_COMPLETION_PLAN.md`, **0** for this file, **0** for
+  `docs/reports/OVERNIGHT_EXECUTION_STATE.md`; this push's plan numstat is **204/0**. `DEVICE_VALIDATION_MATRIX.md` prints
+  nothing in `git status`, so its diff is zero and the 45 `Not tested` cells stand. No historical sentence in any ledger
+  was rewritten, and the files this round touches are two test files plus three ledger documents.
+- **Out of scope, unchanged and still owner-gated.** The five round-73 subtitle decisions (`subtitlesEnabled` /
+  `selectedSubtitleTrackId` activation, a catalog write path `store.save(` and its UI, one app-side GET of a stream host,
+  the macOS caption menu plus disclosure copy, the webOS renderer route), the four §A decisions, the now-optional
+  upstream-asset vendoring, the Windows Skia stance, the release/signing gates, the `@visibleForTesting` seam, the astral
+  byte model, and B3 Dart timestamp strictness. Structural invisibility is unchanged: the shared playlist parser has zero
+  production call sites on all three ports, nothing can today produce a non-empty `subtitleTracks`, `rendererCapability`
+  is Not Yet Verified everywhere, and all 45 device cells remain `Not tested`.
+- **Protocol.** One push carries `616db9e` plus this ledger tail as its head, fast-forward from `1372813`, dev branch only;
+  `main` untouched; no tag, no release, no distribution-label, no signing, no install, no operation of the installed Mac app
+  or the owner's session or devices. After the push the new head is verified with `git ls-remote` and the round **stops** —
+  no hosted log for the new head is read in round 75, and no run is polled.
+- **Handed to acceptance (round 76).** Answer §75.0's 24 rows one at a time with the printed line and the job id; row 14 is
+  the corrected recipe census (`6/6/6/6 = 24`), row 8 is the row-shape census via the §74.1(c) commands, row 18 is answered
+  from whichever branch printed and is never back-filled, rows 21-22 are the two Phase B levers, and row 23's zero-delta
+  rule is the check that this round changed only what it claims.

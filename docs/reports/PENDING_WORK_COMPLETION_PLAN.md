@@ -9182,3 +9182,207 @@ computed with `git diff -U0 57b2453..HEAD -- <file> | grep -c '^-[^-]'` per ledg
 `6dfd925095b0090b623443f396388fd4d552db63`. Everything not printed by a runner — including the four edited test files'
 behaviour — stays **NOT VERIFIED** until §74.1, and the only local check performed was syntax parsing, disclosed in
 `EXECUTION_LOG.md`.
+
+### §74.1 — settle for the round-74 head `1372813` (2026-12-01, task #135 phase A): 22 rows enumerated, 20 MATCH / 2 MISMATCH / 0 NOT VERIFIED, and the two mismatches are one method defect of my own and one good-direction surprise
+
+This is the settle of the **previous** head, read after all three of that head's runs went terminal, and it is pushed as
+part of THIS round's single push. That is the protocol §73.1 established and round 74 confirmed: the settle of head N
+rides the push of head N+1, and §75.0 below is committed before any hosted log for head N+1 exists. Nothing in this
+section is inferred from a prior round's numbers; every row quotes a line of a log or an API record.
+
+**Measurement method, so every count below is reproducible.** Logs are taken with
+`gh run view --job <id> --repo iR0ham/CCloud --log`, ANSI-stripped with `sed 's/\x1b\[[0-9;]*m//g'`, then reduced to the
+runner's own payload lines with `sed -E $'s/^[^\t]*\t[^\t]*\t[0-9T:.Z-]+ //'` (job name, step name, timestamp). The
+second `sed` never drops a line — `142653425099` measures 1396 lines in both forms — so every `job:line` cite in this
+section is stable for anyone who re-runs the pipeline. Census commands are given in full in (c). A trailing `grep -c`
+that returns 0 exits 1; that exit status is the measurement, not a failure.
+
+| # | §74.0 claim | verdict | the printed answer, with its job id and line |
+| --- | --- | --- | --- |
+| 1 | CI Flutter / Analyze clean | **MATCH** | `142690507258:1103` = `No issues found!`, once in that job |
+| 2 | Build android / Analyze clean | **MATCH** | `142690510546:1336` = `No issues found!`, once |
+| 3 | Build windows / Dart analyze clean | **MATCH** | `142690508045:295` = `No issues found!`, once, after `:294` `Analyzing flutter_app...` |
+| 4 | CI Flutter Test census | **MATCH** | `142690507258:1467` = `🎉 301 tests passed, 1 skipped.` — the 301 predicted from `96cc193`'s 300 plus the `57b2453` leaf test, and this round added zero `test(` lines |
+| 5 | Build android Test census (iff rows 1-2) | **MATCH, iff resolved true** | `142690510546:1712` = `🎉 301 tests passed, 1 skipped.` — android steps 12+ ran for the first time since the lint gate closed |
+| 6 | Row shapes inside each Dart job | **MATCH, restated as commands in (c)** | both jobs: 300 `^✅` + 1 group-form test row + 1 `^⏭` = 302 rows, 0 `^❌`; raw `grep -c '✅'` = 304 and path-anchored substring = 301, both of which are traps rather than counts |
+| 7 | The single skip is unchanged | **MATCH** | `142690507258:1457` and `142690510546:1702` = `⏭️ …/flutter_app/test/platform_identity_test.dart: this macOS host produces the macOS label through the real path (skipped)` |
+| 8 | The reworked composer guard's row prints green | **MATCH** | `142690507258:1174` and `142690510546:1419` = `✅ …/live_source_composer_test.dart: the re-parenting copy carries every persisted field, including the caption list` — this row is the hosted signal for §74 item 4's executed mutation witness, and it is green in **both** Dart jobs |
+| 9 | webOS census unchanged | **MATCH** | `142690507867:1581`-`:1588` = `1..278`, `# tests 278`, `# pass 278`, `# fail 0`, `# skipped 0`, `# suites 0`, `# cancelled 0`, `# todo 0` — all eight |
+| 10 | webOS row counts | **MATCH** | 278 `^# Subtest: ` lines, 278 `^ok ` lines, 0 `not ok` anywhere in `142690507867` |
+| 11 | the two reworked webOS tests stay green | **MATCH, by title** | `142690507867:316` = `ok 27 - a caption track id is derived from its source, its language and its name`; `:536` = `ok 71 - the shared caption recipe vectors mint a pure, namespaced digest on this port` — the ordinals are reported as printed and are not pins (§72.1 rule) |
+| 12 | Swift harness numbers unchanged | **MATCH** | `142690508119:338` = `assertions: 1075`, `:339` = `==> live foundation assertions: 1075 (floor 833)`, `:340` = `live foundation OK`; the floor literal is printed, which is not a floor move |
+| 13 | Swift file census | **MATCH as scoped** | `142690508119:293` = `typecheck OK (54 files)`, once in the CI typecheck job. Row 13 was written "once in the CI typecheck job" and is true; the second printer for the head is the Build macOS leg, which (f) now records |
+| 14 | recipe digests unmoved | **MATCH** | the six vectors printed in four jobs carry five distinct values with `absent-optionals` and `empty-spelling` equal: `sub:33d62033d9f8c49fe13b744966e30083`, `sub:b8cc4d603d796c1c0f1b1de63bcde650`, `sub:191f926e6f03680aec3355708db84f3e`, `sub:5bb3315c13eeb838a3d8b8e66c1c47cc`, `sub:91b2d6a75fb3f3737a8604ed1289f5b7` — byte-identical to §72.1 and §73.1 |
+| 15 | recipe volume, iff form | **MISMATCH (method defect, F1)** | as literally written the anchor is `# caption recipe vector `, which is a webOS TAP artefact and yields **0** in the Swift and Dart jobs, so the row sums to 6 rather than 24. Under the corrected port-agnostic pattern each of the four printing jobs gives exactly **6** and the head total is **24**, which is the value the row intended. See (a) |
+| 16 | android build assertions resume (iff rows 1-2) | **MATCH, restated in (c)** | `142690510546:2217` = `APK/AAB legal assertions passed: 14 files per package`; the substring also occurs at `:2175` as echoed script source, so the substring census is 2 and the literal census is 1 |
+| 17 | version identity not moved | **MATCH** | `142690508299:133` = `ok: CCloud 2.0.0 (build 22)`; `142690509058:828` = `==> Packaging CCloud.app (version 2.0.0 build 22)`; `142690508710:339` = `IPK OK: appinfo version=2.0.0 build=22`; `git ls-remote --tags` still returns six lines over four tag names (`v2026.11.10`, `windows-1.0.6`, `windows-1.0.7`, `windows-1.0.8`), two of them annotated and therefore peeled, with nothing for this build, and the latest published release is still `windows-1.0.8` (2026-11-23) |
+| 18 | webOS artifact | **MATCH** | `142690508710:369` = `Artifact release-webOS-2.0.0-22 has been successfully uploaded! Final size is 1417220 bytes. Artifact ID is 15494975341` |
+| 19 | Build macOS artifact (iff reservation) | **MATCH, iff resolved true** | `142690509058:900` = `Artifact release-macOS-2.0.0-22 has been successfully uploaded! Final size is 23237655 bytes. Artifact ID is 15496146809` — the reservation §72.1(a) refused to predict happened again and is still not predicted |
+| 20 | Build windows release leg stays red on the upstream archive | **MISMATCH, good direction, cause in (d)** | `142690508729:414` = `Building Windows application...` completing in `210.4s`, `:415` = `√ Built build\windows\x64\runner\Release\ccloud.exe`, `:438` stages `libmpv-2.dll` at 29,764,622 bytes, and `:813` uploads `release-Windows-2.0.0-22` at 61,077,195 bytes. Zero hits for `Integrity check failed`, `mpv-dev`, or `Unable to generate build files` anywhere in that log |
+| 21 | Android artifact (iff rows 2 and 16) | **MATCH, iff resolved true** | `142690510546:2301` = `Artifact release-Android-2.0.0-22 has been successfully uploaded! Final size is 126534797 bytes. Artifact ID is 15495256416` — size transcribed, never predicted |
+| 22 | Quality six jobs, CI tails | **MATCH** | Quality `46661089906` = six jobs, all `completed/success` (`142690510747`, `142690510811`, `142690510828`, `142690510886`, `142690510944`, `142690510961`); CI `46661090109` = `success` with four jobs `success` and `142690510907` `Live API verification` `completed/skipped`, which is off-push by configuration |
+
+**Row-count arithmetic, checked the way §73.1 was made to check it.** The table above enumerates §74.0's rows in order
+and no others: rows 1-22, i.e. **22 rows**. Verdicts: MATCH = 1,2,3,4,5,6,7,8,9,10,11,12,13,14,16,17,18,19,21,22 =
+**20**; MISMATCH = 15,20 = **2**; NOT VERIFIED = **0**. `20 + 2 + 0 = 22` = the row count ✓, and §74.0 declared
+twenty-two rows, so the denominators agree with each other and with the source section.
+
+**(a) F1 — row 15's anchor was webOS-only, and the fix is a pattern rather than a number.** `Sources/Core/LiveTVContracts.swift:189`
+composes the id, and each port prints it through its own diagnostic channel: webOS writes `# caption recipe vector …`
+because that is how TAP comments reach a report, Swift writes `caption recipe vector … -> …` through the harness printer,
+Dart writes it through `print`. The `# ` is therefore **a property of the printer, not part of the contract**, and any
+census that includes it measures one port. The contract-neutral census is
+`grep -Ec 'caption recipe vector [a-z-]+ -> sub:[0-9a-f]{32}$'`, which returns 6 in `142690508119` (Swift),
+6 in `142690507867` (webOS), 6 in `142690507258` (CI Flutter) and 6 in `142690510546` (android) = **24** for the head.
+The webOS-anchored form returns 6 in `142690507867` and **0** in the other three. The naive substring `caption recipe`
+returns 8 in webOS, **7** in each Dart job and 6 in the Swift job: in webOS the two extra hits are the `# Subtest:` and
+`ok` rows that contain the words, and in the Dart jobs the single extra hit is the row-title line
+`##[group]✅ …live_contracts_test.dart: the shared caption recipe vectors mint a pure, namespaced digest on this port`.
+That last one is new behaviour worth naming: the recipe test's own `print` calls make the runner fold that row into a
+`##[group]` row, so its title line carries a `✅` **and** the words — a row that is simultaneously a result and an
+output block. `grep -c '✅'` = 304 in each Dart job is that collision plus the three `##[group]✅ Passing tests`
+headers; the leaf-row count is 301 and the total row count is 302.
+
+**(b) Dated correction to §73.1 addendum (h)(1) (2026-12-01, round 75), appended rather than edited in place.** That
+paragraph states that the exact prefix `# caption recipe vector ` "gives 6 in `142653424745` and **6 in
+`142653424964`** and 0 in every other job at this head — 12, as row 7 states". Re-measured at head `57b2453` with the
+pipeline in the header: the anchored count in `142653424964` is **0**, and the naive `caption recipe vector` count there
+is **6**. The webOS figure of 6 is correct, "0 in every other job" is correct for the anchored form, and the total 12 is
+correct **only** under the port-agnostic pattern (6 + 6 at that head, because both Dart Test steps were skipped). The
+sentence above stays byte-identical; this is the correction. Round 73's arithmetic was right about the volume and wrong
+about which pattern produced it, which is exactly the failure F1 describes.
+
+**(c) F6 — rows 6 and 16 restated as commands, not prose counts.** Every figure below is the output of one command
+against the pipeline-reduced log of one job, so a later round can re-run it instead of trusting this one:
+
+```
+sed -E $'s/^[^\t]*\t[^\t]*\t[0-9T:.Z-]+ //' <ansi-stripped log> > job.strip
+grep -c '^✅' job.strip                  # 300 in 142690507258, 300 in 142690510546
+grep -c '^##\[group\]✅' job.strip        # 4 in both, of which 3 are "Passing tests" fold headers
+grep -c '^⏭' job.strip                    # 1 in both
+grep -c '^❌' job.strip                    # 0 in both
+grep -c '✅ /home/runner' job.strip       # 301 in both (substring: includes the one group-form row)
+grep -c 'APK/AAB legal assertions passed: 14 files per package' android.strip   # 1 → line 2217
+grep -c 'APK/AAB legal assertions' android.strip                                 # 2 → lines 2175 and 2217
+```
+
+Row 16's double occurrence claim is real but narrower than "the literal appears twice", and the distinction is the point:
+`142690510546:2175` prints the **source** of the assertion script (`print(f'APK/AAB legal assertions passed: {len(expected)} files per package')`,
+echoed by the runner because the step is inline), and only `:2217` is the rendered output with the count substituted.
+A census that greps the substring therefore reports 2 for one real assertion; a census of the rendered literal reports 1.
+Both numbers are printed above with their lines so neither can be confused later.
+
+**(d) F2 — row 20 is a MISMATCH WITH CAUSE, and two earlier statements are retracted.** The windows release leg went
+green at `1372813` while §74.0 row 20 predicted it would stay red. Nothing in this repository explains it: the diff
+`57b2453..1372813` touches eight files, all under `Tests/`, `flutter_app/test/` and `docs/`, and no `pubspec.yaml`, no
+`pubspec.lock`, no workflow path. The run inputs were also **identical**, which is the part worth recording: the failing
+leg `142653425744:184/198/216/221` and the green leg `142690508729:184/201/219/224` report the **same** cache keys for
+both the Flutter SDK and the pub cache (`flutter-windows-stable-3.47.8-x64-737ba8f885dc774b53b442759999a312c9461e4e`,
+`flutter-pub-windows-stable-3.47.8-x64-737ba8f885dc774b53b442759999a312c9461e4e-fde33c37e49e4ffd0e4ea7045f5f0054fbd10e72e1…`),
+both print `Got dependencies!`, and both resolve the same 32-outdated package set. So cache reuse is **excluded** as the
+cause, and the difference is confined to the one step that the logs never narrate: `download_and_verify` in
+`media_kit_libs_windows_video/windows/CMakeLists.txt` (the error is raised at `:43` from `:77` in the failing run)
+succeeded silently at `1372813` and failed at `57b2453`. The honest cause statement is therefore **transient upstream
+asset availability, established by elimination, NOT printed as a cause by any runner** — the green log contains no fetch,
+download, retry or hash line at all. One alternative explanation is excluded by the run record itself: all eight jobs of
+`46661090223` carry an empty `attempt` (first attempts, no re-runs), and the three Windows-domain dependents
+(`142694576435`, `142694576611`, `142694576638`) were created at 13:59:04-05Z, immediately after the release build
+completed at 13:59:02Z — their higher job ids are late job creation, not a retried attempt, so the Windows chain is green
+end to end on the first pass. This is the "a green outcome here would be the surprise and must be reported as
+such" branch that row 20's own text anticipated, and it is reported as a mismatch rather than re-labelled a match.
+
+Two committed statements are retracted by this dated paragraph (neither is edited in place):
+1. **The reproduction claim.** §73.1 addendum (d) (`:8996`-`:8998`) states the upstream class was "printed again at this
+   head exactly as §73.0 (j) predicted it would be", and `EXECUTION_LOG.md:5212`-`:5213` states `142653425744:395-396`
+   "repeats the known upstream … class". Both are accurate descriptions of head `57b2453` and neither is evidence of a
+   *reproducing* failure: one observation per head, with the same inputs green two heads later, is flakiness. No future
+   round may call this class "reproduces"; it may call it "has been observed at `57b2453` and not at `1372813`".
+2. **The installable-head claim.** `EXECUTION_LOG.md:5210` states the "**Android-installable head stays `96cc193`**".
+   The word "stays" asserted a durable property from a single-head observation. At `1372813` the android leg is green
+   and `release-Android-2.0.0-22` exists (id `15495256416`, 126,534,797 bytes), so the Android-installable head is
+   **`1372813`**. The sentence stays byte-identical as a record of what `57b2453` showed; this paragraph supersedes it.
+
+Consequence for the pending-owner-decision list, recorded here as a dated downgrade rather than a rewrite: the
+Windows/Android upstream-asset **vendoring or bounded-retry mitigation moves from necessity to OPTIONAL HARDENING**.
+It was opened as a necessity because the class was believed to reproduce on every head, which was the claim retracted
+above. Both legs are green on identical inputs at `1372813`, and the ten artifacts of this head include
+`release-Windows-2.0.0-22` and `release-Android-2.0.0-22`. The owner's decision is still the owner's; what changed is
+that the engineering justification now reads "known one-observation flakiness in a third-party asset fetch" and not
+"this build cannot produce Windows or Android output".
+
+**(e) F5 — citation correction, treated as a citation and not as a pin.** §73.1 addendum (b) (`:8972`) says `:1347`
+prints `Analyzing flutter_app...`. Re-measured through the pipeline above, in `142653425099` line **1346** prints
+`Analyzing flutter_app...`, line 1347 is empty, line 1348 prints the single `info • Use interpolation to compose strings
+and values. … test/playlist_parser_test.dart:175:27 • prefer_interpolation_to_compose_strings`, line 1350 prints
+`1 issue found. (ran in 13.1s)` and line 1351 prints `##[error]Process completed with exit code 1.`. The `:1348/:1350/:1351`
+cites in the same paragraph were right; only `:1347` was off by one. The classification in (b) does not move, because it
+rests on `:1348` and on the absence of every witness string of the other class. Line numbers are addresses, not pins:
+they drift with extraction method, so they are always published with the pipeline that produced them.
+
+**(f) The Build macOS leg runs only the typecheck step, so every Swift harness number lives in one job.**
+`142690509058` prints `typecheck OK (54 files)` at `:593` and **zero** lines matching `^assertions: ` and **zero**
+recipe prints; `142690508710` (Build webOS) prints the typecheck literal zero times. `typecheck OK (54 files)` therefore
+has exactly two printers per head — `ci.yml:145` and `build-macos.yml:108` — and the Swift census (`assertions: 1075`,
+`==> live foundation assertions: 1075 (floor 833)`, `live foundation OK`) exists only in `142690508119`. A round that
+counts the whole Build run for Swift numbers measures 0 and a round that counts `typecheck OK` across the head measures
+2, not 1; §74.0 row 13 was scoped to one job and stays a MATCH, and §75.0 states the cross-head figure explicitly.
+
+**(g) A fresh datum for the duration rule.** `142690507867:1589` prints `# duration_ms 1098.848559` at this head against
+`1089.028862` at `57b2453`, with the census identical (278/278/0). Two consecutive heads, two different values, no
+product change — the §72.1 addenda (b) drop of `# duration_ms` from the eleven-of-eleven group is now supported by a
+second observation rather than by one, and the value stays out of every pre-declaration list.
+
+### §75.0 — pre-declaration for the round-75 head (2026-12-01, task #135 phase C), written and committed BEFORE any hosted log for that head exists
+
+Round 75 pushes exactly two commits on top of `1372813`: `616db9e` (the two test files, reviewer findings F3 and F4) and
+this ledger commit. No product file, no fixture byte, no workflow, and no `Tests/live-foundation/run.sh` line is touched.
+Twenty-four rows follow: **twenty-one unconditional, two iff-clauses (rows 18 and 19), and one zero-delta rule (row 23)**,
+and `21 + 2 + 1 = 24` ✓. Row 20 counts as unconditional and carries one nested reference to row 19's iff-clause for its
+macOS cell, so the denominators stay exclusive. Row 24 is settled locally before the push, not by a runner, and is labelled
+as such. Each row is
+written so that round 76 can answer it with one printed line. Artifact byte sizes, step durations, TAP ordinals, runner
+reservation, and `# duration_ms` are outside this list — transcribed when read, never predicted.
+
+| # | claim | predicted literal |
+| --- | --- | --- |
+| 1 | Quality six jobs | all six `completed/success`: Version consistency, Dependency vulnerability scan, Repository hygiene, Workflow lint, Required NOTICE files, Secret scan |
+| 2 | CI run and jobs | CI conclusion `success`; `Flutter analyze and tests`, `webOS static JS/JSON/service validation`, `macOS arm64 typecheck`, `Version and canonical metadata` each `success`; `Live API verification` `completed/skipped` |
+| 3 | Build windows / Dart analyze | `No issues found!` once in that job |
+| 4 | Build webOS | `IPK OK: appinfo version=2.0.0 build=22` |
+| 5 | Build macOS | `==> Packaging CCloud.app (version 2.0.0 build 22)` and `typecheck OK (54 files)`, with zero `^assertions: ` lines and zero recipe prints in that job |
+| 6 | Build android | `No issues found!` once, `🎉 301 tests passed, 1 skipped.` once, `APK/AAB legal assertions passed: 14 files per package` once as a rendered literal |
+| 7 | CI Flutter job | `No issues found!` once in Analyze, then `🎉 301 tests passed, 1 skipped.` once in Test |
+| 8 | Row shapes, per Dart job, with the (c) commands | 300 `^✅`, 4 `^##\[group\]✅`, 1 `^⏭`, 0 `^❌`, 301 for the substring `✅ /home/runner`, 304 for the substring `✅` |
+| 9 | webOS eight summary lines | `1..278`, `# tests 278`, `# pass 278`, `# fail 0`, `# skipped 0`, `# suites 0`, `# cancelled 0`, `# todo 0` |
+| 10 | webOS row counts | 278 `^# Subtest: `, 278 `^ok `, 0 `not ok` |
+| 11 | the three caption rows stay green **by title**, ordinals unpinned | `a caption track id is derived from its source, its language and its name`, `a merge carries the caption list the user can see, not only the empty one`, `the shared caption recipe vectors mint a pure, namespaced digest on this port` |
+| 12 | Swift harness numbers | `assertions: 1075`, `==> live foundation assertions: 1075 (floor 833)`, `live foundation OK`, in the CI typecheck job only |
+| 13 | `typecheck OK (54 files)` cross-head figure | exactly two printers (CI typecheck and Build macOS), zero in Build webOS |
+| 14 | recipe census with the CORRECTED pattern | `grep -Ec 'caption recipe vector [a-z-]+ -> sub:[0-9a-f]{32}$'` = 6 in the CI typecheck job, 6 in CI webOS, 6 in CI Flutter Test, 6 in Build android Test = **24**; webOS-anchored `^# caption recipe vector ` = 6 in webOS and 0 in the other three; naive `caption recipe` = 8 webOS, 7 per Dart job, 6 Swift |
+| 15 | recipe values unmoved | six vectors over five distinct digests: `sub:33d62033d9f8c49fe13b744966e30083` twice, `sub:b8cc4d603d796c1c0f1b1de63bcde650`, `sub:191f926e6f03680aec3355708db84f3e`, `sub:5bb3315c13eeb838a3d8b8e66c1c47cc`, `sub:91b2d6a75fb3f3737a8604ed1289f5b7` |
+| 16 | android assertion-script shape | substring `APK/AAB legal assertions` twice (one echoed `print(f'…')` source line, one rendered output line), rendered literal once |
+| 17 | version identity | `ok: CCloud 2.0.0 (build 22)` in the version job; four artifact names spelled `*-2.0.0-22`; no tag added; no release published; latest release remains `windows-1.0.8` |
+| 18 | **iff** — Windows-domain legs | the release build, the Skia compatibility package, the installer test and the runtime smoke test are reported **without prediction**, because §74.1 (d) established the upstream fetch is transient on identical inputs. Green branch: `√ Built build\windows\x64\runner\Release\ccloud.exe`, `Installer under test: … CCloud-Windows-2.0.0-22-setup.exe (<bytes>)`, `setup.exe (PID <n>) exited with code 0`, `OK: ccloud.exe started, owns a visible window titled CCloud, and stayed alive.`, `OK: setup.exe installed CCloud and the installed binary passed the launch smoke test.`, and `$env:CCLOUD_FORCE_SKIA = 'ON'` in the compat job. Red branch: the `CMake Error at …CMakeLists.txt:43 (message)` block, `Integrity check failed, please try to re-build project again.`, `Unable to generate build files`, and the seven Windows-domain artifact names absent (`release-Windows-2.0.0-22`, `CCloud-windows-x64`, `CCloud-windows-x64-compat`, `CCloud-windows-x64-setup`, `windows-smoke-evidence`, `windows-smoke-compat-evidence`, `windows-installer-smoke-evidence`) |
+| 19 | **iff** — macOS artifact reservation | `release-macOS-2.0.0-22` present iff the leg is acquired; the reservation is scheduling-side and is not predicted (§72.1(a)) |
+| 20 | non-Windows artifacts | `release-macOS-2.0.0-22` (iff row 19), `release-Android-2.0.0-22`, `release-webOS-2.0.0-22` present; CI and Quality runs carry zero artifacts |
+| 21 | Phase B lever 1 — webOS F3 | the caption-id row prints `ok N - a caption track id is derived from its source, its language and its name`. Falsification content: the positive pin `Tests/webos/channel_identity.test.js:776` fails if the separators are withdrawn **or** if a newline inside a value is normalised away, and it is the assertion that the round-74 inequality at the old `:772` could never have failed; the folded-layout inequality at `:774` and the collision refusal at `:777` stay green for a newline-normalising mutation, so the three together discriminate the two mutations instead of only banning one |
+| 22 | Phase B lever 2 — Dart F4 | the composer row prints green in **both** Dart jobs, spelled `the re-parenting copy carries every persisted field, including the caption list`. The deletion witness now cuts the line located by the trim scan (`flutter_app/test/live_source_composer_test.dart:628`, `pairLines.single`), the reader derives its span from the newline scan (`:738`, `:744`), and shape is asserted before length (`:636` before `:640`, `:647` before `:651`). Refusal census: **eight** `StateError` throws inside `_carriedFieldsFrom` (`:693`, `:703`, `:707`, `:709`, `:726`, `:728`, `:740`, `:749`) — the seven §72.1(c) enumerated plus the new same-line refusal — and nine `throw StateError` occurrences in the file, the ninth being the unrelated fixture helper at `:288` |
+| 23 | **zero-delta rule** | round 75 adds no `test(` line, no Swift file, no `run.sh` line and no fixture byte, so every census must be **unchanged**: webOS `# tests 278`, Swift `assertions: 1075`, Flutter `🎉 301 tests passed, 1 skipped.` and its 300/4/1/0 row-shape figures, android identical to CI, `typecheck OK (54 files)` at 54 files, ten-or-fewer artifacts with the same four names. A delta in any of them means this round changed more than it claims, and is reported as a defect of the round rather than as a gate result |
+| 24 | push identity, settled locally before the push (NOT hosted evidence) | exactly one fast-forward push `1372813..<new head>`, dev branch only; `git ls-remote` prints that new head for `refs/heads/ci/github-first-foundation`; `main` still prints `6dfd925095b0090b623443f396388fd4d552db63`; `DEVICE_VALIDATION_MATRIX.md` has a zero diff; the per-file append-only counts are printed in the paragraph below and in `EXECUTION_LOG.md` |
+
+**Method commitments carried into §75.1.** Logs are read only once all three runs are terminal; each row above is answered
+by one printed line or by an explicit NOT VERIFIED with its reason; row 18 is answered from whichever branch printed and
+is never back-filled; append-only proofs for this push are computed with
+`git diff -U0 1372813..HEAD -- <file> | grep -c '^-[^-]'` per ledger file and printed here; `git ls-remote` (never a cached
+PR or head field) settles the pushed head. Everything about the two round-75 test files stays **NOT VERIFIED** until a
+runner prints the rows: the only local work performed on them was syntax parsing, disclosed in `EXECUTION_LOG.md`, and no
+local build, test, analysis, packaging or device workload is permitted by the mandate.
+
+**Append-only proof for this push, measured before the commit.** `git diff -U0 1372813..HEAD -- <file> | grep -c '^-[^-]'`
+gives **0** for `docs/reports/PENDING_WORK_COMPLETION_PLAN.md`, **0** for `EXECUTION_LOG.md` and **0** for
+`docs/reports/OVERNIGHT_EXECUTION_STATE.md`; `git status --porcelain -- docs/reports/DEVICE_VALIDATION_MATRIX.md` prints
+nothing, so that file has a **zero diff** and the structural-invisibility record stands unamended: all 45 cells remain
+`Not tested`, nothing was device-tested by this round. Every §73.1, §72.1, §74.0 sentence quoted or retracted above still
+exists byte-identically at the address given for it; the corrections are dated paragraphs, not edits. The round's
+insertion counts are transcribed from the push's own numstat in `EXECUTION_LOG.md`, because the numbers change as the
+ledger itself grows.
