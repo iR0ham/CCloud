@@ -4314,3 +4314,57 @@ behavior, sentence, digit or setting changed - observability only, and the recor
   zero production call sites on all three ports. Next: one push of the local ledger range
   (`a6aed88..` — §65.1, §65.2 and these two records), confirm the same six literals repeat, then open Round D as two
   separate briefs. Verdict: **DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED.**
+
+## 2026-12-01 (full-stack engineer, task #121) - the reconciliation push put task #119's ledger tail on the remote, the six literals repeated at delta 0, and one Build leg came back RED on an upstream asset fetch
+
+- **What the task was.** The leader reconstructed task #119 from `git` and Actions because that round's final member
+  report never reached him, and asked me to confirm or correct it before it became the settled remote record, then push
+  the local ledger tail in one docs-only round. **His reconstruction was right about everything that had been pushed and
+  wrong about one thing that had not**: local HEAD was `1d6a2ab8298f9416f319aa7d920873f6e88d5a6e` with **three** unpushed
+  commits (`adf9081`, `c2168c8`, `1d6a2ab`), not `c2168c8` with two. The cause is my own record: the #119 `STATE` line
+  reads `HEAD c2168c8(+ledger commit) | unpushed adf9081 c2168c8`, and the commit carrying that sentence is the third
+  commit it fails to list. §65.3 records this by append, leaving §65, §65.0, §65.1, §65.2 and both #119 records
+  byte-unchanged, and generalises it: under pre-declare-then-read a round's settle and standing records necessarily
+  postdate the logs they transcribe, so a non-empty unpushed ledger tail is a property of the method, not a defect.
+- **Confirmed, with re-measurement rather than trust.** `dev` `3289497 -> a6aed882818dd1d399551b50d06258c162002541` in
+  one push; `main` unmoved at `6dfd925095b0090b623443f396388fd4d552db63`; CI `46358887657`, Quality `46358887702`, Build
+  `46358887677` all `completed/success` attempt 1; the three job ids he cited (`141649277794` webOS, `141649277393`
+  macOS typecheck, `141649277726` Flutter) match §65.1; `ok 161`/`ok 162` carry the titles §65.1 recorded; `player.js` is
+  absent from the pushed range and byte-identical between `a6aed88` and HEAD. No numstat, run id, job id, literal or
+  attribution he listed disagreed with the ledger.
+- **Gate and push.** Measured before pushing: dev `a6aed882818dd1d399551b50d06258c162002541` (= my own merge base),
+  `main` `6dfd925095b0090b623443f396388fd4d552db63`, `git status --porcelain` empty, `total_count` `0` for
+  `in_progress` and `0` for `queued`. §65.3 (`4f427ec`) and §66 + §66.0 (`2306f83`) were committed **before** any hosted
+  log for the new head was opened. One push: `a6aed88..2306f8347110bdeb7f86d8c3776f99b47322cdd0`, re-read with
+  `ls-remote`; `main` still unmoved. The pushed range is three paths, all ledgers — plan `258/0`,
+  `EXECUTION_LOG.md` `44/0`, `OVERNIGHT_EXECUTION_STATE.md` `49/0` — with `git diff -U0` ledger-deletion count `0` on
+  every one of the five commits, and **zero** files under `webos_app/`, `Sources/`, `flutter_app/`, `Tests/`,
+  `.github/`, `scripts/`.
+- **Hosted result.** CI `46563574248` and Quality `46563574142` `completed/success`; **Build `46563574265`
+  `completed/failure`**. webOS `264 / 0 / 264 / 0 / 0 / 0 / 0` with 264 `# Subtest:` lines, 264 `ok` rows and zero `not
+  ok`; Swift `typecheck OK (54 files)` + `==> live foundation assertions: 922 (floor 833)`; Flutter `No issues found!` +
+  `🎉 288 tests passed, 1 skipped.`; Quality six for six green (so the new ledger prose, including quoted installer
+  lines, tripped no Secret-scan or Repository-hygiene pattern); Build seven of eight green, with all five installer proof
+  lines present. **The five test-side literals are at delta 0; prediction 6 missed by one job.**
+- **The Android leg is an environment finding, and it is recorded as a finding.** Job `142356851894` failed in Gradle
+  configuration of a third-party package: `media_kit_libs_android_video-1.3.8/android/build.gradle` line 83 fetching
+  `media-kit/libmpv-android-video-build` `v1.1.7` → `default-arm64-v8a.jar`, and GitHub's release-asset CDN returned
+  **HTTP 618** inside that signed URL's own validity window (`skt` 02:43, `ske` 03:43, failure 02:50). Nothing in the
+  range can have caused it: `pubspec.lock` and `flutter_app/android` are byte-unchanged, the pin is `1.3.8` at both
+  heads, and job `141649279030` at `a6aed88` downloaded the same four `v1.1.7` assets — including this very jar — with
+  zero `BUILD FAILED`, on the same Flutter `3.47.8`, JDK `17.0.21`, NDK `r28c`. Consequence stated, not smoothed:
+  **nine** artifacts exist for `2306f83`, `release-Android-2.0.0-22` is **absent**, so the last hosted-green Android head
+  is `a6aed88` and `2306f83` is not release-eligible. My §66.0 prediction of "ten artifacts restored" was wrong, and §66.1
+  owns that rather than backdating it.
+- **Restraint, as briefed.** No second push, no `gh run rerun`, no rewording, and no `MIN_ASSERTIONS`, `EXPECTED_FILES`,
+  ceiling `LEDGER`, floor or fixture movement. A re-run would overwrite the attempt-1 evidence this round exists to hand
+  over; the next docs-only push is the cheapest honest retry, and a second consecutive RED would promote this to a real
+  dependency-availability slice (vendoring the `libmpv` jars or a bounded retry in the Android job — both `.github/`
+  work, so owner-authorised, not to be slipped into a reconciliation round).
+- **Ledger state and next action.** `player.js` untouched; §C development-accepted and device-open; §57.4 superseded
+  with no guard code; the guard counterfactual an open method gap; NB-3 and the Swift round-trip strengthening queued;
+  the two parser defects still unfixed contract defects with zero production call sites on all three ports; the 45
+  device cells and every playback/shaping/RTL claim NOT VERIFIED. Next: one push of this round's tail (§66.1 + these two
+  records) **primarily as the Android-leg retry**, then Round D as two separate briefs. Verdict:
+  **DEVELOPMENT SUITES VERIFIED, ONE BUILD LEG RED — RELEASE BLOCKED.**
+

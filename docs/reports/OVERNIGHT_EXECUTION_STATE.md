@@ -2330,3 +2330,64 @@ STATE task#117 | branch ci/github-first-foundation | HEAD f00b58b(+ledger commit
 ```
 STATE task#119 | branch ci/github-first-foundation | HEAD c2168c8(+ledger commit) | pushed a6aed882818dd1d399551b50d06258c162002541 | main unmoved 6dfd925 | CI/Quality/Build 46358887657/46358887702/46358887677 all success | literals delta 0 x6 | unpushed adf9081 c2168c8 | device NOT VERIFIED x45 cells
 ```
+
+## task #121 — one docs-only push of task #119's ledger tail, with §65.3 reconciling the leader's independent reconstruction (2026-12-01) — SIX TEST LITERALS AT DELTA 0, BUILD ANDROID LEG RED ON AN UPSTREAM ASSET FETCH
+
+- Pre-push gate, measured not inherited: dev `a6aed882818dd1d399551b50d06258c162002541`, `main`
+  `6dfd925095b0090b623443f396388fd4d552db63` byte-identical, `git status --porcelain` empty, `total_count` `0` for
+  `in_progress` and for `queued`. One push for the whole task; `cancel-in-progress` plus the workflow-keyed concurrency
+  group (`ci.yml:39-41`, which omits `github.event_name`) makes a second push destroy this round's own evidence.
+- Pushed head: `2306f8347110bdeb7f86d8c3776f99b47322cdd0` (`a6aed88..2306f83`, five commits), re-read with `ls-remote`.
+  The range is **three paths, all ledgers**: plan `258/0`, `EXECUTION_LOG.md` `44/0`, `OVERNIGHT_EXECUTION_STATE.md`
+  `49/0`; `git diff -U0` ledger-deletion count `0` per commit; zero files under `webos_app/`, `Sources/`,
+  `flutter_app/`, `Tests/`, `.github/`, `scripts/`. `main` did not move.
+- §65.3 reconciliation, appended rather than written over: the leader's reconstruction matched §65.1 on the pushed
+  range, `main`, all three run ids, the three job ids he named, both TAP titles, `player.js` byte-identity and the clean
+  porcelain. His one error is the local state — HEAD `1d6a2ab…` with **three** unpushed commits, not `c2168c8` with two
+  — and it came from my own `STATE` line, which cannot name the commit that carries it. §65.3 also states the general
+  rule: a round's settle and standing records are always local when it reports, so an unpushed ledger tail is a property
+  of pre-declare-then-read, not a delivery defect.
+- Terminal states: CI `46563574248` and Quality `46563574142` `completed/success`, Build `46563574265`
+  **`completed/failure`**, all attempt 1, nineteen jobs, **nine** artifacts. Predicted vs printed (§66.1): webOS
+  `264/0/264/0/0/0/0` (264 `# Subtest:` lines, 264 `ok` rows, 0 `not ok`), Swift `typecheck OK (54 files)` +
+  `922 (floor 833)`, Flutter `No issues found!` + `🎉 288 tests passed, 1 skipped.`, Quality six green, guard rows
+  `ok 161`/`ok 162` by title — **five of six literals at delta 0**. Build printed **seven of eight** green.
+- The Android leg `142356851894` failed in Gradle configuration of a third-party package, not in our code:
+  `media_kit_libs_android_video-1.3.8/android/build.gradle:83` fetching upstream
+  `media-kit/libmpv-android-video-build` `v1.1.7` → `default-arm64-v8a.jar`, HTTP **618** from GitHub's release-asset
+  CDN inside the signed URL's own validity window. Range cannot have caused it (`pubspec.lock` and `flutter_app/android`
+  byte-unchanged; pin `1.3.8` at both heads), and job `141649279030` at `a6aed88` downloaded the same four `v1.1.7`
+  assets — including this jar — with zero `BUILD FAILED` on the same Flutter `3.47.8`, JDK `17.0.21`, NDK `r28c`.
+  Consequences: `release-Android-2.0.0-22` is **absent** at this head, `a6aed88` is the last hosted-green Android head,
+  and `2306f83` is **not release-eligible**. §66.0's "ten artifacts restored" prediction was wrong and §66.1 owns it.
+- Windows evidence held in full: `Add/Remove Programs entry: name=[CCloud 2.0.0 (build 22)] version=[2.0.0]`,
+  `Window title: [CCloud]`, `OK: ccloud.exe started, owns a visible window titled CCloud, and stayed alive.`,
+  `OK: setup.exe installed CCloud and the installed binary passed the launch smoke test.`, `Legal files are SHA-256
+  byte-equal to the canonical repository copies (14 compared)`. Installer bytes `26647312` (`26647658` at `a6aed88`,
+  `26647614` at `3289497`) and the analyze `ran in 12.0s` are non-pins.
+- No ratchet moved and no restraint was broken: no second push, no `gh run rerun`, no history rewrite, no
+  `MIN_ASSERTIONS`, `EXPECTED_FILES`, ceiling `LEDGER`, assertion floor or fixture change, no assertion weakened, skipped
+  or deleted.
+- Carried forward, unchanged: §C **development-accepted and device-open**; §57.4's guard sentence superseded with **no
+  guard code written**; the guard counterfactual an **open method gap**, not a queued task; NB-3's shared-fixture line
+  and the Swift decode-direction round-trip strengthening queued; the two §64.4 parser defects restated as **contract**
+  defects reachable only once the shared parser has a production call site, which it still lacks on all three ports.
+- NOT VERIFIED, unchanged: all 45 device-matrix cells `Not tested`; real subtitle playback on no port;
+  `rendererCapability`; Round D round-trip and migration behaviour; Round C2 stale/cancellation lifecycle; ASS/SSA;
+  Persian/Arabic shaping; RTL and mixed RTL/LTR. Four owner decisions remain open (Iran catalogue, macOS disclosure copy,
+  activating `automaticFailoverEnabled`, authorising external probing) and are owner decisions, not engineering failures.
+- Boundaries honoured: no code of any kind — no `Sources/`, `webos_app/`, `flutter_app/`, `Tests/`, fixture, workflow,
+  manifest, `pubspec` or CMake edit; `player.js` untouched; no `schemaVersion` change, no new file, no tag, release,
+  signing, install or device operation; no external IPTV provider probing; nothing done in the owner's authenticated
+  session or the installed Mac app; no local build, test, analyze, package or render workload — and none was needed,
+  since no source file changed, so `node --check` was not even run. GitHub Actions remains the only record of execution.
+- Ownership conflicts: none. Porcelain empty before and after, no other member's file entered the checkout, and no run
+  was in flight when I pushed.
+- Next action: one push of this round's tail (§66.1 + these two records), **treated primarily as the Android-leg retry**
+  — a green leg there proves transience, a second consecutive RED promotes it to a dependency-availability slice needing
+  `.github/` changes and owner authorisation — then open Round D as two separate briefs.
+
+```
+STATE task#121 | branch ci/github-first-foundation | pushed 2306f8347110bdeb7f86d8c3776f99b47322cdd0 | main unmoved 6dfd925 | CI 46563574248 success, Quality 46563574142 success, Build 46563574265 FAILURE (android 142356851894, upstream HTTP 618) | literals delta 0 x5, Build −1 job | artifacts 9, release-Android absent | unpushed after 2306f83: c409dd5 (§66.1) + this entry's commit, which cannot name itself | device NOT VERIFIED x45 cells
+```
+
