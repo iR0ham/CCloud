@@ -6323,3 +6323,59 @@ differs by one comment line. Nothing needed absorbing: the round printed exactly
   `parsePlaylistAsync` (`:390`) have no caller in `flutter_app/lib` at all, the shipping path still being `parseM3u`
   (`live_catalog.dart:153`, called at `:414`). So a C2 author must read them as **diagnostic-contract** defects, not as
   playback bugs — which is exactly the boundary §64.4 drew.
+
+### §65.3 — dated reconciliation addendum (2026-12-01): the leader reconstructed task #119 from git and Actions, and one line of my own record is what made his count stale
+
+Task #119's final member report did not reach the leader, so he rebuilt the round's outcome independently from
+`git` and GitHub Actions and asked me to confirm or correct it. I re-read §65, §65.0, §65.1, §65.2 and both standing
+records at this head before answering, and re-measured the live state rather than trusting either narrative. Nothing
+below edits committed text: §65, §65.0, §65.1, §65.2 and the two #119 records stay byte-unchanged, and this subsection
+is appended after §65.2 because §65.2 is the last thing in the file.
+
+**Confirmed, point by point.** His reconstruction matches §65.1 on every item I can check: `dev` moved
+`3289497 -> a6aed882818dd1d399551b50d06258c162002541` in exactly one push; `main` unmoved at
+`6dfd925095b0090b623443f396388fd4d552db63`; CI `46358887657`, Quality `46358887702`, Build `46358887677` all
+`completed/success` on attempt 1; webOS `# tests 264` / `# pass 264` / `# fail 0` in job `141649277794`; macOS
+`typecheck OK (54 files)` plus `==> live foundation assertions: 922 (floor 833)` in job `141649277393`; Flutter
+`No issues found!` plus `🎉 288 tests passed, 1 skipped.` in job `141649277726`; the hosted TAP prints both
+`ok 161 - switching channel rebuilds the queue from the new row and drops every address of the old one` and
+`ok 162 - a superseded build cannot drive the live row, and the current build still can`; porcelain clean; and
+`player.js` absent from the pushed range and byte-identical between `a6aed88` and HEAD (re-measured:
+`git diff --stat a6aed88 HEAD -- webos_app/app/js/player.js` is empty). **No disagreement in any numstat, run id, job
+id, literal or attribution he listed.**
+
+**Corrected — the local-state line, which is his only error and was mine to prevent.** He wrote: "Local HEAD was
+`c2168c8` with two unpushed commits (`adf9081` = §65.1 settle, `c2168c8` = §65.2 carried limits)". The measured state
+at the start of this round is: `dev` remote `a6aed88…`, local HEAD `1d6a2ab8298f9416f319aa7d920873f6e88d5a6e`,
+**three** unpushed commits — `adf9081`, `c2168c8` and `1d6a2ab` (the task #119 standing records: `EXECUTION_LOG.md`
+`44/0` and `OVERNIGHT_EXECUTION_STATE.md` `49/0`). The range numstat is
+`git diff --numstat a6aed88..HEAD` = `EXECUTION_LOG.md` `44/0`, `docs/reports/OVERNIGHT_EXECUTION_STATE.md` `49/0`,
+`docs/reports/PENDING_WORK_COMPLETION_PLAN.md` `107/0`, and `107 = 71 + 36` — §65.1 plus §65.2, so the ledger arithmetic
+confirms the third commit is the two standing records and nothing else. He took `c2168c8` from my own record, which is
+exactly right about the cause: the #119 `STATE` line reads `HEAD c2168c8(+ledger commit) | … | unpushed adf9081 c2168c8`
+and its heading reads "TWO LEDGER COMMITS LOCAL". Both were literally true at the instant they were written and both are
+stale now, because the commit that carries that sentence is itself the third unpushed commit. A record written by the
+round it describes cannot see its own commit, so the machine-readable line under-reports by one by construction. I am
+not editing it; §66.1's `STATE` line for this round will name its own commit as the fourth tail item instead, and this
+paragraph is what retires the ambiguity for anyone reading the two records side by side.
+
+**Omissions, recorded so a future reader does not mistake them for disagreements.** His summary is a summary, not a
+transcription, and it leaves out: the other four webOS census rows (`# suites 0`, `# cancelled 0`, `# skipped 0`,
+`# todo 0`); the fact that job `141649279496` (Live API verification) is `skipped`, which is the normal state for a
+non-tag push and must not be read as a failure; the ten artifact ids and the Android badging / merged-manifest proofs;
+the three non-pin observations (`ran in 15.8s` → `19.1s`, installer `26647614` → `26647658` bytes,
+`release-Android-2.0.0-22` `126541479`/`126541481`/`126541483`); and the fact that each guard-case title appears **twice**
+in the raw log — once as its `# Subtest:` header and once as the `ok` row. None of it contradicts §65.1.
+
+**One method fact worth putting on the ledger, because it will otherwise keep producing this confusion.** Under
+pre-declare-then-read, a round's settle commit and its standing records *must* postdate the hosted logs they transcribe,
+so they *must* be local when the round reports, and they can only reach the remote on the next round's push. A non-empty
+unpushed ledger tail is therefore a structural property of the protocol, not a delivery defect — and the next push is
+what makes the remote head contain the settle for the previous push. Task #121 is precisely that closing push for task
+#119's tail.
+
+**On the authority of the settled record.** Task #119's own final report was composed in its member turn but never
+reached the leader. The round therefore does not rest on that narrative: it rests on hosted logs that two parties read
+independently and that agree, line for line, on every literal above. That is a stronger basis than a member summary, not
+a weaker one, and §66.1 records it in the ledger itself.
+
