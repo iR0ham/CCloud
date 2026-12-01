@@ -1477,6 +1477,32 @@ let valid = LivePlaylistParser.parse(playlistID: "playlist:valid", text: validTe
 check(valid.contentHash == StableKeyHash.hash(validText),
       "contentHash is the identity of the exact decoded bytes")
 check(valid.inputBytes == validText.utf8.count, "inputBytes counts UTF-8 bytes, not characters")
+
+// §64.4 item 5 (task #133), this port's half. No astral-plane vector is added to
+// `Tests/fixtures/subtitle-tracks/recipe_vectors.json`, because a shared four-byte pin would freeze one port's byte
+// model as the other two's bug: the webOS encoder spells a lone surrogate as the CESU-8 three-byte form
+// (`webos_app/app/js/playlist_parser.js:124-126`), Dart's `utf8.encode` refuses unpaired surrogates outright
+// (`flutter_app/lib/core/identity_hash.dart:34`), and this port hashes whatever its `String` ended up holding — the
+// "defined Swift-side byte form but no defined contractual one" §71 recorded above. Well-formed astral scalars are
+// not in dispute (all three encoders cost them four bytes), so what each port pins is the invariant that actually
+// holds everywhere: the digest is a pure function of that port's own encoded bytes.
+let astralText = "#EXTM3U\n#EXTINF:-1 tvg-id=\"Astro.ir\",Astro TV \u{1F600}\nhttps://astral.example/one.m3u8\n"
+let astralOnce = LivePlaylistParser.parse(playlistID: "playlist:astral", text: astralText, baseURL: nil)
+let astralTwice = LivePlaylistParser.parse(playlistID: "playlist:astral", text: astralText, baseURL: nil)
+check(astralOnce.contentHash == StableKeyHash.hash(astralText),
+      "the digest is this port hashing these exact bytes, not a re-encoding of them")
+check(astralOnce.contentHash == astralTwice.contentHash, "the same bytes digest the same way twice")
+check(astralOnce.inputBytes == astralText.utf8.count, "the byte cost is the encoder this port uses")
+check(astralOnce.format == .m3uChannelList && astralOnce.channels.count == 1,
+      "the astral document really parsed, so the digest claim is not about a refused payload")
+let astralShifted = LivePlaylistParser.parse(
+    playlistID: "playlist:astral",
+    text: astralText.replacingOccurrences(of: "\u{1F600}", with: "\u{1F601}"),
+    baseURL: nil
+)
+check(astralShifted.contentHash != astralOnce.contentHash, "bytes that differ are a different digest")
+check(astralShifted.inputBytes == astralOnce.inputBytes,
+      "and the digest moved without the byte count, so length is not the identity doing the work")
 check(valid.format == .m3uChannelList, "a headed channel list is classified as one")
 check(!valid.truncated, "a fixture inside every ceiling is not reported as partial")
 check(valid.channels.count == 3, "the valid fixture yields three channels")
@@ -1524,6 +1550,44 @@ check(hls.issues.first?.line == 1, "the refusal is about the whole document, so 
 check(hls.issues.first?.message == "playlist for playlist:hls is an HLS media manifest, not an M3U channel list, "
       + "so no channels were imported", "the refusal text is the shared literal, not a per-port paraphrase")
 check(hls.subtitleRenditionCount == 0, "the master fixture spells no subtitle line, and classification invents none")
+
+// §64.4 defect 1, pinned at the seam the defect lived at: the header gate is evaluated first on all three ports,
+// so a document that spells `#EXT-X-STREAM-INF` without ever spelling `#EXTM3U` answers `.invalid`. Before the fix
+// the manifest refusal ran first and reported a media-manifest format for a file that claims no M3U format at all.
+// Both documents below are inline literals, because no byte under Tests/fixtures/** may move to serve a test.
+let headerlessMaster = LivePlaylistParser.parse(
+    playlistID: "playlist:none",
+    text: "#EXT-X-STREAM-INF:BANDWIDTH=1000\nhttps://master.example/only.m3u8\n",
+    baseURL: nil
+)
+check(headerlessMaster.format == .invalid, "an unheaded document is invalid, not a manifest")
+check(issueCodes(headerlessMaster.issues) == ["malformedEntry"],
+      "and it reports the header defect and nothing else")
+check(headerlessMaster.issues.first?.line == 1, "charged to the document, not to the variant line")
+check(headerlessMaster.channels.isEmpty, "nothing is imported from a file that is not an M3U list")
+check(headerlessMaster.subtitleRenditionCount == 0, "the reorder invents no rendition count")
+
+// §64.4 defect 2: the refusal is appended to what the scan already collected instead of replacing it. The line
+// ceiling is the only issue a master can acquire before the refusal — every other code needs an `#EXTINF` row open,
+// and an `#EXTINF` row would make the document a channel list rather than a manifest — so this is the pair the old
+// `issues: [unsupportedMediaManifest]` return literally could not express.
+let dirtyMaster = "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1000\nhttps://master.example/only.m3u8\n"
+    + String(repeating: "filler\n", count: 200_000)
+let refusedMaster = LivePlaylistParser.parse(
+    playlistID: "playlist:dirty", text: dirtyMaster, baseURL: nil
+)
+check(refusedMaster.format == .hlsMediaManifest,
+      "the manifest answer still stands, it is just no longer alone")
+check(issueCodes(refusedMaster.issues) == ["limitExceeded", "unsupportedMediaManifest"],
+      "the ceiling trip survives the refusal instead of being discarded by it")
+check(refusedMaster.issues.first?.line == 200_000,
+      "the collected issue keeps its own line rather than the document-level one")
+check(refusedMaster.issues.last?.line == 1, "and the refusal stays the document-level issue")
+check(refusedMaster.issues.last?.message == "playlist for playlist:dirty is an HLS media manifest, "
+      + "not an M3U channel list, so no channels were imported",
+      "the appended refusal still states the shared literal, with the case playlist id in it")
+check(refusedMaster.truncated, "a refusal after a truncation is still a partial parse")
+check(refusedMaster.channels.isEmpty, "and nothing is imported either way")
 
 let malformed = LivePlaylistParser.parse(
     playlistID: "playlist:malformed", text: playlistFixture("malformed.m3u"), baseURL: nil
@@ -1704,8 +1768,16 @@ for token in renditionSentinels + renditionTagText {
 }
 check(!renditionDocument.contains("subtitleRenditionCount"),
       "no persisted field was invented for a parse-time figure")
-check(decoded(renditionDocument, "rendition document round trip").sources.count == 3,
-      "three addresses survive a write and read cycle, because only three were ever written")
+// NB-2 (task #133): the round trip used to be judged by `sources.count == 3`, which a decode could satisfy while
+// returning three *different* addresses, or the same three in another order. `LiveCatalogStateCodec.normalize` maps
+// arrays in place and synthesized `Codable` decoding preserves JSON array order, so position is part of the contract
+// being asserted here — and the Dart seam already pins the same list form (`channels.map` of `streamUrls` in
+// `playlist_parser_test.dart`), so
+// the two ports now refuse the same defect. The count claim is not lost: a list of the same addresses in the same
+// order is necessarily the same length.
+let renditionRoundTrip = decoded(renditionDocument, "rendition document round trip")
+check(renditionRoundTrip.sources.map(\.streamUrl) == renditionRegistry.sources.map(\.streamUrl),
+      "each address survives a write and read cycle in its own position, so a reordering or substituting decode is red")
 
 // MARK: registerParsedPlaylist
 
@@ -3096,6 +3168,69 @@ check(composeLiveRows(seamRows, emptyLoad.state).rows == seamRows,
 check(composerFM.fileExists(atPath: freshURL.path), "the only document that exists is the one an explicit save wrote")
 
 try? composerFM.removeItem(at: composerRoot)
+
+// MARK: Task #133 NB-1: the composer seam cannot carry a rendition reference into the row list
+//
+// The parser-side non-carriage proof pins that a `#EXT-X-MEDIA` URI never becomes a *row* while parsing. This is the
+// other half of the claim: the same document, read back from the persisted seam and composed, still cannot put a
+// rendition reference into the list a user sees, because `contributedURLs` reads `ChannelSourceRecord.streamUrl` and
+// nothing else. `built: []` is deliberate — with no anchor rows every catalog channel is minted through `row(for:)`,
+// which the composer sorts by host name, so the expected membership below is closed-world rather than a proxy. The
+// playlist record is required rather than decorative: `buildUnifiedChannels` skips a member whose playlist is absent
+// or disabled (`Sources/Core/UnifiedLiveCatalog.swift:24,36`), so a state with no record contributes nothing and every
+// check here would pass vacuously.
+let renditionComposition = LiveCatalogState(
+    schemaVersion: 1,
+    playlists: [identityPlaylist("playlist:renditions")],
+    members: renditionRegistry.members,
+    sources: renditionRegistry.sources,
+    associations: [],
+    preferences: [],
+    recentWatches: [],
+    logicalIdByMemberId: [:]
+)
+let renditionComposed = composeLiveRows([], renditionComposition)
+let renditionRowURLs = renditionComposed.rows.flatMap { $0.sources.streams }
+check(renditionComposed.rows.count == 3,
+      "the rendition document composes to its three rows, so the seam is exercised rather than empty")
+check(renditionRowURLs.count == 3, "one address per row, and the composer invented no fourth")
+for token in renditionSentinels {
+    check(!renditionRowURLs.contains(where: { $0.contains(token) }),
+          "a minted row carries a rendition reference: \(token)")
+}
+check(Set(renditionRowURLs) == Set(renditionURLs),
+      "closed world: the minted addresses are exactly the ones the parse accepted")
+check(renditionComposed.rows.map(\.name) == ["Bare TV", "Plain TV", "Sub TV"],
+      "the minted rows arrive in the composer's own order, and no rendition attribute became a name")
+check(renditionComposed.issues.isEmpty,
+      "a rendition document is no composer event at all: not a gap, not an exclusion, not a refusal")
+
+// The anchored half of the same seam: when a built-in row claims the station, the addresses come back through
+// `union` rather than `row(for:)`, which is the path that would carry a smuggled URL into a row the user already has.
+// Only absence and closed-world membership are pinned here, because which rows fold and in what order is the join's
+// own contract, already pinned by the eleven shared fixture cases.
+let anchoredComposed = composeLiveRows(
+    [
+        LiveTVChannel(
+            nanoid: "SubTV.ir",
+            name: "Sub TV",
+            sources: LiveTVStreams(streams: ["https://sub.example/live.m3u8"]),
+            languages: [],
+            country: "IR",
+            isGeoBlocked: false
+        )
+    ],
+    renditionComposition
+)
+let anchoredRowURLs = anchoredComposed.rows.flatMap { $0.sources.streams }
+check(anchoredRowURLs.contains("https://sub.example/live.m3u8"),
+      "the anchored row keeps its own address, so the closed-world check below is not vacuous")
+for token in renditionSentinels {
+    check(!anchoredRowURLs.contains(where: { $0.contains(token) }),
+          "an anchored row carries a rendition reference: \(token)")
+}
+check(anchoredRowURLs.allSatisfy { renditionURLs.contains($0) },
+      "closed world on the union path: nothing reaches a joined row that the playlist did not state")
 
 // MARK: - Task B4-3 S3: the shared document ceiling
 //

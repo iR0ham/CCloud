@@ -386,23 +386,11 @@ enum LivePlaylistParser {
         }
         closeOpen()
 
-        if !sawExtInf && sawStreamInf {
-            return PlaylistParseResult(
-                format: .hlsMediaManifest,
-                channels: [],
-                issues: [CatalogIssue(
-                    code: "unsupportedMediaManifest",
-                    message: "playlist for \(playlistID) is an HLS media manifest, not an M3U "
-                        + "channel list, so no channels were imported",
-                    line: 1
-                )],
-                contentHash: contentHash,
-                inputBytes: inputBytes,
-                truncated: truncated,
-                subtitleRenditionCount: subtitleRenditions
-            )
-        }
-
+        // §64.4 defect 1, fixed on all three ports in the same breath: the header gate runs *before* the manifest
+        // refusal. `#EXT-X-STREAM-INF` classifies a document that is already an M3U list; a file that never spelled
+        // the `#EXTM3U` header claims nothing the parser can refuse on format grounds, so answering
+        // `.hlsMediaManifest` for it would report a format its own bytes never asserted. The shared master fixture
+        // does carry the header, so its refusal — and the single-issue shape pinned on three ports — is untouched.
         if !firstLine(body).hasPrefix("#EXTM3U") {
             issues.append(CatalogIssue(
                 code: "malformedEntry",
@@ -414,6 +402,26 @@ enum LivePlaylistParser {
                 format: .invalid,
                 channels: [],
                 issues: issues,
+                contentHash: contentHash,
+                inputBytes: inputBytes,
+                truncated: truncated,
+                subtitleRenditionCount: subtitleRenditions
+            )
+        }
+
+        // §64.4 defect 2, same three ports: the refusal is appended to the issues the scan already collected
+        // instead of replacing them, so a document that both crossed a ceiling and is a media manifest says both.
+        // A clean master collects nothing before this point, so its shape stays exactly one issue.
+        if !sawExtInf && sawStreamInf {
+            return PlaylistParseResult(
+                format: .hlsMediaManifest,
+                channels: [],
+                issues: issues + [CatalogIssue(
+                    code: "unsupportedMediaManifest",
+                    message: "playlist for \(playlistID) is an HLS media manifest, not an M3U "
+                        + "channel list, so no channels were imported",
+                    line: 1
+                )],
                 contentHash: contentHash,
                 inputBytes: inputBytes,
                 truncated: truncated,

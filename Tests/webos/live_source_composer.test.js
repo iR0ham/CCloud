@@ -37,6 +37,10 @@ const test = require('node:test');
 const ROOT = path.resolve(__dirname, '../..');
 const JS_DIR = path.join(ROOT, 'webos_app', 'app', 'js');
 const FIXTURE_PATH = path.join(ROOT, 'Tests', 'fixtures', 'live-composer', 'composer_cases.json');
+// The shared rendition bytes and the slash-free path segments they hide inside `#EXT-X-MEDIA` URIs. Same five
+// literals the parser suite uses: they name no station and carry no host, and their absence is the claim.
+const RENDITION_PATH = path.join(ROOT, 'Tests', 'fixtures', 'multi-source', 'subtitle-renditions.m3u');
+const RENDITION_SENTINELS = ['qsubrendition8', 'qaudio9', 'qnotype7', 'qsubrendition3'];
 const MODULE = 'live_source_composer.js';
 
 // The composer needs every layer it calls, in the order `index.html` loads them. Kept identical to
@@ -615,7 +619,109 @@ test('an anchored row with no usable address gains one instead of staying a dead
   assert.equal(row.languageLabel, 'label:IRIB 1', 'while every other field stays the anchor\'s own');
 });
 
-// ---- 5. language ceiling and realm purity --------------------------------------
+// ---- 5. the rendition document stays out of every composed output ---------------
+
+test('a rendition document reaches no composed stream list, row list, or attempt order', function () {
+  // NB-1 (task #133). The parser suite proves a `#EXT-X-MEDIA` URI never becomes a row while parsing; this is the
+  // downstream half, and it is the only port where all three of the brief's targets are expressible at once, because
+  // webOS is the port that exports an attempt-order rule at all (`live_source_composer.js`, wired by `js/player.js`).
+  // The document is the shared fixture bytes through the real parser and the real registry, so a sentinel could only
+  // arrive here by being carried. The playlist record is a precondition, not decoration: a member whose playlist is
+  // absent or disabled contributes nothing to the view, which would make every line below vacuously true.
+  const device = boot();
+  const text = fs.readFileSync(RENDITION_PATH, 'utf8');
+  const parsed = device.parser.parsePlaylist('playlist:renditions', text, null);
+  assert.equal(parsed.channels.length, 3, 'the rendition fixture parses to three rows, so the seam has input');
+  const registered = device.parser.registerParsedPlaylist(parsed, 'playlist:renditions', 'fixture:provider');
+  const state = device.contracts.migrate(JSON.stringify({
+    schemaVersion: 1,
+    playlists: [{
+      playlistId: 'playlist:renditions',
+      name: 'playlist:renditions',
+      sourceType: 'remoteUrl',
+      locationRef: 'https://cdn.example/playlist-renditions.m3u',
+      enabled: true,
+      createdAt: '2026-01-01T00:00:00Z',
+      lastUpdatedAt: null,
+      lastSuccessfulRefresh: null,
+      refreshStatus: 'ready',
+      lastErrorCode: null,
+      channelCount: registered.members.length,
+      parsingVersion: 1
+    }],
+    members: registered.members,
+    sources: registered.sources,
+    associations: [],
+    preferences: [],
+    recentWatches: [],
+    logicalIdByMemberId: {}
+  }));
+
+  const parsedUrls = [];
+  for (const channel of parsed.channels) {
+    for (const url of channel.streamUrls) parsedUrls.push(url);
+  }
+  assert.equal(parsedUrls.length, 3, 'and exactly three addresses, so the closed-world checks below have a bound');
+
+  const minted = device.composer.compose({ channels: [], state: state });
+  const mintedUrls = [];
+  for (const row of minted.rows) {
+    for (const url of row.streams) mintedUrls.push(url);
+  }
+  assert.equal(minted.rows.length, 3, 'the rendition document composes to its three rows, not an empty list');
+  assert.equal(mintedUrls.length, 3, 'one address per row, and the composer invented no fourth');
+  for (const token of RENDITION_SENTINELS) {
+    assert.equal(mintedUrls.some(function (url) { return url.indexOf(token) >= 0; }), false,
+      'a minted row carries a rendition reference: ' + token);
+  }
+  assert.deepEqual(mintedUrls.slice().sort(), parsedUrls.slice().sort(),
+    'closed world: the minted addresses are exactly the ones the parse accepted');
+  const mintedNames = [];
+  for (const row of minted.rows) mintedNames.push(row.name);
+  assert.deepEqual(mintedNames, ['Bare TV', 'Plain TV', 'Sub TV'],
+    'the minted rows arrive in the composer order, and no rendition attribute became a name');
+  assert.deepEqual(minted.issues, [],
+    'a rendition document is no composer event at all: not a gap, not an exclusion, not a refusal');
+
+  // The anchored half: when a built-in row claims the station, addresses arrive through the union instead of the
+  // mint, which is the path that would smuggle a reference into a row the user already has. Only absence and
+  // closed-world membership are pinned; which rows fold, and in what order, is the join's own contract and is
+  // already pinned by the eleven shared fixture cases above.
+  const anchor = hostRow({
+    nanoid: 'SubTV.ir',
+    name: 'Sub TV',
+    streams: ['https://sub.example/live.m3u8'],
+    languages: [],
+    country: 'IR',
+    isGeoBlocked: false
+  });
+  const joined = device.composer.compose({ channels: [anchor], state: state });
+  const joinedUrls = [];
+  for (const row of joined.rows) {
+    for (const url of row.streams) joinedUrls.push(url);
+  }
+  assert.ok(joinedUrls.indexOf('https://sub.example/live.m3u8') >= 0,
+    'the anchored row keeps its own address, so the closed-world check below is not vacuous');
+  for (const token of RENDITION_SENTINELS) {
+    assert.equal(joinedUrls.some(function (url) { return url.indexOf(token) >= 0; }), false,
+      'an anchored row carries a rendition reference: ' + token);
+  }
+  assert.equal(joinedUrls.every(function (url) { return parsedUrls.indexOf(url) >= 0; }), true,
+    'closed world on the union path: nothing reaches a joined row that the playlist did not state');
+
+  // Attempt order is the third target, and it is a rule over the row's own list rather than a fourth address
+  // source: if no reference reached `streams`, none can reach the walk, and the length claim below is what proves
+  // the walk did not silently drop or add an attempt for a rendition-bearing document.
+  for (const row of minted.rows) {
+    const order = device.composer.attemptOrderOf(row.streams, row.primaryStream);
+    assert.equal(order.length, row.streams.length,
+      'the attempt order is a permutation of the row list, so it cannot smuggle an address in');
+    assert.equal(order.some(function (url) { return url.indexOf('qsubrendition') >= 0; }), false,
+      'and the attempt walk carries no rendition reference');
+  }
+});
+
+// ---- 6. language ceiling and realm purity --------------------------------------
 
 function codeOnly(source) {
   return source.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/\/\/[^\n]*/g, ' ');

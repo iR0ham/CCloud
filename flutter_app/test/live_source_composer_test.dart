@@ -5,6 +5,8 @@ import 'package:ccloud/core/live_catalog_store.dart';
 import 'package:ccloud/core/live_contracts.dart';
 import 'package:ccloud/core/live_source_composer.dart';
 import 'package:ccloud/core/models.dart' show LiveTvChannel;
+import 'package:ccloud/core/playlist_parser.dart';
+import 'package:ccloud/core/source_registry.dart';
 import 'package:ccloud/core/unified_catalog.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -400,6 +402,93 @@ void main() {
           reason: 'the dropped source leaves exactly one exclusion behind');
       expect(codes.containsKey(LiveComposerIssueCode.secretRefusal), isFalse,
           reason: 'and no refusal issue, so a count filtered on the refusal code reads zero for this case');
+    });
+  });
+
+  group('a rendition document cannot carry a reference into the composed rows', () {
+    test('both the minted and the anchored path return only the playlist addresses', () {
+      // NB-1 (task #133), the Dart half of the seam the Swift block pins in `Tests/live-foundation/main.swift`.
+      // The document is not bytes hand-edited for this test: the shared subtitle-renditions fixture goes through
+      // the real parser and the real registry, so a sentinel URI would reach the composer exactly the way a stored
+      // playlist would — as a `ChannelSourceRecord.streamUrl`. The playlist record is a precondition, not
+      // decoration: `buildUnifiedChannels` drops a member whose playlist is absent or disabled
+      // (`lib/core/unified_catalog.dart`), so a state with no record composes to nothing and every line below
+      // would pass vacuously.
+      final PlaylistParseResult parsed = parsePlaylist(
+        playlistId: 'playlist:renditions',
+        text: File('../Tests/fixtures/multi-source/subtitle-renditions.m3u')
+            .readAsStringSync(encoding: utf8),
+      );
+      final SourceRegistryResult registered = registerParsedPlaylist(
+        parsed: parsed,
+        playlistId: 'playlist:renditions',
+        providerNamespace: 'fixture:provider',
+      );
+      final LiveCatalogState renditionState = LiveCatalogState(
+        playlists: <PlaylistRecord>[
+          PlaylistRecord(
+            playlistId: 'playlist:renditions',
+            name: 'playlist:renditions',
+            sourceType: PlaylistSourceType.remoteUrl,
+            locationRef: 'https://cdn.example/playlist-renditions.m3u',
+            enabled: true,
+            createdAt: DateTime.utc(2026, 1, 1),
+          ),
+        ],
+        members: registered.members,
+        sources: registered.sources,
+      );
+
+      const List<String> sentinels = <String>[
+        'qsubrendition8',
+        'qaudio9',
+        'qnotype7',
+        'qsubrendition3',
+      ];
+      final List<String> parsedUrls = <String>[
+        for (final ParsedChannel channel in parsed.channels) ...channel.streamUrls,
+      ];
+      expect(parsedUrls.length, 3, reason: 'the fixture states three playable addresses');
+
+      final ComposedLiveRows minted = composeLiveRowsWithIssues(<LiveTvChannel>[], renditionState);
+      final List<String> mintedUrls = <String>[for (final LiveTvChannel row in minted.rows) ...row.streams];
+      expect(minted.rows.length, 3,
+          reason: 'the rendition document composes to its three rows, so the seam is exercised rather than empty');
+      expect(mintedUrls.length, 3, reason: 'one address per row, and the composer invented no fourth');
+      for (final String token in sentinels) {
+        expect(mintedUrls.any((String url) => url.contains(token)), isFalse,
+            reason: 'a minted row carries a rendition reference: $token');
+      }
+      expect(mintedUrls.toSet(), parsedUrls.toSet(),
+          reason: 'closed world: the minted addresses are exactly the ones the parse accepted');
+      expect(<String>[for (final LiveTvChannel row in minted.rows) row.name],
+          <String>['Bare TV', 'Plain TV', 'Sub TV'],
+          reason: 'the minted rows arrive in the composer order, and no rendition attribute became a name');
+      expect(minted.issues, isEmpty,
+          reason: 'a rendition document is no composer event at all: not a gap, not an exclusion, not a refusal');
+
+      // The anchored half of the same seam: when a built-in row claims the station the addresses come back through
+      // the union rather than the mint, which is the path that would smuggle a URL into a row the user already has.
+      // Only absence and closed-world membership are pinned, because which rows fold and in what order is the join's
+      // own contract, already pinned by the eleven shared fixture cases above.
+      final LiveTvChannel anchor = LiveTvChannel(
+        nanoid: 'SubTV.ir',
+        name: 'Sub TV',
+        streams: <String>['https://sub.example/live.m3u8'],
+        languages: <String>[],
+        country: 'IR',
+        isGeoBlocked: false,
+      );
+      final ComposedLiveRows joined = composeLiveRowsWithIssues(<LiveTvChannel>[anchor], renditionState);
+      final List<String> joinedUrls = <String>[for (final LiveTvChannel row in joined.rows) ...row.streams];
+      expect(joinedUrls, contains('https://sub.example/live.m3u8'),
+          reason: 'the anchored row keeps its own address, so the closed-world check below is not vacuous');
+      for (final String token in sentinels) {
+        expect(joinedUrls.any((String url) => url.contains(token)), isFalse,
+            reason: 'an anchored row carries a rendition reference: $token');
+      }
+      expect(joinedUrls.every((String url) => parsedUrls.contains(url)), isTrue,
+          reason: 'closed world on the union path: nothing reaches a joined row that the playlist did not state');
     });
   });
 

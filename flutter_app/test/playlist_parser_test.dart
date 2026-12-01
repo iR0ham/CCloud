@@ -88,6 +88,34 @@ void main() {
       expect(valid.channels.first.languages, ['English']);
       expect(valid.channels.map((c) => c.countryCode), ['IR', 'IR', 'IR']);
       expect(valid.issues, isEmpty);
+
+      // §64.4 item 5 (task #133), this port's half of the digest purity the stableKeyHash group pins above. No astral
+      // vector joins `Tests/fixtures/subtitle-tracks/recipe_vectors.json`, because the three byte models diverge on
+      // the one shape that exposes it — a *lone* surrogate: webOS spells it as the CESU-8 three-byte form
+      // (`webos_app/app/js/playlist_parser.js:124-126`), this port's `utf8.encode` refuses unpaired surrogates
+      // outright (`lib/core/identity_hash.dart:34`), and Swift hashes whatever its `String` ended up holding. A
+      // cross-port four-byte pin would freeze one port's model as the other two's bug. Well-formed astral scalars are
+      // not in dispute — all three cost them four bytes — so what is pinned here is the claim that does hold on
+      // every port: the digest is a pure function of this port's own encoded bytes.
+      final astralText =
+          '#EXTM3U\n#EXTINF:-1 tvg-id="Astro.ir",Astro TV \u{1F600}\nhttps://astral.example/one.m3u8\n';
+      final astral = parsePlaylist(playlistId: 'playlist:astral', text: astralText);
+      expect(astral.contentHash, stableKeyHash(astralText),
+          reason: 'the digest is this port hashing these exact bytes, not a re-encoding of them');
+      expect(astral.contentHash, parsePlaylist(playlistId: 'playlist:astral', text: astralText).contentHash,
+          reason: 'the same bytes digest the same way twice');
+      expect(astral.inputBytes, utf8.encode(astralText).length,
+          reason: 'the byte cost is the encoder this port uses');
+      expect(astral.format, PlaylistFormat.m3uChannelList,
+          reason: 'the astral document really parsed, so the digest claim is not about a refused payload');
+      final shifted = parsePlaylist(
+        playlistId: 'playlist:astral',
+        text: astralText.replaceAll('\u{1F600}', '\u{1F601}'),
+      );
+      expect(shifted.contentHash == astral.contentHash, isFalse,
+          reason: 'bytes that differ are a different digest');
+      expect(shifted.inputBytes, astral.inputBytes,
+          reason: 'and the digest moved without the byte count, so length is not the identity doing the work');
     });
 
     test('header-only input is empty without inventing issues', () {
@@ -120,6 +148,47 @@ void main() {
         reason: 'the refusal text is the shared literal, not a per-port paraphrase',
       );
       expect(hls.subtitleRenditionCount, 0, reason: 'the master fixture spells no subtitle line');
+
+      // §64.4 defect 1, pinned at the seam the defect lived at: the header gate is evaluated first on all three
+      // ports, so a document that spells `#EXT-X-STREAM-INF` without ever spelling `#EXTM3U` answers `invalid`.
+      // Before the fix the manifest refusal ran first and reported a media-manifest format for a file that claims
+      // no M3U format at all. Both documents here are inline literals, because no byte under Tests/fixtures/** may
+      // move to serve a test.
+      final headerless = parsePlaylist(
+        playlistId: 'playlist:none',
+        text: '#EXT-X-STREAM-INF:BANDWIDTH=1000\nhttps://master.example/only.m3u8\n',
+      );
+      expect(headerless.format, PlaylistFormat.invalid,
+          reason: 'an unheaded document is invalid, not a manifest');
+      expect(headerless.issues.map((i) => i.code).toList(), ['malformedEntry'],
+          reason: 'and it reports the header defect and nothing else');
+      expect(headerless.issues.single.line, 1,
+          reason: 'charged to the document, not to the variant line');
+      expect(headerless.channels, isEmpty);
+      expect(headerless.subtitleRenditionCount, 0,
+          reason: 'the reorder invents no rendition count');
+
+      // §64.4 defect 2: the refusal is appended to what the scan already collected instead of replacing it. The line
+      // ceiling is the only issue a master can acquire before the refusal — every other code needs an `#EXTINF` row
+      // open, and an `#EXTINF` row would make the document a channel list rather than a manifest — so this is the
+      // pair the old single-issue return literally could not express.
+      final dirtyMaster = '#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1000\n'
+          'https://master.example/only.m3u8\n' + ('filler\n' * playlistMaxLines);
+      final refused = parsePlaylist(playlistId: 'playlist:dirty', text: dirtyMaster);
+      expect(refused.format, PlaylistFormat.hlsMediaManifest,
+          reason: 'the manifest answer still stands, it is just no longer alone');
+      expect(refused.issues.map((i) => i.code).toList(),
+          ['limitExceeded', 'unsupportedMediaManifest'],
+          reason: 'the ceiling trip survives the refusal instead of being discarded by it');
+      expect(refused.issues.map((i) => i.line).toList(), [playlistMaxLines, 1],
+          reason: 'the collected issue keeps its own line and the refusal stays the document-level one');
+      expect(
+        refused.issues.last.message,
+        'playlist for playlist:dirty is an HLS media manifest, not an M3U channel list, so no channels were imported',
+        reason: 'the appended refusal still states the shared literal, with the case playlist id in it',
+      );
+      expect(refused.truncated, isTrue, reason: 'a refusal after a truncation is still a partial parse');
+      expect(refused.channels, isEmpty, reason: 'and nothing is imported either way');
     });
 
     test('malformed input keeps the one good row and reports all four codes', () {

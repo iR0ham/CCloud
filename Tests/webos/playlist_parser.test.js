@@ -204,6 +204,33 @@ test('byte counting is UTF-8, so the ceiling matches what a download actually co
     32,
     'non-ASCII input still produces the fixed-width digest'
   );
+
+  // §64.4 item 5 (task #133): no astral-plane vector joins the shared fixture, because the three ports' byte models
+  // genuinely diverge on the one shape that exposes it — a lone surrogate, which is what an astral name becomes if a
+  // provider splits it. This module's hand-rolled encoder in `webos_app/app/js/playlist_parser.js` (the branch at its
+  // lines 124-126) emits the CESU-8 three-byte form for it; Swift hashes whatever its `String` ended up holding,
+  // which §71 recorded above as "a defined Swift-side byte form but no defined contractual one" (the Swift note
+  // stands over the caption-recipe vectors); Dart's `utf8.encode` refuses unpaired surrogates outright
+  // (`flutter_app/lib/core/identity_hash.dart:34`, and that refusal is why no port runs this shape on a runner).
+  // A cross-port four-byte pin would therefore freeze one port's model as the other two's bug.
+  // What IS invariant, and what this block pins, is that the digest is a pure function of *this port's own* encoded
+  // bytes. Well-formed astral scalars need no such argument: line 199 above already costs them four bytes here,
+  // which is what Swift's `utf8.count` and Dart's `utf8.encode(...).length` also give.
+  const astralText = '#EXTM3U\n#EXTINF:-1 tvg-id="Astro.ir",Astro TV \u{1F600}\nhttps://astral.example/one.m3u8\n';
+  const astralOnce = CC.parsePlaylist('playlist:astral', astralText, null);
+  const astralTwice = CC.parsePlaylist('playlist:astral', astralText, null);
+  assert.equal(astralOnce.contentHash, CC.stableKeyHash(astralText),
+    'the digest is this port hashing these exact bytes, not a re-encoding of them');
+  assert.equal(astralOnce.contentHash, astralTwice.contentHash, 'the same bytes digest the same way twice');
+  assert.equal(astralOnce.inputBytes, CC.utf8ByteLength(astralText), 'the byte cost is the encoder this port uses');
+  assert.deepEqual([astralOnce.format, astralOnce.channels.length], ['m3uChannelList', 1],
+    'the astral document really parsed, so the digest claim is not about a refused payload');
+  const astralShifted = CC.parsePlaylist(
+    'playlist:astral', astralText.replace('\u{1F600}', '\u{1F601}'), null
+  );
+  assert.notEqual(astralShifted.contentHash, astralOnce.contentHash, 'bytes that differ are a different digest');
+  assert.equal(astralShifted.inputBytes, astralOnce.inputBytes,
+    'and the digest moved without the byte count, so length is not the identity doing the work');
 });
 
 // ---- 3. name normalisation ------------------------------------------------------------
@@ -303,6 +330,39 @@ test('hls-master.m3u8 is refused as a media manifest', function () {
     'the refusal text is the shared literal, not a per-port paraphrase'
   );
   assert.equal(parsed.subtitleRenditionCount, 0, 'classification counts only spelled tags, and none is spelled here');
+
+  // §64.4 defect 1, pinned at the seam the defect lived at: the header gate is now evaluated first, so a document
+  // that spells `#EXT-X-STREAM-INF` without ever spelling `#EXTM3U` answers `invalid`. Before the fix the refusal
+  // ran first and reported a media-manifest format for a file that claims no M3U format at all. Both documents
+  // here are inline literals, because no byte under Tests/fixtures/** may move to serve a test.
+  const headerless = CC.parsePlaylist(
+    'playlist:none',
+    '#EXT-X-STREAM-INF:BANDWIDTH=1000\nhttps://master.example/only.m3u8\n',
+    null
+  );
+  assert.equal(headerless.format, 'invalid', 'an unheaded document is invalid, not a manifest');
+  assert.deepEqual(codes(headerless), ['malformedEntry'], 'and it reports the header defect and nothing else');
+  assert.deepEqual(lines(headerless), [1], 'charged to the document, not to the variant line');
+  assert.equal(headerless.channels.length, 0, 'nothing is imported from a file that is not an M3U list');
+  assert.equal(headerless.subtitleRenditionCount, 0, 'the reorder invents no rendition count');
+
+  // §64.4 defect 2: the refusal is appended to what the scan already collected instead of replacing it. The
+  // line ceiling is the only issue a master can acquire before the refusal — every other code needs an `#EXTINF`
+  // row open, and an `#EXTINF` row would make the document a channel list rather than a manifest — so this is
+  // the pair the old `issues: [issue(...)]` literally could not express.
+  const dirtyMaster = '#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1000\nhttps://master.example/only.m3u8\n' +
+    'filler\n'.repeat(CC.limits.maxLines);
+  const refused = CC.parsePlaylist('playlist:dirty', dirtyMaster, null);
+  assert.equal(refused.format, 'hlsMediaManifest', 'the manifest answer still stands, it is just no longer alone');
+  assert.deepEqual(codes(refused), ['limitExceeded', 'unsupportedMediaManifest'],
+    'the ceiling trip survives the refusal instead of being discarded by it');
+  assert.deepEqual(lines(refused), [CC.limits.maxLines, 1],
+    'the collected issue keeps its own line and the refusal stays the document-level one');
+  assert.equal(refused.issues[1].message,
+    'playlist for playlist:dirty is an HLS media manifest, not an M3U channel list, so no channels were imported',
+    'the appended refusal still states the shared literal, with the case playlist id in it');
+  assert.equal(refused.truncated, true, 'a refusal after a truncation is still a partial parse');
+  assert.equal(refused.channels.length, 0, 'and nothing is imported either way');
 });
 
 test('malformed.m3u reports each defect once, at its own line', function () {

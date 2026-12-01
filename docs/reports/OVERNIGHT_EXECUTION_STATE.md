@@ -2883,3 +2883,83 @@ STATE task#130-s72.0 | branch ci/github-first-foundation | base local HEAD 47d7a
 ```
 STATE task#131-s72.1 | branch ci/github-first-foundation | head 96cc1939f191b00ff1e57c759b5ae346afb118e6 = local HEAD = remote dev, main 6dfd925 untouched, git ls-remote re-checked after settle | WORK: docs-only settle, ZERO test/product/.github paths, NO push, NO rerun, NO cancel | RUNS: Quality 46629443421 success (6/6 jobs), CI 46629443678 success (typecheck 142579774961, flutter 142579775010, webos 142579775202, version 142579774570, live-api 142579777967 skipped), Build 46629443656 FAILURE (android 142579776593 + win-dart 142579775917 + webos 142579776802 success, win-release 142579776716 failure, macos 142579776413 CANCELLED steps=[], 3 windows downstream skipped) | SETTLE 26 of 27 sub-claims MATCH, 5 of 6 prediction rows complete, 1 partial | PRINTED: webOS # tests 277 / pass 277 / fail 0 / skipped 0 / suites 0 / cancelled 0 / todo 0 / 1..277 / 277 Subtest / 277 ok / 0 not ok | swift assertions: 1042 + ==> 1042 (floor 833) + live foundation OK | flutter 🎉 300 tests passed, 1 skipped on BOTH legs, 301 rows, one ⏭️ = platform_identity macOS-host skip | No issues found ×3 (13.4/16.4/14.9s) | 24 recipe lines = 6 × 4 instances, identical digests across ports, six pairs five values (33d6…, b8cc…, 191f…, 5bb3…, 91b2…) | MISMATCH row 20: typecheck OK (54 files) printed ONCE (ci.yml:145) not twice, second printer build-macos.yml:108 sits in the zero-step cancelled leg; census = find Sources -name '*.swift' (typecheck.sh:9), no Sources path in e6b69a7..96cc193 ⇒ count claim itself uncontradicted, occurrence claim unverified | ARTIFACTS build run 2 (release-Android-2.0.0-22, release-webOS-2.0.0-22), CI run 0, Quality run 0; absent = 7 windows names + release-macOS-2.0.0-22 (macOS name not enumerated in §72.0 (i), owned gap); setup.exe install proof did not print, last witness 06b5818 | CLASSIFICATION win-release = upstream mpv-dev-x86_64-20230924-git-652a1dd.7z Integrity check failed (CMakeLists.txt:43, download_and_verify :77), same literal as e6b69a7 job 142514339157, green at 06b5818 run 46593637421 whose installer printed OK: setup.exe installed CCloud…; 06b5818..96cc193 = 12 paths all test/fixture/ledger, zero product/pubspec/lock ⇒ INFRASTRUCTURE not product; macos cancellation cause NOT PRINTED (details=null), no cause named | F3 CLOSED BY TITLE: job 142579775010 step Test + job 142579776593 print ✅ …live_source_composer_test.dart: the re-parenting copy carries every persisted field, including the caption list ⇒ reader runs at :500, bound at :555 via _nextTopLevelMember :611, six StateError refusals (:547/:557/:561/:563/:580/:582) silent | FIXTURE READ NOT SKIPPED: webOS ok 112/139/140, swift "live foundation fixtures: …/Tests/fixtures/migration", dart three ✅ rows both legs, zero skips in those sets | MUST-FIX 3 WITNESSED: ok 71 + dart row + six swift lines | BRIEF DIVERGENCE: brief restated swift 1019 / flutter 301, §72.0 says 1042 / 300, runners printed 1042 / 300 ⇒ §72.0 kept, unedited | VERDICT §72 CONTRACT HALF = HOSTED-VERIFIED at 96cc193; subtitle PLAYBACK/transport/rendererCapability/ASS-SSA/shaping/RTL/devices STILL NOT VERIFIED | SIX OWNER DECISIONS OPEN, nothing exercised | tail committed locally, UNPUSHED, rides the next round's single push
 ```
+
+## task #133 round §73 — §73.0 pre-declaration for one push of `96cc193..HEAD`: the two §64.4 parser defects are fixed identically on all three ports, the composer seam and the Swift round trip become executed assertions, the astral vector is declined with evidence, and the §67/§68 pointer drift is corrected as a dated addendum (2026-12-01) — EVERY LITERAL WRITTEN BEFORE ANY LOG FOR THE NEW HEAD EXISTS
+
+- **Heads and shape.** Remote dev `96cc1939f191b00ff1e57c759b5ae346afb118e6`, `main`
+  `6dfd925095b0090b623443f396388fd4d552db63` unmoved, local HEAD `e71d088` (ahead 2). The §72.1 tail `ce2d1d3` + `e71d088`
+  rides this round's single authorized push `96cc193..HEAD`. Measured range: eight paths, 540/55 — three product files
+  (`Sources/Core/LivePlaylistParser.swift` 25/17, `webos_app/app/js/playlist_parser.js` 24/16,
+  `flutter_app/lib/core/playlist_parser.dart` 29/19) and five suites (`Tests/live-foundation/main.swift` 137/2,
+  `Tests/webos/playlist_parser.test.js` 60/0, `Tests/webos/live_source_composer.test.js` 107/1,
+  `flutter_app/test/playlist_parser_test.dart` 69/0, `flutter_app/test/live_source_composer_test.dart` 89/0). Zero
+  `Tests/fixtures/**` paths, zero new files, zero `.github/`, zero `pubspec`, zero player/screen/UI path.
+- **Defect 1 (ordering).** All three ports now run the `#EXTM3U` header gate before the master-manifest refusal, so a
+  headerless document that spells `#EXT-X-STREAM-INF` answers `invalid` with `malformedEntry` rather than
+  `hlsMediaManifest`. The relocated block is byte-identical, so both shared message literals are unchanged. Safety was
+  checked first: the real master fixture carries the header, and a repo-wide grep found no existing pin of a
+  headerless STREAM-INF document on any port, so no expectation had to move for this half.
+- **Defect 2 (issue preservation).** The refusal appends (`issues + [...]`, `issues.concat([...])`,
+  `<CatalogIssue>[...issues, …]`), so a ceiling trip survives it; a clean master still collects nothing first and keeps
+  exactly one issue. The only non-vacuous multi-issue master at this seam is the `MAX_LINES` document — three header
+  lines plus ≈1.4 MB of filler, under the byte ceiling by design — pinned on all three ports as
+  `[limitExceeded, unsupportedMediaManifest]` at lines `[200000, 1]` with `truncated` true and no channels. The
+  count-only disclosure was re-read and is untouched: `refusalCount` / `credentialRefusals` select the secret-refusal
+  code alone, gain no subtitle entry, and their note getter still renders nothing at zero.
+- **NB-1, with one target declared inexpressible.** The shared rendition document goes through the real parser and
+  registry into `compose()` on all three ports; its four sentinel path segments are asserted absent from the composed
+  rows' own stream lists, with a positive row count and a closed-world set/subset comparison so the block cannot pass
+  vacuously, and every state carries an enabled playlist record because a member whose playlist is absent or disabled
+  contributes nothing. The **attempt order** is asserted only on webOS (`attemptOrderOf` at
+  `live_source_composer.js:578`, exported `:548`, production-wired `js/player.js:457`): Swift's ordering is the private
+  `PlaybackController.orderedAttempts()` (`Sources/Player/PlaybackController.swift:212`), outside the harness's compile
+  set, and Dart has no attempt-order symbol in `flutter_app/lib` at all. A proxy assertion was not substituted.
+- **NB-2.** `decoded(…).sources.count == 3` became
+  `roundTrip.sources.map(\.streamUrl) == registry.sources.map(\.streamUrl)`, which is a fair claim because
+  `LiveCatalogStateCodec.normalize` maps arrays in place and synthesized `Codable` keeps JSON array order; the count is
+  implied, and the Dart seam already pinned the list form.
+- **Astral: declined, with the evidence named.** No astral vector enters the shared fixture. Lone surrogates diverge —
+  webOS emits CESU-8 three-byte form (`playlist_parser.js:124-126`), Dart's `utf8.encode` refuses them
+  (`identity_hash.dart:34`), Swift hashes whatever its `String` holds ("defined Swift-side form, no defined contractual
+  one", §71) — while well-formed astral scalars cost four bytes on all three, which is the case no one disputes. So a
+  cross-port four-byte pin would freeze one port's byte model as the other two's bug, and the byte-model decision stays
+  an owner call; `recipe_vectors.json` stays BMP-only. Each port now pins the invariant that does hold everywhere: the
+  digest is a pure function of that port's own encoded bytes.
+- **Predicted literals (the acceptance gate).** webOS `# tests 278` / `# pass 278` / `# fail 0` / `# skipped 0` /
+  `# suites 0` / `# cancelled 0` / `# todo 0`, range `1..278`, 278 `# Subtest:`, 278 `ok`, 0 `not ok` (277 + the one new
+  top-level composer row; the two parser blocks are in-case). Swift `assertions: 1075` and
+  `==> live foundation assertions: 1075 (floor 833)` = 1042 + 33 **executed**: 28 added `check(` lines − 1 removed = 27
+  sites, and two of them are four-iteration sentinel loops, so executed = sites + 6
+  (6 astral + 5 headerless + 7 dirty + 1 − 1 + 9 + 6). Flutter `🎉 301 tests passed, 1 skipped.` on both Dart legs, 302
+  rows per leg, one `⏭️` (the `platform_identity_test.dart` macOS-host skip), the new `group` adding 0. `typecheck OK
+  (54 files)` **once** (no `Sources/` path added; the second printer `build-macos.yml:108` sits in a Build leg whose step
+  count is not predicted). `No issues found!` ×3. 24 caption-recipe lines, six pairs over five values, digests identical
+  to §72.1's printed set. Guards are identified by printed TITLE, never by TAP ordinal.
+- **Artifacts, iff.** Android and webOS names land iff their own legs pass; `release-macOS-2.0.0-22` iff the Build macOS
+  leg runs and succeeds; all seven Windows names **and** the `OK: setup.exe installed CCloud …` proof exist iff the
+  upstream `mpv-dev-x86_64-20230924-git-652a1dd.7z` `Integrity check failed` class clears, which this range cannot do
+  (no `pubspec`, no lockfile, no workflow) — so recurrence is the expectation and is reported as that class, not rerun.
+  CI/Quality artifact counts are read, not predicted.
+- **Dated addendum to §67/§68 (historical lines untouched).** `live_multi_source.js:8`'s `main.swift:2234` target sentence
+  answers **2817** here (+583 total, **+72** from this round's insertions; 2745 at `96cc193`), and `run.sh:73`'s
+  `main.swift:1833` scan-immutability block answers **2415** (+582 total, **+72** here, with the decoded-value and
+  length claims at 2422 and 2424; 2343 at `96cc193`); `run.sh:81`'s `2511-2540` and `2360` shift by the same +72 and are
+  re-resolved as **2583-2612** and **2432** by matching content at base+72. Second-order finding the drift conceals: the
+  cited sentence is itself false at this head — the composer **is** called from production on all three ports
+  (`Sources/Core/LiveMultiSource.swift:132`, `flutter_app/lib/core/live_multi_source.dart:206`,
+  `webos_app/app/js/live_multi_source.js:161`), as is `main.swift:2817`'s own "S2 adds the call sites" wording. Neither
+  header is rewritten: no gate parses prose, and one is in a file this round does not otherwise touch. Post-fix §64.4
+  locations for the next round: gates at `playlist_parser.js:911` / `LivePlaylistParser.swift:394` /
+  `playlist_parser.dart:325`, refusals at `:931` / `:415` / `:346`.
+- **Local work and its boundary.** `node --check` on the three edited JavaScript files, disclosed as LOCAL syntax
+  checking; numstat, `check(`/`test(` declaration counts, and the file:line re-reads quoted above. No `node --test`, no
+  Swift compile, no `flutter test`, no `flutter analyze`, no build, render, package, sign, install, device, mutation or
+  external probe — the Swift and Dart additions are un-typechecked locally by design. **Every behavioural claim above is
+  NOT VERIFIED until the hosted logs for the new head exist.** Not entered by this round: the resolver-to-player wiring
+  (the composed list is URL-only, so wiring it now wires an empty list), `subtitlesEnabled` /
+  `selectedSubtitleTrackId` as user-facing behaviour, any player call site, any `store.save(` caller, and all six
+  owner-decision groups.
+
+```
+STATE task#133-s73.0 | branch ci/github-first-foundation | base local HEAD e71d088 (ahead 2, docs tail ce2d1d3+e71d088 rides the push), remote dev 96cc1939f191b00ff1e57c759b5ae346afb118e6, main 6dfd925095b0090b623443f396388fd4d552db63 unmoved | ONE push planned 96cc193..HEAD | range 8 paths 540/55: product Sources/Core/LivePlaylistParser.swift 25/17 + webos_app/app/js/playlist_parser.js 24/16 + flutter_app/lib/core/playlist_parser.dart 29/19, tests main.swift 137/2 + Tests/webos/playlist_parser.test.js 60/0 + Tests/webos/live_source_composer.test.js 107/1 + flutter_app/test/playlist_parser_test.dart 69/0 + flutter_app/test/live_source_composer_test.dart 89/0, plus 3 ledger appends | ZERO fixture bytes moved, ZERO new files, ZERO .github, ZERO pubspec, ZERO player/UI path | DEFECT1: header gate now precedes the master refusal on all three ports (js:911/swift:394/dart:325 gates, js:931/swift:415/dart:346 refusals), relocated block byte-identical so both shared message literals unchanged; no pre-existing headerless-STREAM-INF pin anywhere | DEFECT2: refusal appends to collected issues; clean master still exactly one issue; the only non-vacuous multi-issue master is the MAX_LINES document (≈1.4 MB filler, under the byte ceiling) pinned as [limitExceeded, unsupportedMediaManifest] at lines [200000,1] + truncated + 0 channels; refusalCount/credentialRefusals filter secretRefusal only, gained no subtitle entry, zero still renders nothing | NB-1: real parser+registry through compose() on three ports, sentinels absent from composed stream lists, positive row counts + closed-world set/subset so nothing passes vacuously, enabled playlist record required (buildUnifiedChannels skips absent/disabled); ATTEMPT ORDER pinned on webOS ONLY (live_source_composer.js:578/:548, js/player.js:457) — Swift's is private PlaybackController.orderedAttempts() at Sources/Player/PlaybackController.swift:212 outside the harness compile set, Dart has no attemptOrder symbol in lib ⇒ recorded, no proxy | NB-2: count claim → list equality on decoded sources (normalize maps arrays in place, Codable preserves order), Dart already pinned this form | ASTRAL DECLINED: lone surrogates diverge (js playlist_parser.js:124-126 CESU-8, dart identity_hash.dart:34 throws, swift hashes its String's own form), well-formed astral = 4 bytes everywhere ⇒ cross-port pin would freeze one port's model as others' bug, recipe_vectors.json stays BMP-only, byte-model decision is an owner call; each port instead pins digest purity over its own bytes | PREDICTIONS: webOS # tests 278 / pass 278 / fail 0 / skipped 0 / suites 0 / cancelled 0 / todo 0 / 1..278 / 278 Subtest / 278 ok / 0 not ok; swift assertions 1075 = 1042 + 33 EXECUTED (28 added check lines − 1 removed = 27 sites, two are 4-iteration loops), floor 833 unmoved; flutter 🎉 301 passed 1 skipped both legs, 302 rows, one ⏭️ = platform_identity macOS skip, new group adds 0; typecheck OK (54 files) ONCE (no Sources path; build-macos.yml:108 leg step count unpredictable); No issues found ×3; 24 recipe lines, six pairs five values, digests identical to §72.1 | TITLES are the identity guard, ordinals never | ARTIFACTS IFF: android/webOS names iff their legs pass, release-macOS iff that leg runs, 7 windows names + setup.exe install proof iff the upstream mpv-dev-x86_64-20230924-git-652a1dd.7z Integrity check class clears — it cannot from this range, so recurrence is expected and will not be rerun | DRIFT ADDENDUM (nothing historical edited): live_multi_source.js:8 → main.swift:2817 (+583, +72 this round; 2745 at 96cc193), run.sh:73 → main.swift:2415 (+582, +72 here, decoded value 2422 and length 2424; 2343 at 96cc193), run.sh:81 re-resolved by content at base+72 → 2583-2612 and 2432; SECOND-ORDER: the cited sentence is false at this head — composeLiveRows/compose IS called in production at Sources/Core/LiveMultiSource.swift:132, flutter_app/lib/core/live_multi_source.dart:206, webos_app/app/js/live_multi_source.js:161 — headers not rewritten, no gate parses prose | LOCAL WORK ONLY: node --check ×3 (disclosed), numstat, declaration counts, file:line re-reads — NO node --test, NO swift compile, NO flutter test/analyze, NO build/mutation/device/probe ⇒ ALL behaviour NOT VERIFIED until hosted | NOT ENTERED: resolver→player wiring (composed rows are URL-only, so it would wire an empty list), subtitlesEnabled/selectedSubtitleTrackId as behaviour, any player call site, any store.save( caller, six owner-decision groups | next: live gate, push once, ls-remote the new head, wait JOB terminal states, read logs with ANSI strip, write §73.1 as an unpushed local commit, never move a floor
+```
