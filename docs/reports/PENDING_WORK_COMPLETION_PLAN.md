@@ -6778,3 +6778,78 @@ plus the two new pending ones below.
 (2) whether to add a bounded retry to the Android/Windows legs in `.github/`. Both touch workflow files, so both are
 outside a docs-only round and neither is proposed as a fix here — the evidence for them is §66.1 plus this section.
 
+### §66.3.0 — pre-declaration for task #123's ledger-tail push (2026-12-01), committed BEFORE any hosted log for the new head is opened
+
+Task #124, phase G1. This subsection is written now, from the gate and from §66.2's committed predictions alone; no log
+for the new head has been opened at the moment of this commit, so every sentence below is falsifiable rather than
+retrospective.
+
+**Gate, measured before this commit.** `git ls-remote` gave dev
+`e1aa7233f4fb8b6e1316e3683216e42f34256422` and `main` `6dfd925095b0090b623443f396388fd4d552db63` (unmoved, as required).
+Local HEAD was `1da15f9feec190470ddec1153b603526a0e318fd`, `git status --porcelain` was empty, and
+`actions/runs?status=in_progress` plus `status=queued` both returned `total_count` 0, so this push cannot cancel its own
+evidence. All five preconditions held, so the phase runs; had any failed I would have stopped and reported the real state.
+
+**Committed range, measured after those commits existed and before any new log read.** The push sends exactly
+`e1aa723..1da15f9`, two commits, three ledger paths, no other file in the repository:
+
+| commit | content | numstat |
+|---|---|---|
+| `9c12007` | §66.2 settle | plan `114/0` |
+| `1da15f9` | task #123 standing records | `EXECUTION_LOG.md` `50/0`, `OVERNIGHT_EXECUTION_STATE.md` `57/0` |
+
+This is the §65.3 property again: the settle and the standing records necessarily postdate the logs they transcribe, so
+they form the tail that this round pushes.
+
+**What the range does not contain.** No `Sources/`, `webos_app/`, `flutter_app/`, `Tests/`, fixture, workflow, manifest,
+`pubspec`, CMake or `player.js` byte. Therefore every runner-visible input at the new head is byte-identical to
+`e1aa723`, and any movement in a test-side literal below is a defect in this round's method, not in the tree. This is the
+same hard control §66.2 used.
+
+**(a) Five fixed literals, declared for the new head.**
+
+1. webOS census: `# tests 264`, `# suites 0`, `# pass 264`, `# fail 0`, `# cancelled 0`, `# skipped 0`, `# todo 0`, with
+   264 `# Subtest:` rows, 264 `ok` rows and 0 `not ok` rows.
+2. The two guard rows by identity, not index: `ok 161 - switching channel rebuilds the queue from the new row and drops
+   every address of the old one` and `ok 162 - a superseded build cannot drive the live row, and the current build still
+   can`.
+3. Swift: `typecheck OK (54 files)` and `==> live foundation assertions: 922 (floor 833)`.
+4. Flutter: `No issues found!` and `🎉 288 tests passed, 1 skipped.`
+5. Quality: all **six** jobs `completed/success` — Required NOTICE files, Dependency vulnerability scan, Workflow lint,
+   Secret scan, Repository hygiene, Version consistency.
+
+**(b) Android, with a rule rather than a certainty.** Expected **green**, and the reason is stronger than last round's:
+the Android leg's inputs are unchanged from `e1aa723`, where the same three-way proof (manifest, badging, banner) and the
+`release-Android-2.0.0-22` upload did succeed. If it is nevertheless red, §66.3 records the job id and the diagnostic line
+verbatim and states plainly that **repeated reds on a byte-identical tree do not prove non-passability**: green-red-red is
+fully consistent with an ongoing upstream outage and **proves nothing about our code** — one interrupted fetch sequence is not a reproducibility signature, and the
+finding would be dependency availability with the owner decision still pending, never a code defect.
+
+**(c) Windows, two branches, no count assumed.**
+- **Green:** §66.3 records the artifact id printed for `release-Windows-2.0.0-22` (never guessed in advance) and, if
+  present, the installer proof lines verbatim; the Windows release-availability claim then stands at build+install level
+  only, with every device and runtime cell still NOT VERIFIED.
+- **Red:** §66.3 records the job id and the diagnostic verbatim, then classifies by signature. If it repeats the upstream
+  class seen at job `142367317873` — an `Integrity check failed` while fetching a `mpv-dev` release asset — the verdict is
+  **the third witness of the same upstream-availability class on trees that never changed**, which strengthens §66.2's
+  finding and adds no new owner decision beyond the two already open. If the signature differs — a different file, a
+  different error class, or a failure in our own compilation or signing steps — §66.3 treats it as a **new finding**,
+  records it precisely, and does not fold it into the known class to make the round look tidy.
+
+**(d) No artifact-count prediction at all.** §66.0's "ten artifacts restored" error stays the standing lesson: the number
+of artifacts is a consequence of the Build legs, so this round predicts none, and the absence of an artifact is never
+evidence about code.
+
+**Non-pins, declared in advance.** Wall-clock durations (`ran in …`), artifact `size_in_bytes`, and the installer's printed
+byte count are observations, not assertions, and their movement is not a regression.
+
+**The falsifier.** If any of literals 1-5 moves at the new head then, because the range consumes nothing except three
+Markdown ledgers, one of this round's commits is the cause; the printed value is the finding and gets accounted for in a
+new commit. Moving `MIN_ASSERTIONS`, an `EXPECTED_FILES` entry, a ceiling `LEDGER` value, an assertion floor or any fixture
+to reach green is forbidden, as is weakening, skipping or deleting an assertion. **No re-run and no second push under any
+outcome**, because `cancel-in-progress` plus the workflow-keyed concurrency group makes a second push destroy this round's
+own evidence.
+
+**Workload honesty.** No local build, test, analyze, package or render workload was run or is needed; no source file is
+touched, so there is nothing even to syntax-check, and `node --check` was not used. GitHub Actions remains the only record
+of execution, and all 45 device-matrix cells stay NOT VERIFIED.
