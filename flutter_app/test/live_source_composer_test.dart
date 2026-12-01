@@ -614,29 +614,43 @@ void main() {
     // is synthetic, so the real pair list compared above still comes from the file on the runner.
     final String composerText = File(_composerPath).readAsStringSync(encoding: utf8);
     const String captionPair = 'subtitleTracks: source.subtitleTracks,';
-    expect(composerText.split('\n').where((String line) => line.trim() == captionPair).length, 1,
+    final List<String> composerLines = composerText.split('\n');
+    final List<int> pairLines = <int>[];
+    for (int index = 0; index < composerLines.length; index++) {
+      if (composerLines[index].trim() == captionPair) pairLines.add(index);
+    }
+    expect(pairLines.length, 1,
         reason: 'the caption pair is stated exactly once in $_composerPath, so each mutation below changes one thing '
             'rather than a random amount');
+    // §75 finding F4: the cut target is the line the trim scan located, not a literal carrying six spaces of
+    // indentation. A reformat that re-indents the copy line changes what is deleted by nothing at all, so the witness
+    // measures the pair rather than the whitespace around it.
+    final List<String> deletedLines = List<String>.of(composerLines)..removeAt(pairLines.single);
     final Map<String, String> pairDeleted = _carriedFieldsFrom(
-      composerText.replaceFirst('\n      $captionPair', ''),
+      deletedLines.join('\n'),
       '$_composerPath (caption pair deleted)',
     );
     expect(pairDeleted.containsKey('subtitleTracks'), isFalse,
         reason: 'deleting the copy line removes the carried name, which is what makes the set comparison above a '
             'lever rather than a description');
+    expect(pairDeleted.keys.toSet(), persisted.difference(<String>{'subtitleTracks'}),
+        reason: 'the shape is read before any count: the survivors are exactly the persisted field set minus the '
+            'caption list, so a parse that lost or renamed something else cannot be reported as the single drop this '
+            'lever is for');
     expect(pairDeleted.length, carried.length - 1,
-        reason: 'and it removes that one field and nothing else, so the guard cannot be passing its own check on a '
-            'parsing accident');
-    expect(persisted.difference(pairDeleted.keys.toSet()), <String>{'subtitleTracks'},
-        reason: 'measured against the codec\'s own field list the gap is exactly the caption list, which is the drift '
-            'a user would experience as a chosen track silently ceasing to exist after a merge');
+        reason: 'and the count agrees one step later, which is the only way to tell a missing field apart from a '
+            'reader that stopped early');
     final Map<String, String> pairSubstituted = _carriedFieldsFrom(
       composerText.replaceFirst(captionPair, 'subtitleTracks: const <SubtitleTrackDescriptor>[],'),
       '$_composerPath (caption pair substituted)',
     );
+    expect(pairSubstituted.keys.toSet(), persisted,
+        reason: 'shape again before counting: a fresh empty list keeps every carried name, so the field-set guards '
+            'above are blind to it and the per-pair value rule is the only thing standing between that edit and a '
+            'green run');
     expect(pairSubstituted.length, carried.length,
-        reason: 'a fresh empty list keeps every carried name, so the field-set guards above are blind to it and the '
-            'per-pair value rule is the only thing standing between that edit and a green run');
+        reason: 'the count matches the shape, so the substitution really is one line edited rather than a parse that '
+            'returned a different set for an unrelated reason');
     expect(pairSubstituted['subtitleTracks'], isNot('source.subtitleTracks'),
         reason: 'and that rule is the lever: the name is still carried while the value stops being a copy of the '
             'record it is retargeting');
@@ -715,11 +729,19 @@ Map<String, String> _carriedFieldsFrom(String text, String label) {
         '$bodyEnd, so it is not the copy list this guard is for');
   }
 
-  // The slice starts after the opening parenthesis, not one character after the type name: `open` is the index
-  // of the `C` in `ChannelSourceRecord(`, so a fixed offset of one leaves the type name itself in the first
-  // line and the strict pair rule below correctly refuses to read it as a field.
+  // §75 finding F4. The span used to start at `open + 'ChannelSourceRecord('.length`, an offset built from the length
+  // of the spelled type name: it silently moves if the constructor is renamed, wrapped, or reflowed, and a reader whose
+  // start depends on a name it also asserts about is not independent evidence. The argument list now starts on the line
+  // after the constructor's opening line, found by the same newline scan that already bounds the body, so indentation
+  // and the length of the type name are both out of the picture. A call that keeps its first field on the opening line
+  // is refused rather than read short.
+  final int argsStart = text.indexOf('\n', open) + 1;
+  if (argsStart <= 0 || argsStart > close) {
+    throw StateError('the ChannelSourceRecord( at offset $open in $label keeps its first field on the same line as the '
+        'constructor name, so this guard has no line to begin reading from and refuses to guess one');
+  }
   final Map<String, String> out = <String, String>{};
-  for (final String rawLine in text.substring(open + 'ChannelSourceRecord('.length, close).split('\n')) {
+  for (final String rawLine in text.substring(argsStart, close).split('\n')) {
     final String line = rawLine.trim();
     if (line.isEmpty || line.startsWith('//')) continue;
     final int colon = line.indexOf(':');

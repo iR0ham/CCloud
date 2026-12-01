@@ -762,14 +762,19 @@ test('a caption track id is derived from its source, its language and its name',
   // one failure mode a contract cannot recover from: a second hash function giving this port an
   // id space the other two ports cannot reproduce.
   assert.equal(fa, 'sub:' + P.stableKeyHash('s3\nfas\nزیرنویس فارسی'), 'the id is exactly the shared catalog digest of the documented key');
-  // Task #135, reviewer item 3. The line above fixes the layout; these two say why it is a layout and not only a
-  // digest. Swift has held all three since §70 G2 (`Tests/live-foundation/main.swift:756-767`) and this port stopped
-  // at the first, so a recipe that folded the three fields together, or that let a newline inside one value stand in
-  // for the separator between them, would move every stored caption id on the other two ports while each property
-  // guard above stayed green. Both are stated as inequalities against the same minted value, so neither needs a
-  // transcribed hex string and neither can be satisfied by a second hash function.
+  // Task #135, reviewer item 3, hardened by round 75's finding F3. The layout line above fixes the digest; these two
+  // say why it is a layout and not only a digest. Swift has held all three since §70 G2
+  // (`Tests/live-foundation/main.swift:756-767`) and this port stopped at the first, so a recipe that folded the three
+  // fields together, or that let a newline inside one value stand in for the separator between them, would move every
+  // stored caption id on the other two ports while each property guard above stayed green. Neither needs a transcribed
+  // hex string and neither can be satisfied by a second hash function. The first is an inequality against the folded
+  // spelling. The second was an inequality between two calls, which only states that the digest separates different
+  // inputs and therefore cannot fail for a recipe that folded the separators away; it is now a positive pin that
+  // spells the key with the embedded newline carried as data, and the collision refusal is kept beside it.
   assert.notEqual(fa, 'sub:' + P.stableKeyHash('s3fasزیرنویس فارسی'), 'withdrawing the separators folds three fields into one run of text, and this port would then mint ids the other two cannot reproduce');
-  assert.notEqual(fa, K.subtitleTrackId('s3', 'fas\nز', 'یرنویس فارسی'), 'a newline inside one value cannot impersonate the separator, so a stated language can never steal the name\'s bytes into the key');
+  const embeddedNewline = K.subtitleTrackId('s3', 'fas\nز', 'یرنویس فارسی');
+  assert.equal(embeddedNewline, 'sub:' + P.stableKeyHash('s3\nfas\nز\nیرنویس فارسی'), 'a newline inside a value is hashed as that value and nothing else, so the separator count still says three fields and an embedded newline cannot impersonate one');
+  assert.notEqual(fa, embeddedNewline, 'and the record with the newline inside its language is a different record, so no stored id can be inherited across the two');
 });
 
 test('a merge carries the caption list the user can see, not only the empty one', function () {
