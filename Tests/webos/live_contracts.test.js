@@ -1236,3 +1236,138 @@ test('the module stays inside the language ceiling the webOS build is checked ag
     assert.ok(code.indexOf(forbidden) === -1, MODULE_NAME + ' must not touch ' + forbidden);
   }
 });
+
+// ---- 8. the caption-bearing shared document (task #130, item I-2) ----------------------
+
+// Section 3c pinned what this port does with a caption list it was handed. What was missing is the
+// interop claim: the same *document* has to survive on all three ports, and the only way to say that
+// without a developer machine in the loop is one fixture that all three read byte for byte.
+// `Tests/fixtures/migration/catalog-subtitles-v1.json` is that file. Cross-port agreement is asserted
+// from the three runner logs, never from byte equality of serialized output - this port spells every
+// optional key as null in insertion order, Swift sorts keys and omits nil optionals, and Dart keeps
+// insertion order while spelling nulls, so the emitted texts cannot match while the parsed states must.
+const SUBTITLE_DOC_FIXTURE = 'catalog-subtitles-v1.json';
+
+function keyCount(list) {
+  var out = [];
+  for (var i = 0; i < list.length; i += 1) {
+    out.push(Object.keys(list[i]).length);
+  }
+  return out;
+}
+
+test('the caption-bearing shared document round-trips through this port without losing a case', function () {
+  const CC = loadContracts();
+  const text = readFixture(SUBTITLE_DOC_FIXTURE);
+  const raw = JSON.parse(text);
+  // The fixture's own counts first, straight from the bytes. Every port asserts these against what it
+  // actually read, so a row added for one port cannot go unread by the other two - the same discipline
+  // `recipe_vectors.json` states for `vectorCount`.
+  assert.equal(raw.sources.length, raw.caseCount, 'every caption case is present in the document');
+  assert.equal(raw.preferences.length, raw.preferenceCount, 'every caption preference case is present too');
+  var flattened = [];
+  var total = 0;
+  for (var s = 0; s < raw.sources.length; s += 1) {
+    var rows = raw.sources[s].subtitleTracks || [];
+    total += rows.length;
+    for (var t = 0; t < rows.length; t += 1) {
+      flattened.push(Object.keys(rows[t]).length);
+    }
+  }
+  assert.equal(total, raw.trackTotal, 'the declared track total matches the lists in document order');
+  assert.deepEqual(keyCount(raw.sources), raw.sourceKeyCounts, 'each source row holds the keys the fixture says it holds');
+  assert.deepEqual(flattened, raw.trackKeyCounts, 'each descriptor row holds the keys the fixture says it holds');
+  // Eighteen fields is the source record's contract, and it is pinned from the document rather than
+  // from any port's encoder: `subtitleTracks` joined the record in §71 without a schema bump, and the
+  // write sides differ on purpose, so only the input bytes state the full field count.
+  assert.equal(raw.sourceKeyCounts[0], 18, 'a stated caption list is the eighteenth field of a source record');
+  assert.equal(raw.trackKeyCounts[0], 7, 'a descriptor is seven keys and never more');
+
+  const first = CC.decodeState(text);
+  const second = CC.decodeState(CC.encodeState(first));
+  assert.deepEqual(
+    second,
+    first,
+    'every caption the document stated, and every caption it did not state, comes back through this port alone'
+  );
+  const third = CC.decodeState(CC.encodeState(second));
+  assert.deepEqual(
+    third,
+    second,
+    'the round trip is a fixed point, so a second save cannot drift a caption the first save already wrote'
+  );
+
+  assert.equal(first.sources.length, 6, 'the decoded state carries all six caption cases');
+  assert.deepEqual(
+    first.sources[0].subtitleTracks[1],
+    { trackId: 'sub:migfull2', groupId: 'gmigalpha', language: 'ara', name: 'Migcaptwo', autoSelect: false, defaultOn: true, forced: true },
+    'a full descriptor keeps all seven keys verbatim, including the three flags a caller must not guess'
+  );
+  assert.deepEqual(
+    first.sources[1].subtitleTracks[0],
+    { trackId: 'sub:migsparse1', groupId: null, language: null, name: null, autoSelect: false, defaultOn: false, forced: false },
+    'a descriptor that states nothing but its id reads as silence, never as a forced or default caption'
+  );
+  assert.equal(first.sources[1].subtitleTracks[1].language, 'fas', 'the one stated field of a partial descriptor survives');
+  assert.equal(first.sources[1].subtitleTracks[1].name, null, 'and the unstated one stays null rather than becoming empty');
+  assert.equal(first.sources[2].subtitleTracks[0].language, '', 'a present-but-empty language is the empty string, which is a different statement from silence');
+  assert.equal(first.sources[2].subtitleTracks[0].groupId, '', 'and so is an empty group');
+  assert.deepEqual(first.sources[3].subtitleTracks, [], 'a row with no caption key at all reads as an empty list');
+  assert.deepEqual(first.sources[4].subtitleTracks, [], 'and is indistinguishable from a row that spelled the empty list');
+  assert.ok(
+    Object.prototype.hasOwnProperty.call(first.sources[3], 'subtitleTracks'),
+    'the reader fills the absent key rather than leaving it undefined, so a caller never has to branch on it'
+  );
+  // The two rules this round must not blur into each other: captions survive, the address does not.
+  assert.equal(first.sources[5].streamUrl, '', 'a secret-backed source decodes with an empty address');
+  assert.equal(first.sources[5].streamSecretRef, 'secret:ccloud-mig-s-6', 'and keeps only the reference');
+  assert.equal(first.sources[5].subtitleTracks.length, 1, 'while its caption list survives untouched');
+  const rewritten = JSON.parse(CC.encodeState(first));
+  assert.equal(
+    Object.prototype.hasOwnProperty.call(rewritten.sources[5], 'streamUrl'),
+    false,
+    're-encoding a caption-bearing catalog still omits the secret-backed address'
+  );
+  assert.equal(rewritten.sources[5].subtitleTracks[0].trackId, 'sub:migsecret1', 'and still writes that source captions');
+
+  assert.deepEqual(
+    first.preferences.map(function (row) {
+      return [row.subtitlesEnabled, row.selectedSubtitleTrackId];
+    }),
+    [
+      [true, 'sub:migfull2'],
+      [true, null],
+      [false, 'sub:migempty1'],
+      [true, null],
+      [true, null],
+      [false, 'sub:migmissing']
+    ],
+    'the six preference spellings of a caption choice - stated, key absent, off with an id, both null, on with no id, off with a foreign id - read as one table on this port'
+  );
+});
+
+test('the resolver answers "no preference" for every miss the shared document can express', function () {
+  const CC = loadContracts();
+  const state = CC.decodeState(readFixture(SUBTITLE_DOC_FIXTURE));
+  const hit = CC.resolveSubtitleTrack(state.sources[0], 'sub:migfull2');
+  assert.ok(hit, 'a stored id that the source states is found');
+  assert.equal(hit.trackId, 'sub:migfull2', 'and the found track is the one the user picked, not the list head');
+  assert.equal(state.sources[0].subtitleTracks[0].trackId, 'sub:migfull1', 'which is a different track from the first entry');
+  // Each miss below is a different reason to have nothing, and all four answer the same way.
+  assert.equal(CC.resolveSubtitleTrack(state.sources[4], 'sub:migfull1'), null, 'an empty list holds nothing for any id');
+  assert.equal(CC.resolveSubtitleTrack(state.sources[3], 'sub:migfull1'), null, 'and neither does a list the document never stated');
+  assert.equal(CC.resolveSubtitleTrack(state.sources[5], 'sub:migfull1'), null, 'an id minted for another source cannot resolve here');
+  assert.equal(CC.resolveSubtitleTrack(state.sources[0], null), null, 'a null selection is a preference the user never made');
+  assert.equal(CC.resolveSubtitleTrack(state.sources[0], 'sub:migempty1'), null, 'a caption that exists on a sibling source is still a miss on this one');
+  // The stored case in the fixture that has a preference and no matching track, read through the
+  // preference it actually arrived with.
+  const orphan = CC.resolveSubtitleTrack(state.sources[5], state.preferences[5].selectedSubtitleTrackId);
+  assert.equal(orphan, null, 'a caption choice orphaned by a relabel resolves to nothing rather than to whatever the list starts with');
+  assert.equal(state.sources[5].subtitleTracks.length, 1, 'even though that list is not empty, so the refusal is the rule and not the absence of a candidate');
+  // Port-specific by construction: on this port the selection arrives untyped, so a non-string is a
+  // malformed document and throws. Dart and Swift type the field at compile time and cannot express
+  // the case, so no cross-port expectation is claimed for it anywhere in this round.
+  throwsMessage('live catalog', function () {
+    CC.resolveSubtitleTrack(state.sources[0], 0);
+  }, 'a selection that is not a string');
+});

@@ -357,6 +357,14 @@ void main() {
       'non-ascii-name': 'sub:5bb3315c13eeb838a3d8b8e66c1c47cc',
       'other-source': 'sub:91b2d6a75fb3f3737a8604ed1289f5b7',
     };
+    // Task #130, must-fix 3. The assertion and its record share one statement on purpose: an
+    // `pinnedVectors.add(id)` written on its own line would outlive the deletion of the pin beside it and keep
+    // the count below at six, which is exactly how this leg could stay green while pinning nothing.
+    final List<String> pinnedVectors = <String>[];
+    void pinRecipeVector(String id, String actual, String expected, String reason) {
+      expect(actual, expected, reason: reason);
+      pinnedVectors.add(id);
+    }
     for (final Object? rawVector in vectors) {
       final Map<String, Object?> vector = rawVector! as Map<String, Object?>;
       final Object? idValue = vector['id'];
@@ -376,11 +384,20 @@ void main() {
           reason: 'and exactly thirty-two of them, which is what makes it the shared digest rather than a port-local one');
       // A vector this table never heard of lands on the sentinel and fails rather than being skipped, so a digest
       // that is printed but unpinned cannot slip past a pinning round.
-      expect(once, recipeVectorPins[id] ?? 'unpinned vector $id',
-          reason: 'recipe vector $id mints the exact id the §70 hosted run printed, so the recipe is fixed and not merely cross-port');
+      pinRecipeVector(id, once, recipeVectorPins[id] ?? 'unpinned vector $id',
+          'recipe vector $id mints the exact id the §70 hosted run printed, so the recipe is fixed and not merely cross-port');
       digests[id] = once;
       debugPrint('caption recipe vector $id -> $once');
     }
+    // The count guards above prove the file was read and the table was sized; they cannot see this loop's pin
+    // being deleted, because the digest is computed, stored in `digests` and printed either way. Comparing what
+    // the loop pinned with the table's own keys turns that deletion into a failure.
+    expect(pinnedVectors.length, recipeVectorPins.length,
+        reason: 'every table entry was pinned against a vector this loop read, and no vector was pinned that the '
+            'table does not name: ${pinnedVectors.join(", ")}');
+    expect(pinnedVectors.toSet(), recipeVectorPins.keys.toSet(),
+        reason: 'the set of vectors this loop pinned equals the set the table declares, so the pin cannot be '
+            'narrowed to a subset and still pass');
 
     for (final Object? rawRule in rules) {
       final Map<String, Object?> rule = rawRule! as Map<String, Object?>;
@@ -403,5 +420,171 @@ void main() {
         fail('caption recipe rule kind "$kind" is not one of the two kinds the three ports agree on');
       }
     }
+  });
+
+  // §72 item I-2 — the caption-bearing shared document.
+  //
+  // `Tests/fixtures/migration/catalog-subtitles-v1.json` is one v1 document that all three ports read as the same
+  // bytes, and it is what turns "each port round-trips its own output" into "each port round-trips the same
+  // catalog". Two things about this port are stated rather than assumed below.
+  //
+  // First, the round trip is compared through `jsonDecode(encode(state))`. This port's contract classes are
+  // `@immutable` value holders *without* `operator ==`, so two parses of one document are never Dart-equal and an
+  // `expect(second, first)` would compare identity and fail for a reason that has nothing to do with the
+  // contract. The written document is the port's own canonical rendering of the parsed state, so comparing it is
+  // comparing the parses — and it stays a within-one-port claim, which is the only shape the interface contract
+  // allows: the serialized bytes of Swift, Dart and JavaScript writers are never compared with each other,
+  // because the three write sides deliberately disagree.
+  //
+  // Second, no digest is pinned in this round. The track ids in this fixture are opaque sentinels, which the
+  // resolver accepts because it only compares strings; `recipe_vectors.json` above owns the derivation contract.
+  test('the caption-bearing shared document round-trips through this port without losing a case', () {
+    const String docPath = '../Tests/fixtures/migration/catalog-subtitles-v1.json';
+    expect(File(docPath).existsSync(), isTrue,
+        reason: '$docPath must exist for this suite to mean anything: a caption contract silently skipped is '
+            'still no contract');
+    final String text = File(docPath).readAsStringSync(encoding: utf8);
+    final Map<String, Object?> doc = jsonDecode(text) as Map<String, Object?>;
+    final List<Object?> rawSources = doc['sources']! as List<Object?>;
+    final List<Object?> rawPreferences = doc['preferences']! as List<Object?>;
+    // The declared counts are the fixture's own contract, the same way `vectorCount` is in the recipe file, so a
+    // row added for one port cannot end up read by only part of the team.
+    expect(rawSources.length, doc['caseCount'],
+        reason: 'the caption-bearing document holds exactly the number of source cases it declares');
+    expect(rawPreferences.length, doc['preferenceCount'],
+        reason: 'and exactly the number of preference rows it declares');
+    final List<int> trackKeyCounts = <int>[];
+    for (final Object? rawSource in rawSources) {
+      final Map<String, Object?> row = rawSource! as Map<String, Object?>;
+      for (final Object? rawTrack in (row['subtitleTracks'] as List<Object?>?) ?? <Object?>[]) {
+        trackKeyCounts.add((rawTrack! as Map<String, Object?>).length);
+      }
+    }
+    expect(trackKeyCounts.length, doc['trackTotal'],
+        reason: 'every descriptor the document counts was walked here, so no caption row hides behind a key this '
+            'port never read');
+    expect(
+      rawSources.map<int>((Object? raw) => (raw! as Map<String, Object?>).length).toList(),
+      doc['sourceKeyCounts'],
+      reason: 'the per-row field census holds on these bytes, so a stated caption list really is the eighteenth '
+          'field of a source record',
+    );
+    expect(trackKeyCounts, doc['trackKeyCounts'],
+        reason: 'and the descriptor census is the input-side counterpart of the seven-key shape: a full track is '
+            'seven keys, a sparse one can be one');
+
+    final LiveCatalogState first = LiveCatalogMigration.migrate(text);
+    final Object? once = jsonDecode(LiveCatalogMigration.encode(first));
+    final LiveCatalogState second = LiveCatalogMigration.migrate(jsonEncode(once));
+    expect(jsonDecode(LiveCatalogMigration.encode(second)), once,
+        reason: 'decode then encode then decode lands on the same document, so this port\'s writer cannot lose a '
+            'caption case and cannot drift one step per launch');
+    expect(second.sources, hasLength(6),
+        reason: 'the typed view holds all six caption cases, including the two rows that state no captions at all');
+    expect(second.preferences, hasLength(6));
+
+    // The six cases, each stated against what this port's decoder produces for it.
+    final SubtitleTrackDescriptor full = second.sources[0].subtitleTracks[1];
+    expect(
+      <String, Object?>{
+        'trackId': full.trackId,
+        'groupId': full.groupId,
+        'language': full.language,
+        'name': full.name,
+        'autoSelect': full.autoSelect,
+        'defaultOn': full.defaultOn,
+        'forced': full.forced,
+      },
+      <String, Object?>{
+        'trackId': 'sub:migfull2',
+        'groupId': 'gmigalpha',
+        'language': 'ara',
+        'name': 'Migcaptwo',
+        'autoSelect': false,
+        'defaultOn': true,
+        'forced': true,
+      },
+      reason: 'a full descriptor keeps all seven members, so the default and forced statements a provider made '
+          'survive decoding',
+    );
+    final SubtitleTrackDescriptor bare = second.sources[1].subtitleTracks[0];
+    expect(
+      <String, Object?>{
+        'trackId': bare.trackId,
+        'groupId': bare.groupId,
+        'language': bare.language,
+        'name': bare.name,
+        'autoSelect': bare.autoSelect,
+        'defaultOn': bare.defaultOn,
+        'forced': bare.forced,
+      },
+      <String, Object?>{
+        'trackId': 'sub:migsparse1',
+        'groupId': null,
+        'language': null,
+        'name': null,
+        'autoSelect': false,
+        'defaultOn': false,
+        'forced': false,
+      },
+      reason: 'a descriptor stating only its id decodes to null optionals over false flags, which is silence '
+          'rather than a guess',
+    );
+    expect(second.sources[1].subtitleTracks[1].language, 'fas',
+        reason: 'stating one optional member leaves the other two unstated rather than empty');
+    expect(second.sources[1].subtitleTracks[1].name, isNull,
+        reason: 'so a display name is never invented on the user\'s behalf');
+    expect(second.sources[2].subtitleTracks[0].language, '',
+        reason: 'a present-but-empty string is a stated value and stays the empty string, the input side of the '
+            'recipe\'s null-equals-empty rule');
+    expect(second.sources[2].subtitleTracks[0].groupId, '');
+    expect(second.sources[3].subtitleTracks, isEmpty,
+        reason: 'a row that omitted the key reads as no captions, so an older document still loads');
+    expect(second.sources[4].subtitleTracks, isEmpty,
+        reason: 'and a row that spelled an empty list reads the same way, which is the answer all three ports agree on');
+    expect(second.sources[5].streamUrl, '',
+        reason: 'the secret-backed row carries no address, which is the write-side omission rule seen from the read side');
+    expect(second.sources[5].streamSecretRef, 'secret:ccloud-mig-s-6');
+    expect(second.sources[5].subtitleTracks, hasLength(1),
+        reason: 'and it keeps its captions, so the address rule and this field are independent of each other');
+
+    expect(second.preferences.map<bool>((ChannelPreference p) => p.subtitlesEnabled).toList(),
+        <bool>[true, true, false, true, true, false],
+        reason: 'the caption switch reads exactly as the six rows state it, with an absent key and an explicit '
+            'null both meaning the documented default');
+    expect(second.preferences.map<String?>((ChannelPreference p) => p.selectedSubtitleTrackId).toList(),
+        <String?>['sub:migfull2', null, 'sub:migempty1', null, null, 'sub:migmissing'],
+        reason: 'and a stored choice survives as an opaque id, including the row whose choice points at nothing '
+            'this catalog lists');
+  });
+
+  test('the resolver answers "no preference" for every miss the shared document can express', () {
+    final LiveCatalogState state = LiveCatalogMigration.migrate(
+      File('../Tests/fixtures/migration/catalog-subtitles-v1.json').readAsStringSync(encoding: utf8),
+    );
+    final SubtitleTrackDescriptor? hit = resolveSubtitleTrack(state.sources[0], 'sub:migfull2');
+    expect(hit, isNotNull, reason: 'a stored id that exists in its own source\'s list resolves');
+    expect(hit!.trackId, 'sub:migfull2', reason: 'and resolves to that descriptor, not to a neighbour');
+    expect(state.sources[0].subtitleTracks[0].trackId, 'sub:migfull1',
+        reason: 'the first entry of this very list is a different track, so every miss below proves the fallback '
+            'is absent rather than index zero');
+    expect(resolveSubtitleTrack(state.sources[4], 'sub:migfull1'), isNull,
+        reason: 'a source that spelled an empty caption list has no track to pick');
+    expect(resolveSubtitleTrack(state.sources[3], 'sub:migfull1'), isNull,
+        reason: 'and a source that never mentioned captions answers the same way, whatever id was stored');
+    expect(resolveSubtitleTrack(state.sources[5], 'sub:migfull1'), isNull,
+        reason: 'an id minted for another source cannot appear in this list, which is what makes the miss structural');
+    expect(resolveSubtitleTrack(state.sources[0], null), isNull,
+        reason: 'no stored selection is no selection, never the provider\'s first track');
+    expect(resolveSubtitleTrack(state.sources[0], 'sub:migempty1'), isNull,
+        reason: 'an id belonging to another row of the same channel is not this source\'s track');
+    expect(resolveSubtitleTrack(state.sources[5], state.preferences[5].selectedSubtitleTrackId), isNull,
+        reason: 'the orphaned choice in this document reads as no preference');
+    expect(state.sources[5].subtitleTracks, hasLength(1),
+        reason: 'while the row keeps its real track, so a rename cannot silently pick a caption for the viewer');
+    // The webOS resolver additionally throws on a selection that is not a string. This port cannot represent that
+    // input — `resolveSubtitleTrack` takes a `String?`, so a non-string never reaches it — and Swift shares the
+    // typed signature. Per the interface contract nothing is asserted here, because a cross-port expectation
+    // would be a claim about code that does not exist on two of the three ports.
   });
 }

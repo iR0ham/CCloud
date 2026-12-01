@@ -2761,3 +2761,73 @@ STATE task#127-s71 | branch ci/github-first-foundation | starts at 249df8d (§70
 ```
 STATE task#127-s71.1 | branch ci/github-first-foundation | pushed 24c04de..e6b69a7 as one commit (carrying 249df8d), dev now e6b69a776b1be007c9d4dfa2120d3c6d2ca14ded, main still 6dfd925 (byte-identical) | range shape 7 paths 399/16, ledgers 0 deletions | CI 46610537146 success (webOS 142514338047, swift 142514337596, flutter 142514338055, Live API skipped), Quality 46610537163 success 6/6, Build 46610537213 failure 5/8 (android 142514339147 GREEN, windows release 142514339157 RED, three dependents skipped) | MATCHES: reader test ✅ both Dart legs (8055:1177, 9147:1409) so the §70 red is closed; webOS 1..274 / 274 / 274 / 0 fail; swift 1007 = 1001+6 executed pins (7596:331-332); typecheck 54 files ×2; flutter 🎉 297 passed 1 skipped ×2 with total 298 unmoved; No issues found ×3; 24/24 pinned caption vector lines byte-equal; android iff true → release-Android-2.0.0-22 present, Android-installable head 06b5818 → e6b69a7; CI/Quality artifacts 0/0 | MISMATCHES: Build artifacts 3 not 9+1 (release-Windows-2.0.0-22, CCloud-windows-x64, -setup, -compat, windows-smoke-evidence, windows-smoke-compat-evidence, windows-installer-smoke-evidence all absent) and the setup.exe install proof never printed — cause is the known upstream mpv-dev `Integrity check failed` at 142514339157:393-403, not this range; the unconditional-nine shape and the Android-aimed asset clause were my structural errors | G1 field guard DELIVERED hosted-green, mutation witness still unwitnessed, runtime drive still needs @visibleForTesting (owner) | incidental: macOS −3 / webOS +19 bytes at identical inputs ⇒ artifacts not bit-reproducible | floors/pins/schemaVersion/cases unmoved, no fixture byte changed | I-2/I-3 interop, §54.4 parser round, Round C2 NOT VERIFIED / unstarted, falsifiability of the field guard DECLARED not witnessed, device 45 cells Not tested | next: §54.4 parser round, then I-2 catalog-document round-trip, then Windows retry policy as an owner decision | this settle is the new unpushed tail per §65.3
 ```
+
+## task #130 round §72 — §72.0 pre-declaration for one push of `e6b69a7..HEAD`: one shared caption-bearing document closes I-2 and I-3 on all three ports, and the §71 review's three must-fix items land with it (2026-12-01) — EVERY LITERAL WRITTEN BEFORE ANY LOG FOR THE NEW HEAD EXISTS
+
+- **Heads and shape.** Base is local HEAD `47d7aa2` (`ahead 1`), worked on top of rather than reset; remote dev
+  `e6b69a776b1be007c9d4dfa2120d3c6d2ca14ded`, `main` `6dfd925095b0090b623443f396388fd4d552db63` unmoved. Measured range:
+  eight paths — new `Tests/fixtures/migration/catalog-subtitles-v1.json` (427 lines) plus `Tests/live-foundation/main.swift`
+  179/1, `Tests/webos/channel_identity.test.js` 17/1, `Tests/webos/live_catalog_store.test.js` 79/0,
+  `Tests/webos/live_contracts.test.js` 135/0, `flutter_app/test/live_catalog_store_test.dart` 105/0,
+  `flutter_app/test/live_contracts_test.dart` 185/2, `flutter_app/test/live_source_composer_test.dart` 40/0 — 740/4 on
+  tracked paths, and the three ledger appends. **Zero product paths** (`Sources/**`, `flutter_app/lib/**`,
+  `webos_app/app/**`, `flutter_app/pubspec.yaml`, `.github/**` all filtered empty). One push, `e6b69a7..HEAD`, carrying
+  `47d7aa2`.
+- **Must-fix 1 (dated addenda, historical lines untouched).** Build `46610537213` was **4 success / 1 failure / 3
+  skipped**, not "five of eight" as `EXECUTION_LOG.md:4746`, plan `:8280` and this file's own fence above (`:2762`,
+  "failure 5/8") each say — four successes `142514339147`/`142514338749`/`142514339089`/`142514339061`, one failure
+  `142514339157`, three skipped dependents `142515453289`/`142515453399`/`142515453862`. And §71.1's verdict literal
+  "THIRTEEN OF FIFTEEN LITERALS MATCH" (plan `:8383`, `EXECUTION_LOG.md:4790`) mis-counts its own table
+  (plan `:8290`-`:8303`): **fourteen rows — eleven MATCH, one mixed (`:8303`, "MATCH as a rule, MISMATCH as aimed"), two
+  MISMATCH (`:8300`, `:8302`)**.
+- **Must-fix 2 (guard binding).** `live_source_composer_test.dart`'s copy-list reader now bounds
+  `text.indexOf('ChannelSourceRecord(', signature)` by the next column-zero member (`_nextTopLevelMember`, `:611`) and
+  `throw StateError`s when it is absent or out of range; the four existing refusals, the `colon <= 0` pair rule and the
+  empty/`//` skip stay, and no value-shape rule was added. Product-file offsets measured: `_retarget` `:314`, constructor
+  `:315`-`:337`, next member `:343`.
+- **Must-fix 3 (pin deletion made loud, construction argument only).** Swift `main.swift:852` → closure-coupled check at
+  `:860`-`:865` + new post-loop `check` at `:869`-`:871`; webOS `channel_identity.test.js:1859` → `pinRecipeVector` at
+  `:1867` (helper `:1849`-`:1852`) + post-loop `assert.deepEqual` at `:1874`-`:1878`; Dart `live_contracts_test.dart:379`
+  → `pinRecipeVector` at `:387` (helper `:364`-`:367`) + post-loop `expect`s at `:395`-`:398`. Deleting a pin deletes its
+  record, so the comparison loses a member; Swift would still print `1036`, above the 833 floor, which is the proof that
+  the count was never the guard. No mutation was run (mandate), and the residual limit is declared: the guard witnesses
+  that the pin ran, not that its predicate is non-tautological.
+- **Deliverables A/B/C/G.** One frozen v1 document, six source cases and six preference rows (full/sparse/empty-string/
+  no-key/empty-list/secret-backed; both caption keys present/absent/null plus an orphan selection), self-declared counts
+  in ignored top-level keys, placeholders only, all timestamps valid on all three ports so **B3** stays out. Each port:
+  decode → re-encode → decode → parsed deep-equality, eighteen-field census on raw fixture bytes, descriptor-key census,
+  resolver misses never answering index 0; then save through the real store seam → fresh store → load, tracks and both
+  caption preferences surviving, plus one refusal case in the `saved`/`refused` vocabulary. No cross-port byte equality, no
+  new digest pin. Swift `main.swift:3379`-`:3473` / `:3474`-`:3541`; webOS `live_contracts.test.js:1259`, `:1349`,
+  `live_catalog_store.test.js:710`; Dart `live_contracts_test.dart:441`, `:561`, `live_catalog_store_test.dart:1016`-`:1017`.
+  Item G is one comment (`main.swift:3389`-`:3394`): lone-surrogate/astral input is unspecified and untested, no four-byte
+  vector, `recipe_vectors.json` untouched.
+- **Predicted literals (the acceptance gate).** webOS `# tests 277` / `# pass 277` / `# fail 0` / `# skipped 0` /
+  `# suites 0`, range `1..277`, 277 `# Subtest:`, 277 `ok`, 0 `not ok` (274 + 2 contracts + 1 store, must-fix 3 adds no
+  top-level row). Swift `assertions: 1042` and `==> live foundation assertions: 1042 (floor 833)` = 1007 + 35 executed
+  `check` calls (36 added lines − 1 replaced), floor unmoved. Flutter `🎉 300 tests passed, 1 skipped.` on both Dart legs
+  (297 + 3 leaf tests; a `group` adds 0; the brief's `301` contradicts its own arithmetic and is reconciled here).
+  `typecheck OK (54 files)` twice, `No issues found!` ×3, 24 caption-recipe print lines. Artifacts stated conditionally:
+  Android lands iff its `Test` step passes, every other artifact only for a green leg, and if the Windows release leg falls
+  again to the upstream `mpv-dev-x86_64-20230924-git-652a1dd.7z` `Integrity check failed` class
+  (`media_kit_libs_windows_video/windows/CMakeLists.txt:43`) then the seven Windows names are absent **and the setup.exe
+  install-and-launch proof will not print** — reported as that class, not rerun.
+- **Reference drift (recorded, nothing edited).** `channel_identity.test.js`'s `identityMapping` is at **254** at HEAD and
+  in this tree (`EXECUTION_LOG.md:1385` cites `:242`; the brief's `:248` was §68's `74b141a` figure); the
+  `main.swift:2234` citation is on **line 8** of `webos_app/app/js/live_multi_source.js` (not `:10`) and its target sentence
+  is now `main.swift:2745` (2730 at HEAD, +15 from this round); `run.sh:73`'s `main.swift:1833` is an unrelated `check` in
+  both spellings — the scan-immutability pair sits at `:2351`/`:2353` (2336/2338 at HEAD). No gate parses prose line
+  numbers, and no gate enumerates `Tests/fixtures/**` (re-checked: the only `readdirSync` calls are over product JS and
+  `.js` files; `EXPECTED_FILES` and the `CEILING_SUITES` presence checks are untouched, and none of the five scraped
+  anchor strings was introduced).
+- **Local work and its boundary.** `node --check` ×3 suites, `JSON.parse` on the fixture, brace-count deltas equal to HEAD,
+  `git diff --check` clean (after stripping a trailing blank line at EOF from two webOS files), numstat and line census —
+  all disclosed as LOCAL syntax and arithmetic checking. No `dart analyze`, no test run, no build, no mutation. **Every
+  behavioral claim above is NOT VERIFIED until the hosted logs exist.** Still open after this round: I-2/I-3 for a
+  *port-written* document, §54.4 parser round / TASK #107 wiring, Round C2, B3, the astral vector, the Windows retry
+  policy and the six owner-decision groups; `rendererCapability`, ASS/SSA, shaping, RTL NOT VERIFIED; device matrix
+  unmoved.
+
+```
+STATE task#130-s72.0 | branch ci/github-first-foundation | base local HEAD 47d7aa2 (ahead 1), remote dev e6b69a7, main 6dfd925 unmoved | ONE push planned e6b69a7..HEAD, carrying 47d7aa2 | range 8 paths: new Tests/fixtures/migration/catalog-subtitles-v1.json 427 lines + main.swift 179/1, channel_identity.test.js 17/1, live_catalog_store.test.js 79/0, live_contracts.test.js 135/0, live_catalog_store_test.dart 105/0, live_contracts_test.dart 185/2, live_source_composer_test.dart 40/0 = 740/4 tracked, plus 3 ledger appends at their ends | ZERO product paths, ZERO .github paths | MUST-FIX 1: Build 46610537213 was 4 success (142514339147 android, 142514338749 webos, 142514339089 macos, 142514339061 win-dart-analyze) / 1 failure (142514339157 windows release) / 3 skipped (142515453289, 142515453399, 142515453862) — the "five of eight"/"5/8" headlines at EXECUTION_LOG.md:4746, plan:8280 and state:2762 are corrected, lists underneath were already right; plan:8383 + EXECUTION_LOG:4790 "THIRTEEN OF FIFTEEN" → table plan:8290-8303 is FOURTEEN rows: 11 MATCH, 1 mixed (:8303), 2 MISMATCH (:8300, :8302) | MUST-FIX 2: indexOf ChannelSourceRecord( bound to _retarget's own body via new _nextTopLevelMember (:611) + StateError when out of range, four existing refusals and colon<=0 pair rule intact, no value-shape rule added | MUST-FIX 3: pin record coupled to the assertion on all three ports (swift :860-:865 + new check :869-:871, webOS :1867 + deepEqual :1874-:1878, dart :387 + expects :395-:398); deleting a pin loses a member; swift would still print 1036 > floor 833 ⇒ count was never the guard; CONSTRUCTION ARGUMENT ONLY, no mutation run, residual limit = guard proves the pin ran, not that its predicate is non-tautological | I-2/I-3 hosts: swift main.swift:3379-:3473 (21 checks) + :3474-:3541 (13 checks), webOS live_contracts.test.js:1259/:1349 + live_catalog_store.test.js:710, dart live_contracts_test.dart:441/:561 + live_catalog_store_test.dart:1016-:1017 | fixture: 6 sources, 6 preferences, declared caseCount/preferenceCount/trackTotal/sourceKeyCounts/trackKeyCounts in ignored top-level keys, placeholders only, no slash-in-sentinel, all timestamps valid so B3 not entered, catalog-v1.json + recipe_vectors.json bytes untouched | PREDICTIONS: webOS # tests 277 / pass 277 / fail 0 / skipped 0 / suites 0 / 1..277 / 277 Subtest / 277 ok; swift assertions: 1042 = 1007+35 with floor 833 unmoved; flutter 🎉 300 passed 1 skipped (brief's 301 contradicts its own 297+3, reconciled here); typecheck OK (54 files) ×2; No issues found ×3; 24 recipe print lines | ARTIFACTS CONDITIONAL: android iff Test step green, others only for green legs, if windows release falls again to upstream mpv-dev integrity class (media_kit_libs_windows_video CMakeLists.txt:43) then 7 windows names absent AND the setup.exe install proof will not print — report as that class, do NOT rerun | DRIFT: identityMapping 254 (not 242/:248), live_multi_source.js citation on line 8 (not 10) targeting main.swift:2745 (2730 at HEAD, +15 this round), run.sh:73 → main.swift:1833 unrelated in both spellings (scan pair at :2351/:2353) | GATES RE-CHECKED: no fixture enumeration, EXPECTED_FILES + CEILING_SUITES intact, no scraped anchor string introduced, hygiene rejects only build outputs/binary extensions, provenance quotes nothing new | LOCAL WORK ONLY: node --check ×3, JSON.parse, brace-count deltas, git diff --check clean after stripping 2 EOF blank lines, numstat/census — NO dart analyze, NO test run, NO build, NO mutation ⇒ ALL BEHAVIOR NOT VERIFIED UNTIL HOSTED | STILL OPEN: port-written I-2/I-3, §54.4 parser round, TASK #107 wiring, Round C2, B3, astral vector, windows retry policy, six owner-decision groups, rendererCapability/ASS/SSA/shaping/RTL NOT VERIFIED, device matrix unmoved | next: push once, read terminal logs, write §72.1 as an unpushed local commit, never move a floor
+```

@@ -835,6 +835,12 @@ let recipeVectorPins: [String: String] = [
     "other-source": "sub:91b2d6a75fb3f3737a8604ed1289f5b7",
 ]
 
+// §72 must-fix 3 — filled by the pin statement inside the loop below, never by a separate walk of the table.
+// A size guard alone proves only that the fixture was read: delete the in-loop pin and the leg still prints the
+// same assertion floor, because the loop's other two checks keep running. Coupling the record to the assertion
+// means the deleted statement takes its name with it, so the post-loop comparison below loses a member.
+var recipeVectorPinsSeen: [String] = []
+
 for vector in subtitleVectors {
     let vectorId = (vector["id"] as? String) ?? "?"
     let sourceId = (vector["sourceId"] as? String) ?? "?"
@@ -849,11 +855,20 @@ for vector in subtitleVectors {
     // A vector this table never heard of lands on the sentinel and fails, rather than being skipped: an
     // unpinned-but-printed digest is exactly how a formula change would slip through a pinning round.
     let pinned = recipeVectorPins[vectorId] ?? "unpinned vector '\(vectorId)'"
-    check(once == pinned,
+    // One statement, not two: the record happens inside the condition the assertion evaluates, so it cannot
+    // outlive the pin it is meant to witness. Counting is unchanged - `check` still runs once per vector.
+    check({ () -> Bool in
+        let matched = once == pinned
+        if matched { recipeVectorPinsSeen.append(vectorId) }
+        return matched
+    }(),
           "recipe vector \(vectorId) mints the exact id the §70 hosted run printed, so the recipe is fixed and not merely cross-port")
     recipeDigests[vectorId] = once
     print("caption recipe vector \(vectorId) -> \(once)")
 }
+check(Set(recipeVectorPinsSeen) == Set(recipeVectorPins.keys)
+          && recipeVectorPinsSeen.count == recipeVectorPins.count,
+      "every table entry was pinned by the loop above, and no vector outside the table was pinned as if it were")
 for rule in subtitleRules {
     let pair = (rule["pair"] as? [String]) ?? []
     let kind = (rule["kind"] as? String) ?? "?"
@@ -3360,6 +3375,169 @@ let wrapperBuiltNames = wrapperAdditive.built.map(\.name)
 check(wrapperJoined.rows.filter { wrapperBuiltNames.contains($0.name) }.map(\.name) == wrapperBuiltNames,
       "and the caller's rows keep their relative order inside the joined list — the built-in prefix is never re-sorted, "
       + "so a refresh cannot swap two rows the user already counted")
+
+// MARK: - Task #130 item I-2: the caption-bearing shared document
+//
+// §71 pinned this port's caption contract three ways: against inline JSON written above, against the recipe
+// vectors in `Tests/fixtures/subtitle-tracks/recipe_vectors.json`, and against the relations the other two ports
+// claim. What no port had was one caption-bearing *document* that all three decode. `catalog-subtitles-v1.json`
+// is those bytes, and the checks below are this port's half of item I-2: within one port, decode → encode → decode
+// deep-equality is the assertion. The serialized output of three writers is never compared, because the write
+// sides deliberately disagree (this port sorts keys and omits nil optionals, `playlist_contracts.js` spells every
+// member, and no cross-port byte claim is part of the contract recorded in §72.0).
+//
+// Scope note for item G, recorded here because this is where the caption contract is now read end to end: the
+// recipe vectors cover BMP text only. Lone-surrogate input — a dangling UTF-16 half, which is what an astral-plane
+// name becomes if a provider splits it — is neither specified nor tested on any port, and this round adds no
+// four-byte case. `StableKeyHash` hashes UTF-8 bytes of whatever `String` it is handed, so a lone surrogate has a
+// defined Swift-side byte form but no defined *contractual* one; a later round that wants that guarantee has to
+// write the rule first, on all three ports, before a vector can pin it.
+let subtitleDocText = fixtureText("catalog-subtitles-v1.json")
+let subtitleDocRoot = (must("parsing the caption-bearing shared document") {
+    try JSONSerialization.jsonObject(with: Data(subtitleDocText.utf8))
+} as? [String: Any]) ?? [:]
+let subtitleDocSources = (subtitleDocRoot["sources"] as? [[String: Any]]) ?? []
+let subtitleDocPreferences = (subtitleDocRoot["preferences"] as? [[String: Any]]) ?? []
+// The counts the document declares are part of its contract, the same way `vectorCount` is in the recipe file:
+// every port asserts them against the arrays it actually walked, so a row added here cannot end up read by one
+// port and missed by another.
+check(subtitleDocSources.count == ((subtitleDocRoot["caseCount"] as? Int) ?? -1),
+      "the caption-bearing document holds exactly the number of source cases it declares")
+check(subtitleDocPreferences.count == ((subtitleDocRoot["preferenceCount"] as? Int) ?? -1),
+      "and exactly the number of preference rows it declares")
+var subtitleDocTrackCounts: [Int] = []
+for row in subtitleDocSources {
+    for track in (row["subtitleTracks"] as? [[String: Any]]) ?? [] {
+        subtitleDocTrackCounts.append(track.keys.count)
+    }
+}
+check(subtitleDocTrackCounts.count == ((subtitleDocRoot["trackTotal"] as? Int) ?? -1),
+      "every descriptor the document counts was walked here, so no caption row hides behind a key this port never read")
+check(subtitleDocSources.map { $0.keys.count } == ((subtitleDocRoot["sourceKeyCounts"] as? [Int]) ?? []),
+      "the per-row field census holds on these bytes, so a stated caption list really is the eighteenth field of a source record")
+check(subtitleDocTrackCounts == ((subtitleDocRoot["trackKeyCounts"] as? [Int]) ?? []),
+      "and the descriptor census is the input-side counterpart of the seven-key shape: a full track is seven keys, a sparse one can be one")
+let subtitleDocState = decoded(subtitleDocText, "caption-bearing shared document decode")
+let subtitleDocOnce = decoded(
+    encodedText(subtitleDocState, "caption-bearing shared document encode"),
+    "caption-bearing shared document re-decode"
+)
+check(subtitleDocOnce == subtitleDocState,
+      "decode then encode then decode gives back the same state, so this port's writer cannot lose a caption case")
+let subtitleDocTwice = decoded(
+    encodedText(subtitleDocOnce, "second caption-bearing encode"),
+    "second caption-bearing re-decode"
+)
+check(subtitleDocTwice == subtitleDocOnce,
+      "and the round trip is a fixed point rather than a rewrite that drifts one step at a time")
+check(subtitleDocState.sources.count == 6 && subtitleDocState.preferences.count == 6,
+      "the typed view holds all six caption cases, including the two rows that state no captions at all")
+check(subtitleDocState.sources[0].subtitleTracks.count == 2
+          && subtitleDocState.sources[0].subtitleTracks[1]
+              == SubtitleTrackDescriptor(trackId: "sub:migfull2", groupId: "gmigalpha", language: "ara",
+                                         name: "Migcaptwo", autoSelect: false, defaultOn: true, forced: true),
+      "a full descriptor keeps all seven members, so the default and forced statements a provider made survive decoding")
+check(subtitleDocState.sources[1].subtitleTracks[0] == SubtitleTrackDescriptor(trackId: "sub:migsparse1"),
+      "a descriptor stating only its id decodes to nil optionals over false flags, which is silence rather than a guess")
+check(subtitleDocState.sources[1].subtitleTracks[1].language == "fas"
+          && subtitleDocState.sources[1].subtitleTracks[1].name == nil
+          && subtitleDocState.sources[1].subtitleTracks[1].groupId == nil,
+      "stating one optional member leaves the other two unstated rather than empty, so a name is never invented here")
+check(subtitleDocState.sources[2].subtitleTracks[0].language == ""
+          && subtitleDocState.sources[2].subtitleTracks[0].groupId == "",
+      "a present-but-empty string is a stated value and stays the empty string, the input side of the recipe's nil-equals-empty rule")
+check(subtitleDocState.sources[3].subtitleTracks.isEmpty && subtitleDocState.sources[4].subtitleTracks.isEmpty,
+      "a row that omitted the key and a row that spelled an empty list answer the same question, so an older document still loads")
+check(subtitleDocState.sources[5].streamUrl == ""
+          && subtitleDocState.sources[5].streamSecretRef == "secret:ccloud-mig-s-6"
+          && subtitleDocState.sources[5].subtitleTracks.count == 1,
+      "a secret-backed row keeps its captions without carrying an address, so the address-omission rule and this field are independent")
+let subtitleDocEnabled: [Bool] = [true, true, false, true, true, false]
+let subtitleDocSelections: [String?] = ["sub:migfull2", nil, "sub:migempty1", nil, nil, "sub:migmissing"]
+check(subtitleDocState.preferences.map(\.subtitlesEnabled) == subtitleDocEnabled,
+      "the caption switch reads exactly as the six rows state it, with an absent key and an explicit null both meaning the documented default")
+check(subtitleDocState.preferences.map(\.selectedSubtitleTrackId) == subtitleDocSelections,
+      "and a stored choice survives as an opaque id, including the row whose choice points at nothing this catalog lists")
+check(resolveSubtitleTrack(subtitleDocState.sources[0], "sub:migfull2")?.trackId == "sub:migfull2",
+      "a stored id that exists in its own source's list resolves to that descriptor")
+check(resolveSubtitleTrack(subtitleDocState.sources[0], nil) == nil,
+      "no stored selection is no selection, and never the first entry of the provider list")
+check(resolveSubtitleTrack(subtitleDocState.sources[4], "sub:migfull1") == nil
+          && resolveSubtitleTrack(subtitleDocState.sources[3], "sub:migfull1") == nil,
+      "an empty caption list and an absent one both answer no preference, whatever id was stored")
+check(resolveSubtitleTrack(subtitleDocState.sources[0], "sub:migempty1") == nil,
+      "an id belonging to another source of the same channel is not this source's track")
+check(resolveSubtitleTrack(subtitleDocState.sources[5], subtitleDocState.preferences[5].selectedSubtitleTrackId) == nil
+          && subtitleDocState.sources[5].subtitleTracks.count == 1,
+      "the orphaned choice in this document reads as no preference while the row keeps its real track, so a rename cannot silently pick a caption")
+
+// MARK: - Task #130 item I-3: the same document through the persistence seam
+//
+// Item I-2 proves the codec round-trips in memory. I-3 asks the question a user actually experiences: does a
+// caption choice survive the write to disk and the next launch? `LiveCatalogStore` owns the only path in this
+// contract, so the block below writes inside the harness scratch directory the B4-2S section already uses the
+// same way, and removes it before exiting. The refusal case uses the same "file where a directory must be" trick,
+// because a store that reported a write it could not make would silently discard the user's captions.
+let captionRoot = storeRoot.appendingPathComponent("captions", isDirectory: true)
+must("creating the caption scratch directory") { try storeFM.createDirectory(at: captionRoot, withIntermediateDirectories: true) }
+let captionURL = captionRoot.appendingPathComponent(LiveCatalogStore.fileName)
+let captionStore = LiveCatalogStore(fileURL: captionURL)
+let captionState = decoded(subtitleDocText, "caption state for the store seam")
+let captionSaved = captionStore.save(captionState)
+check(captionSaved.status == .saved && captionSaved.state == captionState,
+      "saving a caption-bearing catalog reports saved and hands back the caller's own state")
+check(storeFM.fileExists(atPath: captionURL.path), "and a document really landed on disk")
+let captionDiskRoot = (must("parsing the stored caption document") {
+    try JSONSerialization.jsonObject(with: Data(contentsOf: captionURL))
+} as? [String: Any]) ?? [:]
+let captionDiskSources = (captionDiskRoot["sources"] as? [[String: Any]]) ?? []
+let captionDiskPreferences = (captionDiskRoot["preferences"] as? [[String: Any]]) ?? []
+var captionDiskTracks = 0
+for row in captionDiskSources {
+    for track in (row["subtitleTracks"] as? [[String: Any]]) ?? [] { captionDiskTracks += 1 }
+}
+check(captionDiskTracks == 6,
+      "all six caption descriptors are in the stored bytes, so nothing was dropped between the state and the file")
+check(captionDiskSources.count == 6
+          && captionDiskSources[3]["subtitleTracks"] != nil
+          && ((captionDiskSources[3]["subtitleTracks"] as? [[String: Any]]) ?? []).isEmpty,
+      "this port's writer spells the key even for an empty list, so a later reader never has to guess what an omission meant")
+check(captionDiskSources[5]["streamUrl"] == nil
+          && ((captionDiskSources[5]["subtitleTracks"] as? [[String: Any]]) ?? []).count == 1,
+      "the secret-backed row persists its caption while still persisting no address")
+check(captionDiskPreferences.count == 6
+          && captionDiskPreferences.map { (($0["subtitlesEnabled"] as? Bool) ?? false) } == subtitleDocEnabled,
+      "both caption keys a preference can carry reach the document, with the unstated rows normalized on the way out")
+let captionReopened = LiveCatalogStore(fileURL: captionURL).load()
+check(captionReopened.status == .ok, "a second launch reads the stored caption catalog as ok")
+check(captionReopened.state == captionState,
+      "and the whole catalog - captions included - comes back identical, so a save is not lossy at the seam")
+check(captionReopened.state?.sources[1].subtitleTracks
+          == [SubtitleTrackDescriptor(trackId: "sub:migsparse1"),
+              SubtitleTrackDescriptor(trackId: "sub:migsparse2", language: "fas")],
+      "the sparsest case survives the disk trip rather than only memory: an unstated option stays unstated after a write")
+check(captionReopened.state?.preferences.map(\.selectedSubtitleTrackId) == subtitleDocSelections,
+      "and every stored caption choice, including the orphaned one, is what the user left there")
+// Written as one unconditional statement on purpose: a harness `check` inside an `if let` only counts when the
+// binding succeeds, and an assertion that can silently stop running is not a contract. On a state that came back
+// empty the row census fails first and short-circuits, so nothing here can trap instead of reporting.
+let captionRelaunched = captionReopened.state ?? LiveCatalogState.empty
+check(captionRelaunched.sources.count == 6
+          && resolveSubtitleTrack(captionRelaunched.sources[0],
+                                  captionRelaunched.preferences[0].selectedSubtitleTrackId)?.trackId
+              == "sub:migfull2",
+      "end to end: the id the user chose before a restart still resolves to a track of the right row after it")
+let captionBlockerURL = captionRoot.appendingPathComponent("blocker")
+must("planting a file where the caption store needs a directory") { try Data("x".utf8).write(to: captionBlockerURL) }
+let captionBlocked = LiveCatalogStore(fileURL: captionBlockerURL.appendingPathComponent(LiveCatalogStore.fileName))
+let captionRefused = captionBlocked.save(captionState)
+check(captionRefused.status == .refused
+          && captionRefused.message == "live catalog write did not reach storage",
+      "a caption write that cannot reach storage is refused with the shared vocabulary, not reported as saved")
+check(captionBlocked.hasStoredDocument == false && captionBlocked.load().status == .absent,
+      "and the refused catalog leaves nothing pretending to exist, so a restart cannot half-restore someone's captions")
+try? storeFM.removeItem(at: captionRoot)
+try? storeFM.removeItem(at: storeRoot)
 
 // MARK: - Result
 

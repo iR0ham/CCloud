@@ -546,8 +546,23 @@ Map<String, String> _retargetCarriedFields() {
   if (signature < 0) {
     throw StateError('_retarget no longer exists in $_composerPath, so the carried-field guard has nothing to read');
   }
+  // §72 must-fix 2. The search below started at the signature but had no upper bound, so a
+  // `ChannelSourceRecord(` anywhere later in the file — a second builder, a reformat that moved the copy into a
+  // helper, a doc comment — was read as this function's own argument list, and the field-completeness guard
+  // would then have been checking someone else's constructor call while still reporting eighteen fields.
+  // `_retarget` is arrow-bodied, so brace-matching cannot locate its end; the bound is the next top-level member,
+  // which is also where an indented brace-bodied version would end, so the rule survives a reformat.
+  final int bodyEnd = _nextTopLevelMember(text, signature);
+  if (bodyEnd < 0) {
+    throw StateError('no member follows _retarget in $_composerPath, so its body has no upper bound this guard '
+        'can read and the carried-field list cannot be located');
+  }
   final int open = text.indexOf('ChannelSourceRecord(', signature);
   if (open < 0) throw StateError('_retarget no longer builds a ChannelSourceRecord in $_composerPath');
+  if (open >= bodyEnd) {
+    throw StateError('the ChannelSourceRecord( found at offset $open lies past _retarget\'s own body, which ends '
+        'at $bodyEnd, so this guard would be reading a different function\'s copy list');
+  }
   int depth = 0;
   int close = -1;
   for (int index = open; index < text.length; index++) {
@@ -563,6 +578,10 @@ Map<String, String> _retargetCarriedFields() {
     }
   }
   if (close < 0) throw StateError('the constructor call in _retarget is unbalanced, so its argument list cannot be read');
+  if (close >= bodyEnd) {
+    throw StateError('the constructor call that opens at $open runs past the end of _retarget\'s body at '
+        '$bodyEnd, so it is not the copy list this guard is for');
+  }
 
   // The slice starts after the opening parenthesis, not one character after the type name: `open` is the index
   // of the `C` in `ChannelSourceRecord(`, so a fixed offset of one leaves the type name itself in the first
@@ -581,6 +600,27 @@ Map<String, String> _retargetCarriedFields() {
     out[key] = value;
   }
   return out;
+}
+
+/// The offset of the first top-level member declaration after [from], or -1 when nothing follows.
+///
+/// In a Dart library file every nested line is indented and every doc comment starts with `///`, so a line whose
+/// first character begins an identifier is the start of the next member — hence the end of the one that starts at
+/// [from]. Reading the bound this way rather than by brace-matching is what makes it correct for an arrow-bodied
+/// member, and it stays correct if that member is later rewritten with a braced body.
+int _nextTopLevelMember(String text, int from) {
+  final RegExp declaration = RegExp(r'^[A-Za-z_$]');
+  int lineStart = text.indexOf('\n', from);
+  while (lineStart >= 0 && lineStart + 1 < text.length) {
+    lineStart += 1;
+    final int lineEnd = text.indexOf('\n', lineStart);
+    if (declaration.hasMatch(text.substring(lineStart, lineEnd < 0 ? text.length : lineEnd))) {
+      return lineStart;
+    }
+    if (lineEnd < 0) break;
+    lineStart = lineEnd;
+  }
+  return -1;
 }
 
 /// One source record with every field stated and a non-empty caption list, as this port persists it.

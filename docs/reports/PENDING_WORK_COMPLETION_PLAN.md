@@ -8383,3 +8383,147 @@ one local commit, and that commit is the **new unpushed tail per §65.3**; the r
 `24c04de..e6b69a7`. Verdict: **SETTLED — ONE PUSH, THIRTEEN OF FIFTEEN LITERALS MATCH, TWO OWNED AS MISMATCH BOTH IN THE
 ARTIFACT ROWS, THE §70 DART RED IS CLOSED ON EVIDENCE, THE CAPTION RECIPE IS NOW A PINNED CROSS-PORT CONTRACT, G1'S FIELD
 GUARD IS HOSTED-GREEN, AND ZERO PRODUCT BEHAVIOR CHANGED.**
+
+## 72. TASK #130 round §72 (2026-12-01): one shared caption-bearing document closes I-2 and I-3 on all three ports, and the three must-fix items the §71 review produced are closed with it
+
+Two gaps and three fixes, one push. I-2 is the catalog-document round trip: one caption-bearing schema-v1 document,
+read from `Tests/fixtures/**` by all three ports, decoded, re-encoded, decoded again, and compared as parsed values
+inside each port. I-3 is re-save survival: that same document goes through each port's real store seam, comes back from a
+fresh store, and keeps its tracks and both caption preferences — with one refusal case each, so the vocabulary
+(`ok`/`absent`/`corrupt`/`saved`/`refused`) is exercised on the write path rather than only the read path. The three
+must-fix items are the §71.1 arithmetic corrections, a lower bound for the G1 field guard, and making pin deletion loud
+on every port instead of merely table-sized.
+
+### §72.0 — pre-declaration for the `e6b69a7..` push, committed BEFORE any hosted log for the new head is opened
+
+Every literal below is written before any runner output for the new head was read. Numbers measured off the working tree
+(numstat, `^test(` census, `check(` census) are labelled as measurements; numbers derived from a previously printed
+literal plus this diff's geometry are labelled as arithmetic. Neither is evidence of behavior — only the hosted log is.
+
+**(a) Accepted state at open.** dev `ci/github-first-foundation` = `e6b69a776b1be007c9d4dfa2120d3c6d2ca14ded`,
+`main` = `6dfd925095b0090b623443f396388fd4d552db63` and not to be moved. Local HEAD `47d7aa2` (the §71.1 settle, ahead 1)
+is the base, not a reset target: this round commits on top of it, so the one authorized push is `e6b69a7..HEAD` and
+carries `47d7aa2`. `git status --short` was read before the first edit; the working tree held only this round's paths.
+
+**(b) Range shape, measured.** `Tests/fixtures/migration/catalog-subtitles-v1.json` new (427 lines) plus seven tracked
+test/ledger edits: `Tests/live-foundation/main.swift` 179/1, `Tests/webos/channel_identity.test.js` 17/1,
+`Tests/webos/live_catalog_store.test.js` 79/0, `Tests/webos/live_contracts.test.js` 135/0,
+`flutter_app/test/live_catalog_store_test.dart` 105/0, `flutter_app/test/live_contracts_test.dart` 185/2,
+`flutter_app/test/live_source_composer_test.dart` 40/0 — 740/4 on tracked paths. **Zero product paths**: a
+`git diff --name-only` filter over `Sources/`, `flutter_app/lib/`, `webos_app/app/`, `flutter_app/pubspec.yaml` and
+`.github/` returns nothing, and no `Tests/live-foundation/*.swift` or `flutter_app/lib/**` file was created or renamed.
+
+**(c) Must-fix 1 — the two §71.1 arithmetic claims, corrected as dated addenda rather than by editing them.**
+`EXECUTION_LOG.md:4746`, `docs/reports/PENDING_WORK_COMPLETION_PLAN.md:8280` and the state fence at
+`docs/reports/OVERNIGHT_EXECUTION_STATE.md:2762` all say Build run `46610537213` was "five of eight green" / "5/8". Its
+own job list, printed two lines below each headline, enumerates **four** successes (`142514339147` Android,
+`142514338749` webOS IPK, `142514339089` macOS arm64, `142514339061` Windows Dart analyze), **one** failure
+(`142514339157` Windows release build) and **three** skipped dependents (`142515453289`, `142515453399`, `142515453862`):
+**4/1/3**, which is eight. `docs/reports/PENDING_WORK_COMPLETION_PLAN.md:8383` and `EXECUTION_LOG.md:4790` say
+"THIRTEEN OF FIFTEEN LITERALS MATCH"; the table they summarize (`:8290`-`:8303`) has **fourteen** rows — eleven
+**MATCH** (`:8290`-`:8299`, `:8301`), two **MISMATCH** (`:8300`, `:8302`) and one mixed row reading "**MATCH** as a rule,
+**MISMATCH** as aimed" (`:8303`). Correct statement: **FOURTEEN ROWS, ELEVEN MATCH, ONE MIXED, TWO MISMATCH.** The
+historical lines are kept byte-identical; this paragraph is the correction.
+
+**(d) Deliverable A — the shared document.** One schema-v1 file, six source cases, six preference rows. Cases: two full
+seven-key descriptors; a bare one-key descriptor plus a two-key one; a row whose descriptor fields are all empty strings;
+a row with no `subtitleTracks` key at all; a row with an empty list; a secret-backed row that omits the stream address.
+Preferences: both caption keys present, both absent, both explicitly null, and one selection naming a track no row
+carries. Self-declared `caseCount` 6, `preferenceCount` 6, `trackTotal` 6, `sourceKeyCounts` [18,18,18,17,18,17],
+`trackKeyCounts` [7,7,1,2,7,7] ride in unknown top-level keys, which every port's decoder ignores and every encoder
+drops — that is the mechanism, not an accident, and it is why no schema version moved. Inputs only; no expected parsed
+value is stored. Placeholder text throughout (`.example`-shaped hosts, synthetic `mig*` ids, no slash inside a sentinel),
+and every timestamp is valid on all three ports, so **B3** is not entered by this round.
+
+**(e) Deliverables B and C — the seams actually exercised.** Swift `Tests/live-foundation/main.swift:3379`-`:3473` (I-2,
+21 `check`s) and `:3474`-`:3541` (I-3, 13 `check`s); webOS `Tests/webos/live_contracts.test.js:1259` and `:1349`,
+`Tests/webos/live_catalog_store.test.js:710`; Dart `flutter_app/test/live_contracts_test.dart:441` and `:561`,
+`flutter_app/test/live_catalog_store_test.dart:1016`-`:1017`. Cross-port interop is asserted as **parsed deep-equality
+plus the already-pinned id vectors**; no byte equality of serialized output is claimed across ports, and no digest is
+pinned this round. Within a port, decode → encode → decode deep-equality is the assertion, which is a real fixed-point
+claim: Swift omits nil optionals and sorts keys, webOS spells the field list, Dart omits the address when a secret ref is
+present — three different byte shapes, one parsed result per port. Dart compares canonical documents because its
+contract classes are `@immutable` without `operator ==`; webOS reads its localStorage slot with two parses because the
+store wraps the codec text; Swift's whole-state equality holds only because the fixture pre-populates
+`logicalIdByMemberId`, so `seedSingletonChannels` has nothing to rewrite. Resolver misses (selected id absent from the
+row, track list absent, selection null) assert documented no-selection behavior and never index 0; webOS's throw on a
+non-string id has no Dart or Swift counterpart, so nothing is asserted cross-port there.
+
+**(f) Must-fix 2 — the G1 guard's bound.** `flutter_app/test/live_source_composer_test.dart` now refuses
+(`throw StateError`) when `text.indexOf('ChannelSourceRecord(', signature)` is absent or lands at or past the next
+column-zero member found by the new `_nextTopLevelMember` helper (`:611`), so the guard cannot silently read a different
+function's copy list. Measured on the product file: `_retarget` at `live_source_composer.dart:314`, constructor open
+`:315`, close `:337`, next member `LiveTvChannel _unionRow(` at `:343`. All four pre-existing refusals, the strict
+`colon <= 0` pair rule and the empty/`//` skip are intact; no value-shape rule was added; no product path changed.
+
+**(g) Must-fix 3 — the census consequence, stated before the log.** The three replaced sites are itemized at
+`EXECUTION_LOG.md:4838`-`:4858`; in this tree they are: Swift `main.swift:852` → closure-coupled `check` at `:860`-`:865` plus the new post-loop `check` at `:869`-`:871`; webOS
+`channel_identity.test.js:1859` → the `pinRecipeVector` call at `:1867` (helper `:1849`-`:1852`) plus the post-loop
+`assert.deepEqual` at `:1874`-`:1878`; Dart `live_contracts_test.dart:379`-`:380` → `:387`-`:388` (helper
+`:364`-`:367`) plus the post-loop `expect`s at `:395`-`:398`. Added top-level rows: webOS 0, Dart 0, Swift +1 executed
+`check`. Construction argument, not a witnessed mutation: deleting a pin statement deletes its record, so the post-loop
+comparison loses a member (and Swift would print `1036`, still above the 833 floor — the count was never the guard).
+Residual limit stated plainly: the guard witnesses that the pin *ran*, not that its predicate is non-tautological, and no
+local mutation was run to probe that boundary.
+
+**(h) Predicted hosted literals — one per port, and the arithmetic that gets there.**
+
+| port | baseline (last figure a runner printed) | this diff | prediction |
+| --- | --- | --- | --- |
+| webOS (`node --test`, run `Tests/webos`) | `1..274`, `# tests 274`, `# pass 274`, `# fail 0`, `# skipped 0`, `# suites 0` | +2 `test(` in `live_contracts.test.js`, +1 in `live_catalog_store.test.js`, 0 in `channel_identity.test.js` | **`# tests 277`, `# pass 277`, `# fail 0`, `# skipped 0`, `# suites 0`, `# cancelled 0`, `# todo 0`, range `1..277`, 277 `# Subtest:`, 277 `ok`, 0 `not ok`** |
+| Swift harness | `assertions: 1007` / `==> live foundation assertions: 1007 (floor 833)` | 36 added `check(` lines − 1 removed = **+35** (1 must-fix 3, 21 I-2, 13 I-3), all unconditional | **`assertions: 1042` and `==> live foundation assertions: 1042 (floor 833)`**, `MIN_ASSERTIONS=833` unmoved |
+| Flutter | `🎉 297 tests passed, 1 skipped.` | +3 leaf tests (2 contracts, 1 store; the new `group` adds 0; must-fix 2 and 3 add 0) | **`🎉 300 tests passed, 1 skipped.`** on both Dart legs, 301 rows, one `⏭️` |
+| Swift file census | `typecheck OK (54 files)` ×2 | no new `Sources/*.swift`, no new `Tests/live-foundation/*.swift` | **`typecheck OK (54 files)` twice**, unchanged |
+| Dart analyzer | `No issues found!` ×3 | test-only edits | **`No issues found!` ×3** |
+| recipe print volume | 24 lines (6 × 4 instances) | pinning shape changed, execution count not | **24 lines, six pairs over five values** |
+
+The round brief quoted `301 tests passed, 1 skipped`, which contradicts its own `297 + 3`; 300 is what this diff's
+geometry says, and §72.1 will own whichever number the runner prints as a MISMATCH if it differs.
+
+**(i) Artifacts, stated conditionally — §71.0's structural error is not repeated.** No artifact is predicted
+unconditionally. `release-Android-2.0.0-22` lands **iff** the Android `Test` step passes. Every other artifact exists
+only if its own leg is green. The Windows release leg may fall again to the known upstream class
+(`mpv-dev-x86_64-20230924-git-652a1dd.7z`, `Integrity check failed` raised from
+`media_kit_libs_windows_video/windows/CMakeLists.txt:43`); if it does, the seven Windows-domain names
+(`release-Windows-2.0.0-22`, `CCloud-windows-x64`, `CCloud-windows-x64-setup`, `CCloud-windows-x64-compat`,
+`windows-smoke-evidence`, `windows-smoke-compat-evidence`, `windows-installer-smoke-evidence`) are absent **and the
+`OK: setup.exe installed CCloud …` install-and-launch proof will not print at this head**. That leg is then reported as
+that class, not as this round's defect, and is not rerun or retried. CI and Quality artifact counts are not predicted
+either; §72.1 reads them.
+
+**(j) Gate inventory, re-checked this round rather than inherited.** No gate enumerates `Tests/fixtures/**`: the only
+`readdirSync` calls in the webOS suite are `Tests/webos/live_catalog_store.test.js:693` (over the product JS directory,
+which this round does not touch) and `Tests/webos/language_ceiling.test.js:248` (a `.js`-only walk feeding
+`EXPECTED_FILES`, `language_ceiling.test.js:197`-`:224`, untouched); the five `CEILING_SUITES` checks
+(`:238`-`:244`, applied at `:483`-`:489`) assert token presence, not size. None of the anchor strings those checks scrape
+(`runtimeCeiling = [`, `repoStyle = [`, `const ceiling = [`, `forbidden of [`, `hostApis = [`) appears in any line this
+round added. The migration-fixture path needs no plumbing because four readers already resolve it
+(`Tests/webos/live_contracts.test.js:11-13`, `Tests/live-foundation/main.swift:119`,
+`flutter_app/test/live_contracts_test.dart:41`, `flutter_app/test/live_catalog_store_test.dart:892`). Quality's hygiene
+gate rejects tracked build outputs and binary/signing extensions only; a JSON fixture is neither. `verify_provenance.py`
+recomputes digests quoted in `SOURCES.md`, and this round quotes none there.
+
+**(k) Reference drift record (no file edited).** Re-measured in this tree: `channel_identity.test.js`'s
+`function identityMapping` answers **254** at HEAD and in the worktree, so `EXECUTION_LOG.md:1385`'s `:242` is stale and
+the brief's `:248` was §68's `74b141a` figure already superseded by §68's Reference correction 1; the
+`main.swift:2234` citation lives on line **8** of `webos_app/app/js/live_multi_source.js` (not `:10`) and its target
+sentence is now `Tests/live-foundation/main.swift:2745` (2730 at HEAD, +15 from this round's block above it);
+`Tests/live-foundation/run.sh:73`'s `main.swift:1833` is an unrelated `check` in both spellings, the scan-immutability
+pair being at `:2351`/`:2353` (2336/2338 at HEAD). No prose line number is parsed by any gate, and the two stale
+citations inside a product header can only be fixed by a product path, which is out of this round's scope — so they are
+recorded, not rewritten.
+
+**(l) Local work disclosed, and the boundary of what this section proves.** LOCAL syntax checking only: `node --check` on
+the three edited webOS suites, `JSON.parse` on the new fixture, a per-file brace-count delta comparison, `git diff --check`
+(clean, after removing a trailing blank line at EOF from two webOS files this round appended to), and numstat / line
+census. No `dart analyze`, no test run, no build, no render, no package, no sign, no mutation — the GitHub-only mandate
+means the suites were never executed locally. **Every behavioral claim in (d)-(h) is NOT VERIFIED until the hosted logs
+for the new head exist.** Unchanged and unmoved by design: `main`, `MIN_ASSERTIONS=833`, `EXPECTED_FILES`,
+`schemaVersion` `1`, the eighteen source fields, `composer_cases.json`'s eleven cases, and every byte of
+`catalog-v1.json` and `recipe_vectors.json`.
+
+**Next action, in order.** (1) §72.1: read the terminal logs for the new head, compare each literal in (h) and (i) as
+printed, and own every difference as a MISMATCH without moving a floor. (2) The independent review of this range.
+(3) §54.4's parser round / TASK #107 wiring remains the largest open item. (4) I-2/I-3 for a *port-written* document
+(a catalog written by Swift and read by webOS, not just the frozen fixture) is the next interop step this round does not
+reach. (5) B3, the astral-plane vector, the Windows retry policy, and the six owner-decision groups stay owner calls.

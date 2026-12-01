@@ -1842,6 +1842,14 @@ test('the shared caption recipe vectors mint a pure, namespaced digest on this p
     'non-ascii-name': 'sub:5bb3315c13eeb838a3d8b8e66c1c47cc',
     'other-source': 'sub:91b2d6a75fb3f3737a8604ed1289f5b7'
   };
+  // Task #130, must-fix 3. The pin below and the record of it are one statement on purpose: a `pinned.push(...)`
+  // written on its own line would survive the deletion of the assertion next to it and keep the count below at
+  // six, which is the exact way this leg used to be able to go green while pinning nothing.
+  const pinnedVectors = [];
+  function pinRecipeVector(id, actual, expected, message) {
+    assert.equal(actual, expected, message);
+    pinnedVectors.push(id);
+  }
   for (const vector of doc.vectors) {
     const once = K.subtitleTrackId(vector.sourceId, vector.language, vector.name);
     assert.equal(
@@ -1856,10 +1864,18 @@ test('the shared caption recipe vectors mint a pure, namespaced digest on this p
     const pinned = Object.prototype.hasOwnProperty.call(recipeVectorPins, vector.id)
       ? recipeVectorPins[vector.id]
       : 'unpinned vector ' + vector.id;
-    assert.equal(once, pinned, 'recipe vector ' + vector.id + ' mints the exact id the §70 hosted run printed, so the recipe is fixed and not merely cross-port');
+    pinRecipeVector(vector.id, once, pinned, 'recipe vector ' + vector.id + ' mints the exact id the §70 hosted run printed, so the recipe is fixed and not merely cross-port');
     digests[vector.id] = once;
     t.diagnostic('caption recipe vector ' + vector.id + ' -> ' + once);
   }
+  // The size guards above prove the file was read and the table was sized. They cannot see this loop's pin being
+  // deleted, because the digest is still computed, stored in `digests` and printed as a diagnostic either way.
+  // Comparing what the loop actually pinned against the table's own keys turns that deletion into a failure.
+  assert.deepEqual(
+    pinnedVectors.slice().sort(),
+    Object.keys(recipeVectorPins).slice().sort(),
+    'every table entry was pinned against a vector this loop read, and no vector was pinned that the table does not name'
+  );
 
   for (const rule of doc.rules) {
     const pair = Array.isArray(rule.pair) ? rule.pair : [];

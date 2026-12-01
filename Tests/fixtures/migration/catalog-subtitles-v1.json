@@ -1,0 +1,427 @@
+{
+  "comment": [
+    "Caption-bearing shared live-catalog document (task #130, Round §72, item I-2). One file, six consumers:",
+    "`Tests/live-foundation/main.swift`, `Tests/webos/live_contracts.test.js` and",
+    "`flutter_app/test/live_contracts_test.dart` read it through their codec seams, and",
+    "`Tests/webos/live_catalog_store.test.js`, `flutter_app/test/live_catalog_store_test.dart` and the same Swift",
+    "harness read it through their store seams. Each port decodes these bytes, re-encodes, decodes again and",
+    "compares the two parsed states, so this file is what turns \"each port round-trips its own output\" into",
+    "\"each port round-trips the same document\".",
+    "",
+    "INPUTS ONLY, exactly as `Tests/fixtures/subtitle-tracks/recipe_vectors.json` is: no expected parsed value and",
+    "no expected document text lives here, because the repository policy is GitHub-hosted verification and a",
+    "value computed on a developer machine would be inadmissible evidence rather than a pin. The six source rows",
+    "are the caption cases, and they were chosen to be the shapes a real v1 document can already hold: two full",
+    "seven-key descriptors, one descriptor that states nothing but its id, one that states only a language, one",
+    "whose optionals are present-but-empty strings, a row with no `subtitleTracks` key at all, a row spelling an",
+    "empty list, and a secret-backed row that carries captions without carrying an address.",
+    "",
+    "`caseCount`, `preferenceCount`, `trackTotal`, `sourceKeyCounts` and `trackKeyCounts` are contracts in the",
+    "same way `recipe_vectors.json` declares `vectorCount`: every port asserts each against the arrays it",
+    "actually read, so a row added here cannot be quietly read by only one port. `sourceKeyCounts` is pinned from",
+    "the fixture bytes rather than from any port's own encoder, because the write sides deliberately disagree",
+    "(Swift omits nil optionals and sorts keys, Dart and JavaScript spell them) - the eighteen-field source",
+    "record is a property of the document, and `trackKeyCounts` is the input-side counterpart of the seven-key",
+    "descriptor.",
+    "",
+    "The track ids are opaque sentinel strings, not recipe digests. This round pins no digest, and the resolver",
+    "only compares strings, so any string is a valid id here; `Tests/fixtures/subtitle-tracks/recipe_vectors.json`",
+    "owns the derivation contract, and the resolver-miss rows below exist so each port can pin that a foreign or",
+    "orphaned id answers \"no preference\" rather than the first entry of the list.",
+    "",
+    "Every value is a placeholder. `migstem1.example` is an unused reserved-style hostname rather than a real",
+    "address, `Migcapone` names no station, no group title and no cue text, and the only non-empty `languages`",
+    "lists hold generic tags. Timestamps are all real calendar instants, written in both forms a v1 reader must",
+    "accept: canonical with three fraction digits, and the legacy no-fraction spelling `2026-01-01T00:00:00Z`.",
+    "",
+    "`logicalIdByMemberId` is pre-populated for every member on purpose. `load` on all three ports runs the",
+    "singleton-channel seeding before it hands a state back, and that seeding returns the state untouched only",
+    "when the map already names each member - so a store round trip over these bytes compares the catalog the",
+    "user saved rather than a catalog the seam re-seeded.",
+    "",
+    "One known cross-port divergence is deliberately NOT represented: no row carries an out-of-range day such as",
+    "the February thirty-first. Swift and JavaScript refuse such a timestamp and Dart accepts it (recorded as",
+    "task B3, owner decision pending), so a row like that would make this fixture disagree with itself per port",
+    "instead of pinning agreement. Keeping it out is a scope decision, not evidence that the ports agree."
+  ],
+
+  "caseCount": 6,
+  "preferenceCount": 6,
+  "trackTotal": 6,
+  "sourceKeyCounts": [18, 18, 18, 17, 18, 17],
+  "trackKeyCounts": [7, 7, 1, 2, 7, 7],
+
+  "schemaVersion": 1,
+  "playlists": [
+    {
+      "playlistId": "mig-pl",
+      "name": "Migpl",
+      "sourceType": "remoteUrl",
+      "locationRef": "https://migstem1.example/migpl.m3u",
+      "enabled": true,
+      "createdAt": "2026-01-01T00:00:00Z",
+      "lastUpdatedAt": "2026-01-02T03:04:05.123Z",
+      "lastSuccessfulRefresh": null,
+      "refreshStatus": "ready",
+      "lastErrorCode": null,
+      "channelCount": 6,
+      "parsingVersion": 1
+    }
+  ],
+  "members": [
+    {
+      "memberId": "mig-m1",
+      "playlistId": "mig-pl",
+      "providerNamespace": "migns",
+      "providerChannelId": "migpc1",
+      "displayName": "Migrow one",
+      "normalizedName": "migrowone",
+      "logoUrl": null,
+      "group": "miggroupa",
+      "countryCode": null,
+      "languages": ["fas"],
+      "tvgId": null,
+      "ordinal": 0
+    },
+    {
+      "memberId": "mig-m2",
+      "playlistId": "mig-pl",
+      "providerNamespace": "migns",
+      "providerChannelId": "migpc2",
+      "displayName": "Migrow two",
+      "normalizedName": "migrowtwo",
+      "logoUrl": null,
+      "group": "miggroupa",
+      "countryCode": null,
+      "languages": [],
+      "tvgId": null,
+      "ordinal": 1
+    },
+    {
+      "memberId": "mig-m3",
+      "playlistId": "mig-pl",
+      "providerNamespace": "migns",
+      "providerChannelId": "migpc3",
+      "displayName": "Migrow three",
+      "normalizedName": "migrowthree",
+      "ordinal": 2
+    },
+    {
+      "memberId": "mig-m4",
+      "playlistId": "mig-pl",
+      "providerNamespace": "migns",
+      "providerChannelId": "migpc4",
+      "displayName": "Migrow four",
+      "normalizedName": "migrowfour",
+      "ordinal": 3
+    },
+    {
+      "memberId": "mig-m5",
+      "playlistId": "mig-pl",
+      "providerNamespace": "migns",
+      "providerChannelId": "migpc5",
+      "displayName": "Migrow five",
+      "normalizedName": "migrowfive",
+      "logoUrl": null,
+      "group": null,
+      "countryCode": null,
+      "languages": ["eng"],
+      "tvgId": null,
+      "ordinal": 4
+    },
+    {
+      "memberId": "mig-m6",
+      "playlistId": "mig-pl",
+      "providerNamespace": "migns",
+      "providerChannelId": "migpc6",
+      "displayName": "Migrow six",
+      "normalizedName": "migrowsix",
+      "logoUrl": null,
+      "group": "miggroupb",
+      "countryCode": null,
+      "languages": [],
+      "tvgId": null,
+      "ordinal": 5
+    }
+  ],
+  "sources": [
+    {
+      "sourceId": "mig-s-1",
+      "channelId": "mig-m1",
+      "memberId": "mig-m1",
+      "playlistId": "mig-pl",
+      "providerNamespace": "migns",
+      "label": "Migstem one",
+      "streamUrl": "https://migstem1.example/migstem1.m3u8",
+      "streamSecretRef": null,
+      "protocolHint": "hls",
+      "rendererCapability": "Supported",
+      "origin": "playlist",
+      "priority": 0,
+      "enabled": true,
+      "health": "available",
+      "lastSuccessfulPlaybackAt": "2026-01-02T03:04:05.123Z",
+      "lastFailedPlaybackAt": null,
+      "lastErrorCode": null,
+      "subtitleTracks": [
+        {
+          "trackId": "sub:migfull1",
+          "groupId": "gmigalpha",
+          "language": "fas",
+          "name": "Migcapone",
+          "autoSelect": true,
+          "defaultOn": false,
+          "forced": false
+        },
+        {
+          "trackId": "sub:migfull2",
+          "groupId": "gmigalpha",
+          "language": "ara",
+          "name": "Migcaptwo",
+          "autoSelect": false,
+          "defaultOn": true,
+          "forced": true
+        }
+      ]
+    },
+    {
+      "sourceId": "mig-s-2",
+      "channelId": "mig-m2",
+      "memberId": "mig-m2",
+      "playlistId": "mig-pl",
+      "providerNamespace": "migns",
+      "label": "Migstem two",
+      "streamUrl": "https://migstem1.example/migstem2.m3u8",
+      "streamSecretRef": null,
+      "protocolHint": "hls",
+      "rendererCapability": "Partially Supported",
+      "origin": "playlist",
+      "priority": 1,
+      "enabled": true,
+      "health": "unverified",
+      "lastSuccessfulPlaybackAt": null,
+      "lastFailedPlaybackAt": null,
+      "lastErrorCode": null,
+      "subtitleTracks": [
+        { "trackId": "sub:migsparse1" },
+        { "trackId": "sub:migsparse2", "language": "fas" }
+      ]
+    },
+    {
+      "sourceId": "mig-s-3",
+      "channelId": "mig-m3",
+      "memberId": "mig-m3",
+      "playlistId": "mig-pl",
+      "providerNamespace": "migns",
+      "label": "Migstem three",
+      "streamUrl": "https://migstem1.example/migstem3.m3u8",
+      "streamSecretRef": null,
+      "protocolHint": "hls",
+      "rendererCapability": "Not Yet Verified",
+      "origin": "user",
+      "priority": 2,
+      "enabled": false,
+      "health": "disabled",
+      "lastSuccessfulPlaybackAt": null,
+      "lastFailedPlaybackAt": "2026-01-03T04:05:06.000Z",
+      "lastErrorCode": "migcode1",
+      "subtitleTracks": [
+        {
+          "trackId": "sub:migempty1",
+          "groupId": "",
+          "language": "",
+          "name": "",
+          "autoSelect": false,
+          "defaultOn": false,
+          "forced": false
+        }
+      ]
+    },
+    {
+      "sourceId": "mig-s-4",
+      "channelId": "mig-m4",
+      "memberId": "mig-m4",
+      "playlistId": "mig-pl",
+      "providerNamespace": "migns",
+      "label": "Migstem four",
+      "streamUrl": "https://migstem1.example/migstem4.m3u8",
+      "streamSecretRef": null,
+      "protocolHint": "hls",
+      "rendererCapability": "Unsupported",
+      "origin": "playlist",
+      "priority": 3,
+      "enabled": true,
+      "health": "available",
+      "lastSuccessfulPlaybackAt": "2026-01-04T05:06:07.500Z",
+      "lastFailedPlaybackAt": null,
+      "lastErrorCode": null
+    },
+    {
+      "sourceId": "mig-s-5",
+      "channelId": "mig-m5",
+      "memberId": "mig-m5",
+      "playlistId": "mig-pl",
+      "providerNamespace": "migns",
+      "label": "Migstem five",
+      "streamUrl": "https://migstem1.example/migstem5.m3u8",
+      "streamSecretRef": null,
+      "protocolHint": "hls",
+      "rendererCapability": "Supported",
+      "origin": "playlist",
+      "priority": 4,
+      "enabled": true,
+      "health": "failed",
+      "lastSuccessfulPlaybackAt": null,
+      "lastFailedPlaybackAt": "2026-01-05T06:07:08.250Z",
+      "lastErrorCode": null,
+      "subtitleTracks": []
+    },
+    {
+      "sourceId": "mig-s-6",
+      "channelId": "mig-m6",
+      "memberId": "mig-m6",
+      "playlistId": "mig-pl",
+      "providerNamespace": "migns",
+      "label": "Migstem six",
+      "streamSecretRef": "secret:ccloud-mig-s-6",
+      "protocolHint": "hls",
+      "rendererCapability": "Not Yet Verified",
+      "origin": "user",
+      "priority": 5,
+      "enabled": true,
+      "health": "unverified",
+      "lastSuccessfulPlaybackAt": null,
+      "lastFailedPlaybackAt": null,
+      "lastErrorCode": null,
+      "subtitleTracks": [
+        {
+          "trackId": "sub:migsecret1",
+          "groupId": "gmigbeta",
+          "language": "fas",
+          "name": "Migcapthree",
+          "autoSelect": false,
+          "defaultOn": false,
+          "forced": true
+        }
+      ]
+    }
+  ],
+  "associations": [
+    { "memberIds": ["mig-m1"] },
+    { "memberIds": ["mig-m2", "mig-m3"] }
+  ],
+  "preferences": [
+    {
+      "channelId": "mig-m1",
+      "favorite": true,
+      "hidden": false,
+      "category": "migcat",
+      "userOrder": 3,
+      "automaticFailoverEnabled": true,
+      "sourcePolicy": {
+        "maxAutomaticAttempts": 4,
+        "sameSourceRetries": 1,
+        "connectTimeoutMs": 12000,
+        "backoffMs": [400, 1200, 3600],
+        "failedCooldownSeconds": 300,
+        "bufferingThresholdMs": 25000
+      },
+      "lastSuccessfulSourceId": "mig-s-1",
+      "subtitlesEnabled": true,
+      "selectedSubtitleTrackId": "sub:migfull2"
+    },
+    {
+      "channelId": "mig-m2",
+      "favorite": false,
+      "hidden": false,
+      "category": null,
+      "userOrder": null,
+      "automaticFailoverEnabled": true,
+      "lastSuccessfulSourceId": null
+    },
+    {
+      "channelId": "mig-m3",
+      "favorite": false,
+      "hidden": true,
+      "category": null,
+      "userOrder": null,
+      "automaticFailoverEnabled": false,
+      "sourcePolicy": {
+        "maxAutomaticAttempts": 3,
+        "sameSourceRetries": 2,
+        "connectTimeoutMs": 15000,
+        "backoffMs": [500, 1500, 4000],
+        "failedCooldownSeconds": 600,
+        "bufferingThresholdMs": 30000
+      },
+      "lastSuccessfulSourceId": "mig-s-3",
+      "subtitlesEnabled": false,
+      "selectedSubtitleTrackId": "sub:migempty1"
+    },
+    {
+      "channelId": "mig-m4",
+      "favorite": true,
+      "hidden": false,
+      "category": null,
+      "userOrder": null,
+      "automaticFailoverEnabled": true,
+      "sourcePolicy": {
+        "maxAutomaticAttempts": 3,
+        "sameSourceRetries": 2,
+        "connectTimeoutMs": 15000,
+        "backoffMs": [],
+        "failedCooldownSeconds": 600,
+        "bufferingThresholdMs": 30000
+      },
+      "lastSuccessfulSourceId": null,
+      "subtitlesEnabled": null,
+      "selectedSubtitleTrackId": null
+    },
+    {
+      "channelId": "mig-m5",
+      "favorite": false,
+      "hidden": false,
+      "automaticFailoverEnabled": true,
+      "sourcePolicy": {
+        "maxAutomaticAttempts": 5,
+        "sameSourceRetries": 3,
+        "connectTimeoutMs": 20000,
+        "backoffMs": [100],
+        "failedCooldownSeconds": 60,
+        "bufferingThresholdMs": 1000
+      },
+      "subtitlesEnabled": true
+    },
+    {
+      "channelId": "mig-m6",
+      "favorite": false,
+      "hidden": false,
+      "category": "migcat",
+      "userOrder": 0,
+      "automaticFailoverEnabled": true,
+      "sourcePolicy": {
+        "maxAutomaticAttempts": 3,
+        "sameSourceRetries": 2,
+        "connectTimeoutMs": 15000,
+        "backoffMs": [500, 1500, 4000],
+        "failedCooldownSeconds": 600,
+        "bufferingThresholdMs": 30000
+      },
+      "lastSuccessfulSourceId": "mig-s-6",
+      "subtitlesEnabled": false,
+      "selectedSubtitleTrackId": "sub:migmissing"
+    }
+  ],
+  "recentWatches": [
+    { "channelId": "mig-m1", "watchedAt": "2026-02-01T10:00:00.000Z" },
+    { "channelId": "mig-m3", "watchedAt": "2026-02-02T11:00:00.500Z" }
+  ],
+  "logicalIdByMemberId": {
+    "mig-m1": "mig-m1",
+    "mig-m2": "mig-m2",
+    "mig-m3": "mig-m3",
+    "mig-m4": "mig-m4",
+    "mig-m5": "mig-m5",
+    "mig-m6": "mig-m6"
+  }
+}

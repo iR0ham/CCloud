@@ -1001,4 +1001,109 @@ void main() {
       expect(store.load().status, LiveCatalogStoreStatus.ok);
     });
   });
+
+  // §72 item I-3 — the caption-bearing shared document through this seam.
+  //
+  // `test/live_contracts_test.dart` proves this port can round-trip `catalog-subtitles-v1.json` in memory. This
+  // group asks the question a viewer hits: does a caption choice survive the write, the process exit, and the
+  // next launch — and does a device that cannot take the write say so instead of pretending? The fixture is used
+  // rather than a locally-built state because a caption catalog the seam did not write is the case a store test
+  // owes: a user's document arrives from a playlist refresh, not from this codec's writer.
+  //
+  // The whole-state comparison is made on the canonical documents rather than on the states, because this port's
+  // contract classes carry no `operator ==` (see the note in `test/live_contracts_test.dart`); it is still a
+  // within-one-port claim, which is the only shape the three-port contract allows.
+  group('the caption-bearing shared document', () {
+    test('a caption catalog survives a save, a second launch, and a write storage refuses', () async {
+      const String docPath = '../Tests/fixtures/migration/catalog-subtitles-v1.json';
+      expect(File(docPath).existsSync(), isTrue,
+          reason: 'a caption contract silently skipped is still no contract, so a missing fixture must fail loudly');
+      final LiveCatalogState state = LiveCatalogMigration.migrate(
+        File(docPath).readAsStringSync(encoding: utf8),
+      );
+      expect(state.logicalIdByMemberId, hasLength(6),
+          reason: 'the fixture seeds its own member map, so a load hands back the catalog the user saved instead '
+              'of one the seam re-seeded and this comparison could not tell apart');
+
+      final SharedPreferences prefs = await open();
+      final LiveCatalogStore store = LiveCatalogStore(prefs);
+      final LiveCatalogStoreOutcome written = await store.save(state);
+      expect(written.status, LiveCatalogStoreStatus.saved);
+      expect(identical(written.state, state), isTrue, reason: 'a save that lands hands back the state it wrote');
+      expect(store.hasStoredDocument, isTrue);
+
+      // The stored text, read back as bytes rather than through this instance's cache: a caption list that only
+      // survived in memory would still satisfy every reload below if this step were missing.
+      final Map<String, Object?> onDisk = jsonDecode(
+        prefs.getString(LiveCatalogStore.storageKey)!,
+      ) as Map<String, Object?>;
+      final List<Object?> diskSources = onDisk['sources']! as List<Object?>;
+      int diskTracks = 0;
+      for (final Object? rawSource in diskSources) {
+        final Map<String, Object?> row = rawSource! as Map<String, Object?>;
+        diskTracks += ((row['subtitleTracks'] as List<Object?>?) ?? <Object?>[]).length;
+      }
+      expect(diskTracks, 6,
+          reason: 'all six caption descriptors are in the stored text, so nothing was dropped between the state '
+              'and the file');
+      final Map<String, Object?> secretRow = diskSources[5]! as Map<String, Object?>;
+      expect(secretRow.containsKey('streamUrl'), isFalse,
+          reason: 'the address-omission rule still holds for a document that also carries captions');
+      expect((secretRow['subtitleTracks'] as List<Object?>), hasLength(1),
+          reason: 'and omitting the address did not take the caption list with it');
+      final List<Object?> diskPreferences = onDisk['preferences']! as List<Object?>;
+      expect(
+        diskPreferences.map<Object?>((Object? raw) => (raw! as Map<String, Object?>)['subtitlesEnabled']).toList(),
+        <Object?>[true, true, false, true, true, false],
+        reason: 'the caption switch reaches storage as the six stated answers, with the unstated rows normalized '
+            'on the way out',
+      );
+
+      // A second launch: the same build, a fresh instance, no cache carried over.
+      final LiveCatalogStoreOutcome read = LiveCatalogStore(await open(<String, Object>{
+        LiveCatalogStore.storageKey: prefs.getString(LiveCatalogStore.storageKey)!,
+      })).load();
+      expect(read.status, LiveCatalogStoreStatus.ok);
+      expect(read.isUsable, isTrue);
+      expect(jsonDecode(LiveCatalogMigration.encode(read.state!)), jsonDecode(LiveCatalogMigration.encode(state)),
+          reason: 'nothing about the catalog - captions included - changes on the way to storage and back');
+      expect(read.state!.sources[0].subtitleTracks[1].defaultOn, isTrue,
+          reason: 'the provider\'s default statement survives a restart, so the track a viewer expects is the one they get');
+      expect(read.state!.sources[0].subtitleTracks[1].name, 'Migcaptwo');
+      expect(read.state!.sources[1].subtitleTracks[0].trackId, 'sub:migsparse1',
+          reason: 'the sparsest case survives the disk trip rather than only memory');
+      expect(read.state!.sources[1].subtitleTracks[0].language, isNull,
+          reason: 'and an unstated option comes back unstated instead of becoming an empty label on screen');
+      expect(read.state!.sources[2].subtitleTracks[0].language, '',
+          reason: 'a stated empty string stays empty, so a rewrite cannot invent text the provider never gave');
+      expect(read.state!.sources[3].subtitleTracks, isEmpty);
+      expect(read.state!.sources[4].subtitleTracks, isEmpty,
+          reason: 'both no-caption shapes stay no-caption shapes across a launch');
+      expect(read.state!.preferences[5].selectedSubtitleTrackId, 'sub:migmissing',
+          reason: 'an orphaned choice is preserved as the user left it rather than silently cleared by a reload');
+      expect(resolveSubtitleTrack(read.state!.sources[0], read.state!.preferences[0].selectedSubtitleTrackId)!.trackId,
+          'sub:migfull2',
+          reason: 'end to end: the id the user chose before a restart still resolves to a track of the right row after it');
+
+      // The refusal, on the fake that answers every mutation with failure. A caption choice the device never got
+      // must not be reported as recorded, and must not leave a half-catalog behind for the next launch.
+      final SharedPreferences stuck = await openRefusing();
+      final _RefusingStore refusingPlatform = SharedPreferencesStorePlatform.instance as _RefusingStore;
+      final LiveCatalogStore refusingStore = LiveCatalogStore(stuck);
+      final LiveCatalogStoreOutcome refused = await refusingStore.save(state);
+      expect(refused.status, LiveCatalogStoreStatus.refused,
+          reason: 'the shared verdict vocabulary, on the caption case as on every other');
+      expect(refused.message, 'live catalog write did not reach storage');
+      expect(refused.state, isNull, reason: 'a refused save hands back nothing to believe in');
+      expect(refused.isUsable, isFalse,
+          reason: 'a caller must not mark the user\'s caption choice recorded on a storage layer that said no');
+      expect(refusingPlatform.writeAttempts, 1, reason: 'the seam asked once, so the refusal is the platform answer');
+      expect(refusingPlatform.holdsKey(LiveCatalogStore.storageKey), isFalse,
+          reason: 'nothing reached storage, which is the fact the verdict has to describe');
+      expect(refusingStore.hasStoredDocument, isFalse,
+          reason: 'and the instance stops believing its own write, so a restart cannot half-restore captions');
+      expect(refusingStore.load().status, LiveCatalogStoreStatus.absent,
+          reason: 'the device reads as empty rather than as holding the catalog the write was trying to create');
+    });
+  });
 }

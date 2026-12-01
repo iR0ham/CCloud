@@ -696,3 +696,82 @@ test('every app script on disk is registered, so a new module cannot be silently
   }
   assert.deepEqual(missing, [], 'these files exist in the package but no page loads them');
 });
+
+// ---- 9. captions through the persistence seam (task #130, item I-3) ---------------
+
+// Section 3 of this suite proves the seam keeps what it is handed, and `live_contracts.test.js` section 8
+// proves the codec keeps a caption-bearing document. Neither proves the two join: a catalog whose sources
+// state captions and whose preferences hold a caption decision, written to storage, read by a second launch
+// over the same bytes with no cache. That is the claim below, and it runs on the document all three ports
+// read (`Tests/fixtures/migration/catalog-subtitles-v1.json`) rather than on rows this file invented, so a
+// device that loses a caption loses it identically on every port and the hosted logs can be compared.
+const SUBTITLE_DOC_PATH = path.join(ROOT, 'Tests/fixtures/migration/catalog-subtitles-v1.json');
+
+test('a caption-bearing catalog survives a save, a second launch, and a write storage refuses', function () {
+  const shared = fakeStorage();
+  const device = bootOnto({}, shared);
+  const text = fs.readFileSync(SUBTITLE_DOC_PATH, 'utf8');
+  const state = device.contracts.decodeState(text);
+  const written = device.store.save(state);
+  assert.equal(written.status, device.store.statusSaved, 'the seam accepts a catalog whose sources carry captions');
+  assert.equal(written.message, null, 'and reports no fault about it');
+  assert.equal(written.state, state, 'a save that lands hands back the state it wrote');
+  // The document as storage holds it, read behind the seam. `CC.store.set` JSON-encodes the codec's text
+  // (`util.js:67-69`), so the slot has to be unwrapped twice - the same move `:309` above makes. The caption
+  // list is in the bytes on the device, not only in the object the caller still has.
+  const stored = JSON.parse(JSON.parse(device.storage.getItem(device.rawKey)));
+  assert.equal(stored.sources[0].subtitleTracks.length, 2, 'the first source keeps both captions on the device');
+  assert.equal(stored.sources[0].subtitleTracks[1].trackId, 'sub:migfull2', 'with its id, which is the only handle a preference can resolve');
+  assert.equal(stored.sources[3].subtitleTracks.length, 0, 'a source that stated no captions is written as an empty list, not as a missing key');
+  assert.equal(Object.prototype.hasOwnProperty.call(stored.sources[5], 'streamUrl'), false, 'while a secret-backed source still loses only its address');
+  assert.equal(stored.sources[5].subtitleTracks[0].trackId, 'sub:migsecret1', 'and keeps its caption beside the reference');
+  assert.deepEqual(
+    stored.preferences.map(function (row) {
+      return [row.subtitlesEnabled, row.selectedSubtitleTrackId];
+    }),
+    [
+      [true, 'sub:migfull2'],
+      [true, null],
+      [false, 'sub:migempty1'],
+      [true, null],
+      [true, null],
+      [false, 'sub:migmissing']
+    ],
+    'both caption keys are written for every preference, so a re-load cannot confuse "never chosen" with "chosen and empty"'
+  );
+
+  // The next launch: a fresh module chain over the same storage double.
+  const next = bootOnto({}, shared);
+  const read = next.store.load();
+  assert.equal(read.status, next.store.statusOk, 'the same build reads the document it wrote');
+  assert.equal(read.message, null);
+  // Whole-state equality is exact here because the fixture pre-populates `logicalIdByMemberId` for every
+  // member, which is the one condition under which `load`'s singleton seeding returns the state untouched.
+  assert.deepEqual(
+    read.state,
+    state,
+    'nothing about the catalog - captions included - changes on the way to storage and back'
+  );
+  assert.deepEqual(
+    read.state.sources[1].subtitleTracks[0],
+    { trackId: 'sub:migsparse1', groupId: null, language: null, name: null, autoSelect: false, defaultOn: false, forced: false },
+    'a descriptor that stated nothing but its id still reads as silence after a save, not as a forced caption'
+  );
+  assert.equal(read.state.sources[2].subtitleTracks[0].language, '', 'an explicitly empty language survives as the empty string');
+  assert.deepEqual(read.state.sources[3].subtitleTracks, [], 'the caption-key-absent case still comes back empty');
+  assert.equal(read.state.preferences.length, 6, 'and all six preference cases come back');
+  assert.equal(read.state.preferences[0].subtitlesEnabled, true, 'the first keeps its on');
+  assert.equal(read.state.preferences[0].selectedSubtitleTrackId, 'sub:migfull2', 'and its chosen track id');
+  assert.equal(read.state.preferences[2].subtitlesEnabled, false, 'a preference that said off still says off');
+  assert.equal(read.state.preferences[2].selectedSubtitleTrackId, 'sub:migempty1', 'even when the id it holds is one whose descriptor is all empty strings');
+
+  // The refusal half: storage that will not take the write must not leave the user believing their caption
+  // decision was recorded, and it must not destroy a document that is already there.
+  const stuck = boot({ refuseWrites: true });
+  const refused = stuck.store.save(stuck.contracts.decodeState(fs.readFileSync(SUBTITLE_DOC_PATH, 'utf8')));
+  assert.equal(refused.status, stuck.store.statusRefused, 'the same document on a device whose storage refuses');
+  assert.equal(refused.message, 'live catalog write did not reach storage');
+  assert.equal(refused.state, null, 'a refused caption save hands back nothing to believe in');
+  assert.equal(stuck.store.hasStored(), false, 'and storage holds no caption document');
+  assert.equal(stuck.store.load().status, stuck.store.statusAbsent, 'so the next read says empty rather than pretending the save landed');
+});
