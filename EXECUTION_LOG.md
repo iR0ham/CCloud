@@ -4944,3 +4944,97 @@ behavior, sentence, digit or setting changed - observability only, and the recor
   log for the new head exists, and the same commit carries the eight test/fixture paths. The round's single authorized
   push is `e6b69a7..HEAD`; after it, §72.1 is written as an unpushed local commit. Do not move a floor, do not edit a
   prediction after reading a log, and report any literal that differs as **MISMATCH** with the value the runner printed.
+
+## 2026-12-01 (full-stack engineer, task #131 round §72) - §72.1 settle: every §72.0 literal was read off terminal hosted logs, twenty-six of twenty-seven sub-claims matched exactly, the one miss is a census line whose second printer executed zero steps, the F3 reader is closed by a printed row title rather than an argument, and the tail stays unpushed
+
+- **Scope of this entry.** Evidence closure only. No test, fixture, product or workflow path was edited; no floor moved;
+  §72.0's (h) and (i) blocks were read, not touched. Local work was `gh api`, `gh run view --log`,
+  `git ls-remote`, `git diff --name-only`, `wc -l` and `git status` — no build, no test, no analyze, no mutation, no
+  device, no install, no push.
+- **Heads at settle.** `git ls-remote` before and after the reads: dev `ci/github-first-foundation` =
+  `96cc1939f191b00ff1e57c759b5ae346afb118e6` = local HEAD, `main` =
+  `6dfd925095b0090b623443f396388fd4d552db63`, both unmoved by this task. `git status --porcelain` was empty at open.
+  No push, re-run, cancel or retry was issued, so the runs below are the runs §72.0 authorized.
+- **Terminal state.** Quality `46629443421` completed/**success** (six jobs success: `142579773674`, `142579774238`,
+  `142579774245`, `142579774263`, `142579774390`, `142579774728`). CI `46629443678` completed/**success**
+  (`142579774570`, `142579774961`, `142579775010`, `142579775202` success; `142579777967` completed/skipped, its normal
+  off-push state). Build all platforms `46629443656` completed/**failure**: android `142579776593`, windows / Dart
+  analyze `142579775917`, webos `142579776802` success; windows / Windows release build `142579776716` **failure**; macos
+  / macOS arm64 build `142579776413` **cancelled** with `steps: []` and no log bytes; the three downstream windows jobs
+  `142580997572`, `142580997771`, `142580998260` skipped.
+- **Prediction vs printed — 26 of 27 sub-claims.** webOS `142579775202`: `# tests 277`, `# pass 277`, `# fail 0`,
+  `# skipped 0`, `# suites 0`, `# cancelled 0`, `# todo 0`, `# duration_ms 1089.028862`, `1..277`, 277 `# Subtest:`,
+  277 `ok`, 0 `not ok` — eleven of eleven. Swift `142579774961` / `Run Live TV foundation tests`: `assertions: 1042`,
+  `==> live foundation assertions: 1042 (floor 833)`, `live foundation OK` — three of three, floor literal unmoved and
+  the `1007 + 35` arithmetic closed. Flutter: `🎉 300 tests passed, 1 skipped.` printed by **both** `142579775010/Test`
+  and `142579776593/Test`, each with 300 `✅ …/flutter_app/test/` rows + 1 `⏭️` row = 301 rows and 0 `❌` — five of five;
+  the skip is `platform_identity_test.dart: this macOS host produces the macOS label through the real path (skipped)`.
+  Dart analyzer: `No issues found!` at `13.4s` (`142579775010/Analyze`), `16.4s` (`142579776593`) and `14.9s`
+  (`142579775917`) — three of three. Recipe volume: six vector lines in each of `142579774961`, `142579775202`,
+  `142579775010`, `142579776593` = 24 lines, 0 in `142579775917` (that leg has no `Test` step) — three of three
+  including the six-pairs-over-five-values shape. Swift census: `typecheck OK (54 files)` printed once — **one of two
+  predicted printers**, the round's only miss.
+- **Cross-port identity is now runner-proven, and it is the assertion this round bought.** The six caption-recipe lines
+  are character-identical on Swift, webOS and both Dart legs: `absent-optionals` and `empty-spelling` share
+  `sub:33d62033d9f8c49fe13b744966e30083`, and the other four are `sub:b8cc4d603d796c1c0f1b1de63bcde650`,
+  `sub:191f926e6f03680aec3355708db84f3e`, `sub:5bb3315c13eeb838a3d8b8e66c1c47cc`,
+  `sub:91b2d6a75fb3f3737a8604ed1289f5b7`. No digest pin was added, so identity of printed output — not a new constant —
+  is the guard, and it held. Must-fix 3 is thereby witnessed rather than argued: webOS `ok 71 - the shared caption recipe
+  vectors mint a pure, namespaced digest on this port` and the same-titled Dart `✅` row on both legs mean the post-loop
+  census comparisons ran and found the table fully pinned. Guards are identified by printed title; no TAP ordinal is
+  used as a pin anywhere in this entry.
+- **Must-fix 2's blind spot (F3) is closed by evidence, not by rewriting the guard.** `142579775010`, step `Test`,
+  prints `✅ /home/runner/work/CCloud/CCloud/flutter_app/test/live_source_composer_test.dart: the re-parenting copy
+  carries every persisted field, including the caption list`, and `142579776593` prints the same row. That row is the
+  only caller of `_retargetCarriedFields()` (`:500`), which computes the upper bound at `:555` via `_nextTopLevelMember`
+  (`:611`) and refuses through six `StateError` sites (`:547`, `:557`, `:561`, `:563`, `:580`, `:582`). A green row is
+  therefore only reachable if the bounded reader walked the real product body on a runner — exactly the execution
+  §70's RED did not have.
+- **The caption-bearing fixture was read, not skipped, on all three ports.** webOS `ok 112 - a caption-bearing catalog
+  survives a save, a second launch, and a write storage refuses`, `ok 139 - the caption-bearing shared document
+  round-trips through this port without losing a case`, `ok 140 - the resolver answers "no preference" for every miss the
+  shared document can express`, with `# skipped 0` and `# fail 0`; Dart prints the three equivalent `✅` rows on both
+  legs; Swift prints `live foundation fixtures: /Users/runner/work/CCloud/CCloud/Tests/fixtures/migration` inside the
+  harness that then reported `assertions: 1042` and `live foundation OK`. Because every reader resolves the path eagerly
+  and throws, a missing document turns those rows red instead of skipping them — witnessed here by zero failures and zero
+  skips in those sets. The declared-count guards (`caseCount`, `preferenceCount`, `trackTotal`, `sourceKeyCounts`,
+  `trackKeyCounts`) are assertions inside row 139 / its Dart and Swift equivalents, so no separate literal was expected
+  and none was invented.
+- **Artifacts, declared per leg.** Build `46629443656` carries two: `release-Android-2.0.0-22` (126534943 bytes) and
+  `release-webOS-2.0.0-22` (1417228 bytes) — §72.0 (i)'s Android conditional satisfied on the printed `Test` step and the
+  webOS artifact on a green leg. Absent because their legs are not green: the seven Windows-domain names and
+  `release-macOS-2.0.0-22`; the latter was not enumerated in §72.0 (i), and that omission is owned here as a prediction
+  gap, not a runner surprise (the same workflow uploaded it at `06b5818`). CI `46629443678` = **0** artifacts, Quality
+  `46629443421` = **0**, both read rather than predicted. The `OK: setup.exe installed CCloud …` install-and-launch proof
+  did not print at this head; its last witness remains `06b5818` job's installer step.
+- **Failure classification.** `142579776716` fails with
+  `CMake Error at flutter/ephemeral/.plugin_symlinks/media_kit_libs_windows_video/windows/CMakeLists.txt:43 (message):` …
+  `Integrity check failed, please try to re-build project again.` for `mpv-dev-x86_64-20230924-git-652a1dd.7z`, raised
+  from `download_and_verify` at that file's `:77`, closing with `Unable to generate build files` and exit code 1 — the
+  same literal as `e6b69a7`'s job `142514339157` and green at `06b5818` (run `46593637421`, all eight build jobs
+  success). `git diff --name-only 06b5818 96cc193` returns twelve paths, all under `Tests/`, `flutter_app/test/`,
+  `docs/reports/` and `EXECUTION_LOG.md`: no product path, no `pubspec`, no lockfile. Green-then-red on an unchanged
+  tree is infrastructure, so this is recorded as the upstream asset-fetch class, not a product regression, and it was not
+  rerun. The macOS leg is separate and honest: queued 10:43:38, closed 10:58:38, zero steps, no logs, API `details:
+  null` — **its cause is not printed anywhere at this head and this log does not name one**; what is evidenced is that no
+  product path changed and that the same SHA compiled and passed the entire Swift harness on a macOS runner in CI.
+- **Owned mismatch (the single miss).** §72.0 (h) predicted `typecheck OK (54 files)` **twice**. It printed once, at
+  `142579774961` / `Typecheck Swift sources`, with the predicted `54`. Its only other call site is `build-macos.yml:108`,
+  inside the job that recorded no steps, so no script could have printed. Root cause is the cancelled leg, not the file
+  count: the census is `find "$ROOT/Sources" -name '*.swift'` (`scripts/typecheck.sh:9`) reported through
+  `${#SOURCES[@]}` at `:13`, and `e6b69a7..96cc193` adds no `Sources/` path. Recorded as **1 of 2 printers witnessed**;
+  the second printer is NOT VERIFIED at this head and no credit was taken for it. §72.0 was not edited.
+- **Reference divergence.** The round brief restated the Swift prediction as `1019` and the Flutter prediction as `301`.
+  Committed §72.0 predicts `1042` and `300`; the runners printed `1042` and `300`. The restatement is wrong on both
+  figures, and the settlement was made against the ledger, not the brief.
+- **Verdict.** §72's contract half — the caption-bearing document through the codec and the store seam on three ports,
+  the six cross-port recipe identities, and the fixture census — is **hosted-verified at `96cc193`**. §72 explicitly does
+  **not** verify subtitle playback, caption transport, `rendererCapability`, ASS/SSA, Persian/Arabic shaping, RTL,
+  synchronization, remote navigation, or any physical device; those remain NOT VERIFIED. Unchanged: `main`,
+  `MIN_ASSERTIONS=833`, `EXPECTED_FILES`, `schemaVersion` `1`, the eighteen source fields, and every byte of
+  `catalog-v1.json`, `recipe_vectors.json` and `catalog-subtitles-v1.json`. The six owner-decision groups were not
+  exercised, worked around, or resolved.
+- **Tail state.** This entry plus `§72.1` in `docs/reports/PENDING_WORK_COMPLETION_PLAN.md` and the matching section in
+  `docs/reports/OVERNIGHT_EXECUTION_STATE.md` form a docs-only tail committed **locally** on
+  `ci/github-first-foundation` and deliberately **not pushed**: any push would cancel the next round's in-flight runs
+  (`ci.yml:39-41`), and the settle adds no test-observable bytes. It rides the next round's single authorized push.
