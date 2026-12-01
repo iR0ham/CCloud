@@ -7217,3 +7217,227 @@ smoke only — never playback, never subtitle rendering.
 tracks enumerated, an id resolved against that list, and the "unresolvable id ⇒ no preference, never index 0" rule given an
 executor and its mutation guards. Its violation condition is already recorded in §67.0, so that round inherits the
 decision rather than renegotiating it.
+
+## 68. TASK #126 (2026-12-01): §54.4's third key — a source's own `subtitleTracks` list, its id recipe and the resolve rule, on three ports
+
+Dated addendum first. This round found four reference errors in the record it inherits and four couplings in the
+inventory it was handed. Both classes matter for the same reason: a later round that trusts a stale citation or an
+incomplete inventory writes a prediction that cannot be falsified, which is the failure this ledger exists to prevent.
+
+**Reference correction 1 — the `identityMapping` citations at `EXECUTION_LOG.md:1384-1385` are accurate for their commit
+and stale for this one.** `git show f82acc6:Tests/webos/channel_identity.test.js | grep -n "^function identityMapping"`
+answers `242`, and the Swift equivalent answers `1541`, which is exactly what that record cites. At `74b141a` the same two
+greps answer `248` and `1688`; at this round's `ecd86ad` they answer `254` and `1869`. No gate parses a prose line number.
+Corrected here rather than by editing the historical entry, because that entry is a decision record.
+
+**Reference correction 2 — §67's "`+59` lines lower" is the wrong quantity for `live_multi_source.js`'s
+`main.swift:2234` citation.** That citation targets the harness comment stating that nothing in the shipping app calls
+`composeLiveRows` yet, which sits at `main.swift:2382` at `74b141a` and `2602` at `ecd86ad`: the drift from the cited line
+is **+148**, not +59. §67 measured the size of its own insertion (fifty-nine lines) instead of the distance between the
+citation and its target, and the target had already moved for unrelated reasons. The citing comment is on line `8` of
+`webos_app/app/js/live_multi_source.js`, not line `10` as §67 wrote.
+
+**Reference correction 3 — `Tests/live-foundation/run.sh:73`'s `main.swift:1833` has no target at either number.** The
+line the comment describes is the scan-immutability pair ("read back as a value …" / "and the UTF-8 length the size gates
+measure is unchanged by scanning"), which begins at `main.swift:1987` at `74b141a` and `2207` at `ecd86ad` — **+154** and
+**+374** from `1833`. §67's weaker claim (that `1833` already pointed at the closing brace of an unrelated block) is
+confirmed and now quantified: at `74b141a`, `1833` is inside `check(idnMerged.associations…)`, a different block entirely.
+
+**Reference correction 4 — a shared success literal cannot be cited without its job.** The Windows
+`OK: ccloud.exe started…` line is printed by **three distinct jobs** of run `46574894469`: `142397278014` at log line 457
+(the Skia compatibility-package leg), `142397278090` at line 267 (the installer install-and-launch leg) and `142397278054`
+at line 161 (the runtime-smoke leg). A grep that stops at the first match attributes an installer proof to the wrong leg,
+so from this round every citation of that literal carries its job id and line number.
+
+**Inventory finding 1 — the re-parent inventory was three sites; there are four, and one needs no edit.**
+`webos_app/app/js/channel_identity.js`'s `sourceWithChannel` and `flutter_app/lib/core/channel_identity.dart`'s
+`_moveSource` are rebuild-style copies that had to name the field. `flutter_app/lib/core/live_source_composer.dart`'s
+`_retarget` was **not** in the brief's inventory and is the same failure shape, so it names the field too.
+`Sources/Core/LiveTVChannelIdentity.swift:185-189`'s `moveSource` is a value copy (`var moved = source;
+moved.channelId = channelId`), so Swift carries the list structurally and needs no production change — which is precisely
+why Swift needed a *new* count pin instead, and why the protection there is
+`Mirror(reflecting: $0).children.count == 18` at `Tests/live-foundation/main.swift:2058`.
+
+**Inventory finding 2 — two files outside the brief's list had to change, each pinned by an existing assertion rather
+than by preference.** `webos_app/app/js/builtin_catalog_adapter.js:158` gained `subtitleTracks: []` because
+`Tests/webos/channel_identity.test.js:1355` counts the keys of a built-in adapter row and its neighbour deep-equals a
+decoded row against it; a row without the key fails a pin this round moved from `17` to `18`.
+`Tests/webos/live_catalog_store.test.js:199` is a fourth coupling nobody listed: that suite's local `sourceRow` fixture
+feeds the `assert.deepEqual(read.state.sources, state.sources)` round trip at `:300`, so the fixture and the decoded row
+must agree on the key's presence. Both edits are additive lines inside test-local literals.
+
+**Inventory finding 3 — the webOS writer cannot be strict about the list itself, and the evidence predates this round.**
+`Tests/webos/playlist_parser.test.js:481` and `:925` hand a parser-produced state, whose source rows carry no
+`subtitleTracks`, to `contracts.encodeState`. Strictness about the *list* would refuse a state the parser legitimately
+produces, so `trackList` (`webos_app/app/js/playlist_contracts.js:222`) answers absence with `[]` and stays strict only
+about the members of a row that is present (`writeTrack`, `:207`) — which is where §67's preference-pair precedent applies.
+
+**Inventory finding 4 — Swift had a row-count pin and no field-count pin before this round.** `ChannelSourceRecord`
+gained its first whole-shape assertion at `main.swift:2058`. The Dart count pins (`channel_identity_test.dart:678`,
+`live_contracts_test.dart:231`) and the webOS ones (`channel_identity.test.js:700`, `:787`, `:1355`) are what "identity
+carry guarded by count pins" concretely means on those ports: counting the written document on Dart and webOS, and the
+stored members on Swift.
+
+### §68.0 — pre-declaration for the task #126 push: the source's caption track list lands on three ports, with four owner decisions recorded
+
+Written and committed before any hosted log for the new head is opened, so every number below is falsifiable rather than
+transcribed. Pure contract slice: no UI, no parser change, no player call path, no new production write path, no
+user-visible Persian string, and `schemaVersion` remains `1` on all three ports, so a document written at this head stays
+readable by an older build and an older document stays writable by this one.
+
+**The four owner decisions this round implements, each recorded as the leader's decision (تصمیم رهبری) rather than as my
+inference, and each with the condition that would overturn it.**
+
+- **Decision (a) — the track id is derived, per source.** `trackId = "sub:" + stableKeyHash(sourceId + "\n" + (language ??
+  "") + "\n" + (name ?? ""))`, keyed on `sourceId` and not `playlistId`, and §54.11(a) ratifies that each port spells the
+  one recipe with the digest it already owns (`StableKeyHash.hash` in `Sources/Core/LivePlaylistParser.swift:74`,
+  `stableKeyHash` in `flutter_app/lib/core/identity_hash.dart:33`, `playlistParser.stableKeyHash` in
+  `webos_app/app/js/playlist_contracts.js:243`) — one catalog must not grow two hash spaces. `(language, name)` *is* the
+  track identity within one source, so producers deduplicate and consumers never guess. **Overturn condition:** if a
+  consumer ever needs an id stable across sources, this returns as an owner decision with the rationale visible in the
+  ledger; it does not return as a silent widening of the hash inputs.
+- **Decision (b) — resolution happens inside one source's list, and a miss is no preference.**
+  `resolveSubtitleTrack` matches only against the track list of the source it is evaluated for; an absent id, an empty or
+  absent list, a foreign id and an id orphaned by a rename all answer "nothing", and index zero is never the answer. This
+  is §67.0(b)'s degrade rule given an executor. **Overturn condition:** any later round that renders a caption menu and
+  reaches for `tracks[0]` so that something is on screen contradicts this decision; a suite that pins index-0 fallback is a
+  defect in that round, not a refinement of this one.
+- **Decision (c) — §67.0(a) generalizes from a boolean to a list.** An absent key, an explicit JSON `null` and an empty list
+  all read as "no tracks", and the writer always writes the key, empty as `[]`. Swift expresses this with a non-optional
+  array pre-filled in `normalize` (`Sources/Core/LiveTVCatalogCodec.swift:287-289`), which keeps the documented
+  `encodeIfPresent` asymmetry inside the descriptors rather than at the record. **Overturn condition:** if a producer is
+  ever added that must distinguish "the parser looked and found nothing" from "nothing looked", the empty list stops being
+  one answer and this decision reopens with that producer's evidence.
+- **Decision (d) — the descriptor is seven keys, and that shape is this round's only.** `{trackId, groupId, language, name,
+  autoSelect, defaultOn, forced}` with the three flags boolean and defaulting to `false`. `groupId` is carried because a
+  manifest names the group a track belongs to, but it is not hashed into the id and the resolver never reads it: matching on
+  a provider's group label is guessing. **No URI/address field is allowed in this slice**; the question is recorded here and
+  deliberately not answered. **Overturn condition:** the parser round that enumerates `#EXT-X-MEDIA` decides whether a
+  location belongs on the record — and if it does, that is a separate transport-authority conversation, not an amendment
+  slipped into a contract round.
+
+**What this push contains.** Three commits, fifteen source paths plus this ledger, nothing else:
+
+| commit | content | numstat |
+|---|---|---|
+| `74b141a` | §67's settle, never pushed, travelling per §65.3 | `docs/reports/PENDING_WORK_COMPLETION_PLAN.md` `118/0` |
+| `ecd86ad` | task #126 contract slice | `Sources/Core/LiveTVCatalogCodec.swift` `9/3`, `Sources/Core/LiveTVContracts.swift` `121/1`, `Tests/live-foundation/main.swift` `222/2`, `Tests/webos/channel_identity.test.js` `89/4`, `Tests/webos/live_catalog_store.test.js` `8/3`, `Tests/webos/live_contracts.test.js` `135/0`, `flutter_app/lib/core/channel_identity.dart` `4/0`, `flutter_app/lib/core/live_catalog_codec.dart` `50/0`, `flutter_app/lib/core/live_contracts.dart` `84/0`, `flutter_app/lib/core/live_source_composer.dart` `4/0`, `flutter_app/test/channel_identity_test.dart` `121/0`, `flutter_app/test/live_contracts_test.dart` `91/0`, `webos_app/app/js/builtin_catalog_adapter.js` `5/1`, `webos_app/app/js/channel_identity.js` `5/1`, `webos_app/app/js/playlist_contracts.js` `105/1` — total `1053/16` |
+| this commit | §68 addendum and §68.0 pre-declaration | plan ledger, additions only |
+
+The sixteen deletions are lines this slice re-wraps or extends, none of them an assertion: three comment lines and the
+re-wrapped `subtitleTracks` branch of the codec header and `normalize`, one header bullet line in `LiveTVContracts.swift`,
+two harness lines (`identitySource`'s `enabled: Bool = true` default, which became two defaulted parameters, and the
+`lastErrorCode: nil` argument that gained a trailing element), four lines in `Tests/webos/channel_identity.test.js` (the
+`17`→`18` comment and three fixture lines re-wrapped to carry the new key), three in
+`Tests/webos/live_catalog_store.test.js`, and one each in `builtin_catalog_adapter.js`, `channel_identity.js` and
+`playlist_contracts.js` where a literal's last member needed a comma. No test case is removed, no assertion is weakened,
+and `Tests/fixtures/**` is untouched. The sha of this §68.0 commit necessarily postdates these words, the same
+self-reference §66.3.0 disclosed; the pushed range is `df78814..` and covers exactly the three rows above.
+
+**(a) Four fixed literals, declared for the new head.**
+
+1. webOS census: `# tests 273`, `# suites 0`, `# pass 273`, `# fail 0`, `# cancelled 0`, `# skipped 0`, `# todo 0`, with
+   273 `# Subtest:` rows, 273 `ok` rows and 0 `not ok` rows. Arithmetic: `255` top-level `^test(` sites at `74b141a` —
+   which is `df78814`'s count too, because that commit is docs-only — measured per file as
+   `67+6+12+22+22+27+13+10+43+23+10`, plus **seven** new sites (`Tests/webos/live_contracts.test.js` 22→26,
+   `Tests/webos/channel_identity.test.js` 67→70), plus the eleven fixture-driven loop cases of
+   `Tests/webos/live_source_composer.test.js` that this round does not touch: `262 + 11 = 273`. Assertions inside a test and
+   the three `for (const … of …)` **assertion** loops I added move no count. Declared by identity, with no index pin on
+   their `ok N -` positions: `a source reads the caption tracks it states, and the ones it does not`, `an absent caption
+   list and a null one are the same empty list, and the writer always states it`, `a malformed caption list is refused
+   rather than repaired`, `the writer refuses a descriptor whose flags were never stated`, `a caption track id is derived
+   from its source, its language and its name`, `a merge carries the caption list the user can see, not only the empty one`,
+   `a stored caption choice resolves inside one source list and never falls back to the first track`.
+2. Swift: `typecheck OK (54 files)` — no `Sources/*.swift` is added, so the harness compile list and the file census do not
+   move — and `==> live foundation assertions: 971 (floor 833)`. Arithmetic from the printed `936`: **31** added executing
+   `check(` sites at top level, plus **4** from the single `expectThrows(` inside `for defect in malformedTrackLists`
+   (four rows), `936 + 31 + 4 = 971`. `identitySource`'s new defaulted parameter and the `subtitleTracks: tracks` argument
+   add nothing; `decoded`, `encodedText`, `must` and `fixtureText` do not count. `MIN_ASSERTIONS` stays `833` and moves only
+   to a number a hosted runner prints.
+3. Flutter: `No issues found!` and `🎉 295 tests passed, 1 skipped.` Arithmetic: `289 + 3 + 3` — three new `test(` in
+   `flutter_app/test/live_contracts_test.dart` and three in `flutter_app/test/channel_identity_test.dart`. The `row.keys.length`
+   counts, the `hasLength` expectations and the writer text pins join existing cases and change no count.
+4. Quality: all **six** jobs `completed/success` — Required NOTICE files, Dependency vulnerability scan, Workflow lint,
+   Secret scan, Repository hygiene, Version consistency. `EXPECTED_FILES` at `Tests/webos/language_ceiling.test.js:197` and
+   its `EXPECTED_FILES.length` assertion at `:335` must not move: no `webos_app` file is added, and the new webOS code stays
+   ES5 inside files the ceiling already walks, so a printed different-expected count is a finding against this round's method.
+
+**(b) Build legs, stated as rules rather than certainties, and no artifact count at all.** §66.0's mis-prediction stays the
+standing lesson: the artifact count is a consequence of the legs, so none is predicted here.
+- **Android:** green or red as printed, with the job id and the diagnostic verbatim. A red is attributed to
+  §66.2/§66.3's upstream-availability class only if its signature matches; a different file or error class is a new finding.
+- **Windows:** if the release leg is green, the settle records the printed artifact id and the installer install-and-launch
+  proof lines with the job id and line number that identify which leg printed them, per reference correction 4, because that
+  proof must keep existing. If it is red, `Integrity check failed` while fetching a `mpv-dev` asset is the next witness of
+  the same upstream-availability class and the Skia compatibility-package leg is recorded separately, never merged into one
+  verdict; anything inside our own compile or signing steps is a **new finding** and is not folded into the known class.
+- Neither branch changes this round's scope claim: the slice is storage-contract only, so a Build outcome is not evidence
+  about caption tracks in either direction.
+
+**(c) What must not move, and did not.** `MIN_ASSERTIONS=833` (`Tests/live-foundation/run.sh:85`); `Tests/fixtures/**`
+byte-frozen, so `catalog-v1.json` still carries no caption keys and the cross-port fixture stays untouched;
+`EXPECTED_FILES`/`:335`; `schemaVersion: 1` on all three ports with no bump, including
+`flutter_app/lib/core/live_catalog_codec.dart:40`'s `supportedSchemaVersion = 1`. **The source-record field pin is `18`
+after this round, and that move is this round's deliberate act, made in the same commit as the field**:
+`Tests/webos/channel_identity.test.js:700`, `:787` and `:1355` went from `17` to `18`, and the new equivalents
+`flutter_app/test/channel_identity_test.dart:678`, `flutter_app/test/live_contracts_test.dart:231` and
+`Tests/live-foundation/main.swift:2058` join them. No parser file changed, so `#EXT-X-MEDIA` is still dropped on all three
+ports; `webos_app/app/js/player.js`, every UI file and every network file are untouched; no dependency was added to
+`pubspec.yaml`, `Package.swift` or `webos_app`; the disclosure copy, the count-only Persian sentence,
+`automaticFailoverEnabled`, and the store jacket's `ok/absent/corrupt/saved/refused` literals are unmodified. No real
+address, host, token, channel name or group title appears in any test name, comment or ledger line: the new fixtures reuse
+the placeholder forms the suites already carried (`stream.example` appears six times at `df78814`), and the two `IRIB …`
+member names in my new Dart case are the same placeholder that file already used seventeen times at `df78814`.
+
+**(d) The falsifier.** If webOS prints anything other than `273`, one of the seven new sites did not register as a
+top-level test or an existing site was lost, and the printed census is the finding. If Swift prints anything other than
+`971`, my counting rule for this round's additions is wrong — a method finding, and the floor still does not move to reach
+green. If Swift's typecheck prints a file count other than `54`, the compile-set assumption in (a)(2) is false rather than
+mine. If Flutter prints anything other than `295` passed with `1` skipped, the same reading applies. Any `not ok` row naming
+one of the seven caption guards means a port I believed tolerant is not tolerant, which is a contract finding and gets
+recorded as one rather than edited away. A field-count pin failing at `17` means the key did not reach that port's writer;
+failing at `19` means something unintended entered the record. **No re-run and no second push under any outcome**:
+`cancel-in-progress` plus the workflow-keyed concurrency group would make a second push destroy this round's own evidence.
+
+**(e) Mutation witnesses: declared with their expected RED sites, and NOT VERIFIED, including one honest non-coverage.**
+The assignment asked for these to be executed locally. The repository's standing mandate is GitHub-only: no local build,
+test, analyze, package or render workload, with `node --check` tolerated as disclosed LOCAL syntax checking. Those two
+instructions collide, the mandate wins, and the collision is disclosed here as a **method deviation** rather than hidden: the
+witnesses below are *declared and predicted*, not run, and the compensating control is that each one is a load-bearing guard
+in the hosted suites of this same push, which is the record that will show whether the guard exists.
+- Delete `|| value is NSNull` from `isMissing` in `Sources/Core/LiveTVCatalogCodec.swift` → predicted RED at
+  `Tests/live-foundation/main.swift:584` and **only** there: `subtitlesEnabled` is non-optional with a normalization default,
+  while the thirteen other explicit-null sites in these fixtures read through `decodeIfPresent`, which already answers `nil`
+  for `NSNull` independently of `isMissing`. That single-site detection is the substance of the finding, and the reason the
+  guard had to be written this round: before `main.swift:574-587` nothing in the harness could see the clause at all.
+- Delete the `subtitleTracks` pre-fill at `Sources/Core/LiveTVCatalogCodec.swift:287-289` → **NOT detected, recorded as
+  non-coverage instead of being claimed as covered.** `ChannelSourceRecord.init(from:)` already answers both spellings with
+  `decodeIfPresent([SubtitleTrackDescriptor].self, forKey: .subtitleTracks) ?? []`
+  (`Sources/Core/LiveTVContracts.swift:316-319`), so the pre-fill changes no observable behaviour on its own; what is pinned
+  is the rule, by `main.swift:631-632` and `:658-661`, not that line.
+- Turn any `requireBoolean` in `writeTrack` (`webos_app/app/js/playlist_contracts.js:207`) into `optionalBoolean` →
+  predicted RED at `the writer refuses a descriptor whose flags were never stated`.
+- Make any port's resolver fall back to the first track on a miss → predicted RED at case (v) on all three ports:
+  `a stored caption choice resolves inside one source list and never falls back to the first track` in webOS,
+  `flutter_app/test/channel_identity_test.dart:711`, `Tests/live-foundation/main.swift:741`.
+- Drop `subtitleTracks` from `readSource`'s object or from `writeSource`'s output → predicted RED at the `18`-key pins in
+  (c) and at `deepEqual(written.sources[0].subtitleTracks, source.subtitleTracks)`.
+- Make Swift's `subtitleTracks` optional so the writer can omit it → predicted RED at the `"subtitleTracks":[]` text pin at
+  `main.swift:674-677` and at the `Mirror` count. The weaker variant — `encode` becoming `encodeIfPresent` while the member
+  stays non-optional — is **not witnessable**, because a non-optional array always serializes; recorded as a shape fact
+  rather than presented as coverage.
+- Dart's writer-refusal half has no runtime guard to mutate: `_track` in `flutter_app/lib/core/live_catalog_codec.dart`
+  reads a typed `SubtitleTrackDescriptor`, so a descriptor with an unstated id cannot be constructed to reach the writer. The
+  guard is the type system plus `flutter analyze` on this push, and that asymmetry against the other two ports is stated
+  rather than papered over.
+
+**Workload honesty.** `node --check` ran on the six edited JavaScript files as disclosed LOCAL syntax checking, and that is
+the only thing executed locally in this round. No Swift, Dart or webOS suite ran locally, no `flutter analyze`, no build, no
+package, no render, no external probe, no device, no install, no signing, no tag and no release; `main` must remain
+`6dfd925095b0090b623443f396388fd4d552db63`. GitHub Actions remains the only record of execution, and every device-matrix
+cell — including every statement about what a caption would do on screen — stays **NOT VERIFIED**.
+
+**Next action.** One push of `df78814..` (`74b141a`, `ecd86ad`, this commit) after confirming the porcelain is empty, that
+`main` is still `6dfd925…`, and that no dev-branch run is `in_progress` or `queued`; then read the three suites and Build for
+the new head against this section and only this section, and append the settle as the round's unpushed tail.
+
