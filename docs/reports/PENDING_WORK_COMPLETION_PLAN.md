@@ -6605,3 +6605,62 @@ unchanged and are owner decisions. **Verdict for this round: the reconciliation 
 test suites repeat at delta 0; the Android build leg is RED on an upstream fetch, so `2306f83` is not a
 release-eligible head and the round's verdict is DEVELOPMENT SUITES VERIFIED, ONE BUILD LEG RED — RELEASE BLOCKED.**
 
+### §66.2.0 — pre-declaration for the §66 tail push (2026-12-01), committed BEFORE any hosted log for the new head is opened
+
+Task #123 is the micro-round that task #121's own next action already named: one push of the §66 tail, which because the
+tail is ledger-only doubles as the **zero-code retry of the Android step**. Three branches of that retry are decided by
+the runner, not by me, so §66.2.0 declares only what is fixed and leaves Build as a two-branch rule.
+
+**Range composition, measured at `252f3c0` before this subsection's commit.** `git diff --numstat 2306f83..252f3c0` =
+`EXECUTION_LOG.md` `54/0`, `docs/reports/OVERNIGHT_EXECUTION_STATE.md` `61/0`,
+`docs/reports/PENDING_WORK_COMPLETION_PLAN.md` `131/0`. **This is also the numstat correction the leader asked for, and
+his measurement is right.** My task #121 answer wrote «`54/0` + `61/0`» in the sentence about the standing-records
+commit `252f3c0` — true of that commit alone, since §66.1 lives in the plan and was committed separately as `c409dd5`
+(`131/0`) — but the sentence was easily read as the whole tail, and as a range description it was incomplete. The full
+tail is three files, not two, and `131 + 54 + 61 = 246` lines with **zero** deletions. Per the append-only rule the
+delivered answer is not rewritten; the correction is made here and in §66.2.
+
+**Composition of the pushed range** is therefore three existing commits plus this one: `c409dd5` (§66.1 settle, plan
+`131/0`), `252f3c0` (task #121 standing records, `54/0` + `61/0`), and this §66.2.0 commit (plan only). Every path in the
+range is a ledger: `git diff --name-only 2306f83..HEAD' -- webos_app Sources flutter_app Tests .github scripts` returns
+zero lines, which is the whole reason the retry is informative.
+
+**Fixed predictions — the five test-side literals, all expected at delta 0 against §66.1.**
+
+1. webOS census: `# tests 264`, `# suites 0`, `# pass 264`, `# fail 0`, `# cancelled 0`, `# skipped 0`, `# todo 0`; plus
+   264 `# Subtest:` lines, 264 `ok` rows, zero `not ok`.
+2. Guard rows by title, not index: `ok 161 - switching channel rebuilds the queue from the new row and drops every
+   address of the old one` and `ok 162 - a superseded build cannot drive the live row, and the current build still can`.
+3. Swift: `typecheck OK (54 files)` and `==> live foundation assertions: 922 (floor 833)`.
+4. Flutter: `No issues found!` (the `(ran in …)` duration is a non-pin and will differ) and
+   `🎉 288 tests passed, 1 skipped.`
+5. Quality: all **six** jobs `completed/success` — Required NOTICE files, Dependency vulnerability scan, Workflow lint,
+   Secret scan, Repository hygiene, Version consistency.
+
+**Build is deliberately NOT predicted as a number, and that is the lesson of §66.0.** Last round I predicted "ten
+artifacts restored", which silently assumed the Android leg would pass; the assumption was my error, not the runner's.
+This round declares two branches and the rule that chooses between them:
+
+- **If the Android job is green:** transience is proven for this head, `release-Android-2.0.0-22` is recorded by the
+  artifact id the log prints (never guessed in advance), the Android rows of the device matrix become installable at
+  this head again, and §66.2's status heading returns to `DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED`.
+- **If the Android job is red again:** the job id and the diagnostic line are recorded verbatim, and the verdict is
+  **dependency-availability — owner decision pending**. If this is the second consecutive red, §66.2 must state plainly
+  that **this is not proof of non-transience in the strong sense**: two consecutive failures on one day from one
+  upstream CDN are consistent with an ongoing outage, and what the repetition actually establishes is only that the
+  issue is outside our range and needs a decision, not that the dependency is permanently broken. Mitigation options —
+  vendoring the `libmpv` jars or a bounded retry in `.github/` — are recorded **as owner decisions pending only**, with
+  no action taken, and are explicitly not engineering failures.
+
+**Non-pins, declared in advance so they are not later misread as regressions:** wall-clock durations, artifact
+`size_in_bytes`, and the installer's printed byte count. **The falsifier:** if any of literals 1-5 moves, then — because
+the range contains no file any runner consumes except three Markdown ledgers — one of this round's commits is the cause
+and **the printed value is the finding**, accounted for in a new commit. Moving a `MIN_ASSERTIONS`, an `EXPECTED_FILES`
+entry, a ceiling `LEDGER` value, an assertion floor, or any fixture to reach green is forbidden, as is weakening,
+skipping or deleting an assertion. **No re-run and no second push under any outcome**, because `cancel-in-progress` plus
+the workflow-keyed concurrency group (`ci.yml:39-41`) makes a second push destroy this round's own evidence.
+
+**Workload honesty.** No local build, test, analyze, package or render workload was run or needed: no source file is
+touched by this round, so there is nothing to syntax-check. GitHub Actions remains the only record of execution, and
+every device claim stays NOT VERIFIED.
+
