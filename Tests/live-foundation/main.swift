@@ -766,16 +766,18 @@ check(
     "a newline inside one value cannot impersonate the separator, so a stated language can never steal the name's bytes into the key"
 )
 
-// MARK: - Shared caption recipe vectors (task #126, §70 item I-1, phase 1)
+// MARK: - Shared caption recipe vectors (task #126, §70 item I-1 phase 1; task #127, §71 phase 2)
 
 // The same bytes `Tests/webos/channel_identity.test.js` and `flutter_app/test/live_contracts_test.dart` read
-// from `Tests/fixtures/subtitle-tracks/recipe_vectors.json`. Phase 1 asserts only what a port can know without
+// from `Tests/fixtures/subtitle-tracks/recipe_vectors.json`. Phase 1 asserted only what a port can know without
 // a transcribed value — that the recipe is pure, that its output is `sub:` over thirty-two lowercase hex digits,
-// and that the fixture's own equality and distinctness rules hold on this port — and then PRINTS each digest it
-// computed. Nothing here states an expected digest: the repository policy is hosted-only verification, so a
-// value produced on a developer machine and frozen into a suite would be inadmissible rather than pinned. The
-// printed lines are the evidence phase 2 pins cross-port equality from, exactly as the `golden stableKeyHash`
-// lines above supplied the literals now pinned in the webOS parser suite. A missing vector file is a hard
+// and that the fixture's own equality and distinctness rules hold on this port — and then PRINTED each digest it
+// computed. It stated no expected digest, because the repository policy is hosted-only verification: a value
+// produced on a developer machine and frozen into a suite would be inadmissible rather than pinned. Phase 2 pins
+// the strings those printed lines produced, transcribed from the §70 job log, so the pins' provenance is the
+// hosted round rather than this checkout — exactly as the `golden stableKeyHash` lines above supplied the
+// literals now pinned in the webOS parser suite. The prints stay for the same reason: they are the lines a pin can
+// be checked against in a log instead of trusted from a commit message. A missing vector file is a hard
 // failure on all three suites, never a skip: the group whose precondition vanished would otherwise report
 // green while guarding nothing.
 let subtitleRecipePath = "\(repoRoot)/Tests/fixtures/subtitle-tracks/recipe_vectors.json"
@@ -811,6 +813,28 @@ func recipeDigest(_ id: String) -> String {
     return value
 }
 
+/// §71 phase 2 — the six ids the §70 hosted run printed for these vectors, transcribed from that run's log lines.
+/// Every literal below was read out of the §70 Build/CI output; none of it was computed here, because the
+/// GitHub-only mandate forbids a local digest workload. Provenance therefore stays a property of the pinned values
+/// and is stated per round rather than per line.
+///
+/// Pinning the strings, and not only the relations between them, is what turns the recipe into a fixed contract: a
+/// change to the hash lanes, to the join byte, to the namespace or to the UTF-8 spelling would now move a stored
+/// `selectedSubtitleTrackId` away from an id a user already chose, and this table says so instead of following the
+/// new formula. `absent-optionals` and `empty-spelling` are kept as two separate pins that happen to share one
+/// value — that equality is itself the rule the fixture records, namely that a persisted caption choice cannot
+/// split by nil-versus-empty spelling, and collapsing them into one literal would delete the case. `non-ascii-name`
+/// is the UTF-8-bytes proof: its `name` is the only non-ASCII field in the file, so the pinned value is the digest
+/// of the multi-byte spelling and would change under code-unit hashing.
+let recipeVectorPins: [String: String] = [
+    "absent-optionals": "sub:33d62033d9f8c49fe13b744966e30083",
+    "empty-spelling": "sub:33d62033d9f8c49fe13b744966e30083",
+    "language-only": "sub:b8cc4d603d796c1c0f1b1de63bcde650",
+    "language-and-name": "sub:191f926e6f03680aec3355708db84f3e",
+    "non-ascii-name": "sub:5bb3315c13eeb838a3d8b8e66c1c47cc",
+    "other-source": "sub:91b2d6a75fb3f3737a8604ed1289f5b7",
+]
+
 for vector in subtitleVectors {
     let vectorId = (vector["id"] as? String) ?? "?"
     let sourceId = (vector["sourceId"] as? String) ?? "?"
@@ -822,6 +846,11 @@ for vector in subtitleVectors {
     check(once.hasPrefix("sub:") && once.count == 36
               && once.dropFirst(4).allSatisfy { $0.isHexDigit && !$0.isUppercase },
           "recipe vector \(vectorId) is the caption namespace over thirty-two lowercase hex digits")
+    // A vector this table never heard of lands on the sentinel and fails, rather than being skipped: an
+    // unpinned-but-printed digest is exactly how a formula change would slip through a pinning round.
+    let pinned = recipeVectorPins[vectorId] ?? "unpinned vector '\(vectorId)'"
+    check(once == pinned,
+          "recipe vector \(vectorId) mints the exact id the §70 hosted run printed, so the recipe is fixed and not merely cross-port")
     recipeDigests[vectorId] = once
     print("caption recipe vector \(vectorId) -> \(once)")
 }

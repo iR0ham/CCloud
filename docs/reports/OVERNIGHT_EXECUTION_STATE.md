@@ -2659,3 +2659,57 @@ STATE task#126-s70 | branch ci/github-first-foundation | round §70 opens with �
 ```
 STATE task#126-s70.1 | branch ci/github-first-foundation | pushed 06b5818..24c04de as one commit, dev now 24c04de12c587d1c62f4a0ec8fa26007f698dd35, main still 6dfd925 (byte-identical) | CI 46604148642 failure (Flutter job 142492531520 red, webOS 142492531229 + macOS typecheck 142492540880 green), Quality 46604148626 success 6/6, Build 46604148719 failure 7/8 (android 142492532688 red) | MATCHES: webOS 274 census exact (1562-1568), swift 1001 floor 833 exact (142492540880:388-389), typecheck 54 files x2, No issues found x3, 24 vector lines, CI/Quality artifacts 0/0, installer proof 142495631740:268 | MISMATCHES: flutter 296 passed 1 failed 1 skipped not 297/1 (142492531520:1484, 142492532688:1714); "eighteen distinct" is wrong, six strings five values; Build artifacts 9 not 10 (release-Android-2.0.0-22 absent, leg red) | RED cause: test-side slice from open+1 in _retargetCarriedFields, threw Bad state on "hannelSourceRecord(" (test:573 called at :500) — reader failed closed, no product path in range | G1 UNDELIVERED, _retarget:336 still no hosted guard, gap open | Android installable head STAYS 06b5818, CI red on dev | GAIN: cross-port recipe equality runner-proven, six digests transcribed for phase-2 pin, non-ascii row proves UTF-8 byte hashing | floors/pins/schemaVersion/cases unmoved, no existing fixture byte changed | interop NOT VERIFIED, falsifiability INFERRED/STATIC, device 45 cells Not tested | next: one repair push, then I-1 phase 2 pin, then §54.4 parser round | this settle is the new unpushed tail per §65.3
 ```
+
+
+## task #127 round §71 — §71.0 pre-declaration for one push of `24c04de..HEAD`: the §70 Dart reader repair plus phase 2 of the caption-recipe pin on all three ports (2026-12-01) — EVERY LITERAL WRITTEN BEFORE ANY LOG FOR THE NEW HEAD EXISTS
+
+- **One commit, one push, one settle tail.** The round starts at `249df8d`, which is §70.1's unpushed ledger tail
+  (`git status --short --branch` = `ahead 1`), and the push must be a fast-forward of `24c04de..HEAD` so that both
+  `249df8d` and this round's commit land together. Fast-forward only: no force, no second push, no rerun, no
+  `workflow_dispatch` — any further push to this branch cancels the in-flight runs and destroys the attribution.
+  `main` must stay `6dfd925095b0090b623443f396388fd4d552db63`.
+- **Deliverable A — the reader, not the rule.** `flutter_app/test/live_source_composer_test.dart:568` sliced from
+  `open + 1`, and `open` is the index of the `C` in `ChannelSourceRecord(`, so the first line the strict pair rule saw
+  was `hannelSourceRecord(` and it threw. Repaired to `text.substring(open + 'ChannelSourceRecord('.length, close)`.
+  Every `throw StateError` stays, the empty/comment skip stays, no value-shape rule is added, and no product file is in
+  range. Static read of `live_source_composer.dart:314-337`: eighteen `key: value,` pairs plus three comment lines, and
+  the eighteen names equal the codec's emitted key set (`live_catalog_codec.dart:252-274`) for `_captionedSource`.
+- **Deliverable B — six transcribed pins.** `absent-optionals` and `empty-spelling` both
+  `sub:33d62033d9f8c49fe13b744966e30083` (two pins, one value: the equality is the contract),
+  `language-only sub:b8cc4d603d796c1c0f1b1de63bcde650`, `language-and-name sub:191f926e6f03680aec3355708db84f3e`,
+  `non-ascii-name sub:5bb3315c13eeb838a3d8b8e66c1c47cc` (UTF-8-byte proof), `other-source sub:91b2d6a75fb3f3737a8604ed1289f5b7`.
+  All transcribed from the §70 job logs; nothing computed locally. One assertion per vector inside the existing loops at
+  `Tests/live-foundation/main.swift:852`, `Tests/webos/channel_identity.test.js:1859`,
+  `flutter_app/test/live_contracts_test.dart:379`; an id missing from the table hits a sentinel and fails.
+  `Tests/fixtures/subtitle-tracks/recipe_vectors.json` stays inputs-only and byte-unchanged; the print lines stay.
+- **Measured before commit.** `main.swift` 36/7, `channel_identity.test.js` 27/4, `live_contracts_test.dart` 24/4,
+  `live_source_composer_test.dart` 4/1. Sixteen deletions: fifteen comment lines phase 2 makes false, one the defective
+  slice line. No assertion line, no product line deleted. Predicted range `24c04de..HEAD` = seven paths, sixteen
+  deletions, all in code; ledgers append-only.
+- **Predicted literals.** webOS `1..274`, `# tests 274`, `# pass 274`, `# fail 0`, `# suites 0`, `# cancelled 0`,
+  `# skipped 0`, `# todo 0` (arithmetic `274 + 0`: no new top-level `test(`, and Node counts assertions inside a test).
+  Swift `==> live foundation assertions: 1007 (floor 833)` + `assertions: 1007`, arithmetic `1001 + 6` counted as
+  executed assertions (one `check` site × six iterations), falsifiable both ways because `check` increments before it
+  evaluates and a mismatch aborts at a lower number; `typecheck OK (54 files)` ×2. Flutter
+  `🎉 297 tests passed, 1 skipped.` ×2 (from §70.1's printed `296 passed, 1 failed, 1 skipped`) and `No issues found!` ×3.
+  Twenty-four vector lines, six distinct `vector → digest` pairs over five distinct values, now behind assertions.
+  Build artifacts as an iff: `release-Android-2.0.0-22` present iff the Android leg is green, plus the nine non-Android
+  names, CI `0`, Quality `0`; the Android-installable head advances from `06b5818` iff that `Test` step passes.
+- **Corrections carried, premises fixed, drift named.** Never write "eighteen distinct digests" (§70.0(e) counted lines,
+  not strings) and never predict a flat artifact count over a possibly-red leg (§70.1: nine printed). The brief's pin homes
+  (`Tests/webos/live_source_composer.test.js`, `flutter_app/test/live_source_composer_test.dart`) do not read the recipe
+  fixture, so the pins reuse the §70 phase-1 loops at `channel_identity.test.js:1817` and `live_contracts_test.dart:323`;
+  the composer test is the repair target only. `main.swift` later anchors move `+29` (`:2825`→`:2854`, `:826`→`:855`),
+  `live_contracts_test.dart:321`→`:323`, `:362`→`:382`, `channel_identity.test.js:1815`→`:1817`, `:1838`→`:1861`.
+- **Still open after this round.** I-2 catalog-document decode/re-encode/deep-equal and I-3 re-save survival are not in
+  this round; the §54.4 parser round / TASK #107 wiring and Round C2 master support are not in this round; G1's *runtime*
+  drive still needs the owner-level `@visibleForTesting` seam, so a green hosted leg proves the field list, not a live
+  re-parent. `node --check` on the edited webOS suite is disclosed as LOCAL syntax checking; no build, test, analyze,
+  format, mutation or render workload was run. `MIN_ASSERTIONS=833`, `EXPECTED_FILES`, `schemaVersion` `1`, eighteen
+  source fields, eleven composer cases unmoved; `rendererCapability`, ASS/SSA, shaping, RTL **NOT VERIFIED**; 45 device
+  cells `Not tested`; owner decisions: Iran catalogue, macOS disclosure copy, `automaticFailoverEnabled` behavior,
+  external source probing, plus the §70 list.
+
+```
+STATE task#127-s71 | branch ci/github-first-foundation | starts at 249df8d (§70.1 unpushed tail), remote dev 24c04de, main 6dfd925 | one commit, one fast-forward push 24c04de..HEAD carrying 249df8d | deliverable A: live_source_composer_test.dart:568 slice origin open+1 → open + 'ChannelSourceRecord('.length, reader strictness untouched, four throw sites kept, no product path in range | deliverable B: six transcribed sub: pins inside existing loops at main.swift:852, channel_identity.test.js:1859, live_contracts_test.dart:379; fixture inputs-only and byte-unchanged; prints kept | measured 36/7, 27/4, 24/4, 4/1 (16 deletions, fifteen comments + one code line) | §71.0 literals: webOS 274 (274+0), swift 1007 floor 833 (1001+6 executed) + typecheck 54 files x2, flutter 297 passed 1 skipped (296+1 from §70.1's printed red) x2 + No issues found x3, 24 print lines = six pairs/five values, Build artifacts CONDITIONAL (release-Android-2.0.0-22 iff android green, nine non-Android, CI 0, Quality 0) | corrections carried: never "eighteen distinct", never a flat artifact count over a red leg | premises fixed: pins live in channel_identity.test.js and live_contracts_test.dart, not the composer-named files | drift: main.swift +29 above :769, live_contracts :321→:323 :362→:382, channel_identity :1815→:1817 :1838→:1861 | G1 runtime drive still needs @visibleForTesting (owner) | interop I-2/I-3, §54.4 parser round, Round C2 NOT in this round | falsifiability INFERRED/STATIC, no mutation run | device NOT VERIFIED x45 cells | §71.1 settle will be the new unpushed tail per §65.3
+```

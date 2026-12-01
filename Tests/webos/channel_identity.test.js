@@ -1805,11 +1805,13 @@ test('a second, isolated load of the whole group behaves identically', function 
 //
 // `Tests/fixtures/subtitle-tracks/recipe_vectors.json` holds inputs only: six named (source, language, name)
 // triples and five equality or distinctness rules over them. All three ports read the same bytes and each one
-// mints the digests with its own `subtitleTrackId`. Nothing here states an expected digest. The repository
-// policy is hosted-only verification, so a value computed on a developer machine and frozen into a suite would
-// be inadmissible evidence rather than a pin; instead this test PRINTS what the runner computed, and a later
-// round pins cross-port equality from the three job logs, exactly as the `golden stableKeyHash` lines in
+// mints the digests with its own `subtitleTrackId`. Phase 1 deliberately stated no expected digest: the
+// repository policy is hosted-only verification, so a value computed on a developer machine and frozen into a
+// suite would be inadmissible evidence rather than a pin. Phase 1 therefore PRINTED what the runner computed, and
+// §71 phase 2 pinned those printed strings, exactly as the `golden stableKeyHash` lines in
 // `Tests/live-foundation/main.swift` supplied the literals now asserted in `Tests/webos/playlist_parser.test.js`.
+// That is why every literal below is a transcription out of the §70 job log rather than a local computation, and
+// why the fixture itself stays inputs-only: the pinned values belong to the suites, not to the shared file.
 // A missing vector file is a hard failure rather than a skip: a group whose precondition vanished would report
 // green while guarding nothing. Kept at the end of the file so the line cites this suite carries stay valid.
 test('the shared caption recipe vectors mint a pure, namespaced digest on this port', function (t) {
@@ -1825,6 +1827,21 @@ test('the shared caption recipe vectors mint a pure, namespaced digest on this p
   assert.equal(doc.ruleCount, 5, 'and the same five rules');
 
   const digests = {};
+  // §71 phase 2 — the ids the §70 hosted run printed for these six vectors, transcribed out of that run's own
+  // log lines. No value below was computed on a developer machine, which is the same reason phase 1 only printed
+  // them: the repository policy is hosted-only verification, so the §70 job output is the provenance.
+  // `absent-optionals` and `empty-spelling` are kept as two separate entries that happen to share one string —
+  // that equality is itself the contract the fixture records, so merging them would delete the case being pinned.
+  // `non-ascii-name` is the UTF-8-bytes proof: its name is the file's only non-ASCII field, so this value is the
+  // digest of the multi-byte spelling and would move under code-unit hashing.
+  const recipeVectorPins = {
+    'absent-optionals': 'sub:33d62033d9f8c49fe13b744966e30083',
+    'empty-spelling': 'sub:33d62033d9f8c49fe13b744966e30083',
+    'language-only': 'sub:b8cc4d603d796c1c0f1b1de63bcde650',
+    'language-and-name': 'sub:191f926e6f03680aec3355708db84f3e',
+    'non-ascii-name': 'sub:5bb3315c13eeb838a3d8b8e66c1c47cc',
+    'other-source': 'sub:91b2d6a75fb3f3737a8604ed1289f5b7'
+  };
   for (const vector of doc.vectors) {
     const once = K.subtitleTrackId(vector.sourceId, vector.language, vector.name);
     assert.equal(
@@ -1834,6 +1851,12 @@ test('the shared caption recipe vectors mint a pure, namespaced digest on this p
     );
     assert.equal(once.indexOf(doc.namespace), 0, 'recipe vector ' + vector.id + ' carries the caption namespace, so it can never be read as a source or member id');
     assert.equal(/^[0-9a-f]{32}$/.test(once.slice(doc.namespace.length)), true, 'and its body is thirty-two lowercase hex digits');
+    // A vector this table never heard of lands on the sentinel and fails rather than being skipped, so a digest
+    // that is printed but unpinned cannot slip past a pinning round.
+    const pinned = Object.prototype.hasOwnProperty.call(recipeVectorPins, vector.id)
+      ? recipeVectorPins[vector.id]
+      : 'unpinned vector ' + vector.id;
+    assert.equal(once, pinned, 'recipe vector ' + vector.id + ' mints the exact id the §70 hosted run printed, so the recipe is fixed and not merely cross-port');
     digests[vector.id] = once;
     t.diagnostic('caption recipe vector ' + vector.id + ' -> ' + once);
   }

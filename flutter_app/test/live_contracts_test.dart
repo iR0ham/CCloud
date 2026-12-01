@@ -310,11 +310,13 @@ void main() {
   // `Tests/fixtures/subtitle-tracks/recipe_vectors.json` holds inputs only: six named (source, language, name)
   // triples and five equality or distinctness rules over them. All three ports read the same bytes and mint the
   // digests with their own `subtitleTrackId`, so the fixture — not a copy of the recipe written three times — is
-  // what a cross-port identity claim rests on. Nothing here states an expected digest: the repository policy is
-  // hosted-only verification, so a value computed on a developer machine and frozen into a suite would be
-  // inadmissible rather than pinned. The `debugPrint` lines are the point of the round — a later one pins
-  // cross-port equality from the three job logs, exactly as the `golden stableKeyHash` lines in
+  // what a cross-port identity claim rests on. Phase 1 deliberately stated no expected digest: the repository
+  // policy is hosted-only verification, so a value computed on a developer machine and frozen into a suite would
+  // be inadmissible rather than pinned. Phase 1 therefore printed the runner's values through `debugPrint`, and
+  // §71 phase 2 pinned those printed strings, exactly as the `golden stableKeyHash` lines in
   // `Tests/live-foundation/main.swift` supplied the literals now asserted in `Tests/webos/playlist_parser.test.js`.
+  // The prints stay: they are what a future round transcribes, and they are the lines a pinned value can be
+  // compared against in the job log instead of trusted from a commit message.
   // This is the suite that reads it, not `channel_identity_test.dart`, because this is the file that already
   // reaches `Tests/fixtures/**` through `dart:io` and already owns the caption refusal rows; adding a second
   // loader to the identity suite would put the same fixture behind two different path idioms for no gain.
@@ -341,6 +343,20 @@ void main() {
     expect(doc['ruleCount'], 5, reason: 'and the same five rules');
 
     final Map<String, String> digests = <String, String>{};
+    // §71 phase 2 — the ids the §70 hosted run printed for these six vectors, transcribed out of that run's own
+    // log lines. Nothing below was computed on a developer machine; the §70 job output is the provenance, which is
+    // the same reason phase 1 only printed the values. `absent-optionals` and `empty-spelling` stay two separate
+    // pins that happen to share one string — that equality is itself the contract being pinned, so collapsing them
+    // would delete the case. `non-ascii-name` is the UTF-8-bytes proof: its name is the file's only non-ASCII
+    // field, so this value is the digest of the multi-byte spelling and would move under code-unit hashing.
+    const Map<String, String> recipeVectorPins = <String, String>{
+      'absent-optionals': 'sub:33d62033d9f8c49fe13b744966e30083',
+      'empty-spelling': 'sub:33d62033d9f8c49fe13b744966e30083',
+      'language-only': 'sub:b8cc4d603d796c1c0f1b1de63bcde650',
+      'language-and-name': 'sub:191f926e6f03680aec3355708db84f3e',
+      'non-ascii-name': 'sub:5bb3315c13eeb838a3d8b8e66c1c47cc',
+      'other-source': 'sub:91b2d6a75fb3f3737a8604ed1289f5b7',
+    };
     for (final Object? rawVector in vectors) {
       final Map<String, Object?> vector = rawVector! as Map<String, Object?>;
       final Object? idValue = vector['id'];
@@ -358,6 +374,10 @@ void main() {
           reason: 'recipe vector $id is the caption namespace over lowercase hex digits');
       expect(once.length - namespace.length, digestWidth,
           reason: 'and exactly thirty-two of them, which is what makes it the shared digest rather than a port-local one');
+      // A vector this table never heard of lands on the sentinel and fails rather than being skipped, so a digest
+      // that is printed but unpinned cannot slip past a pinning round.
+      expect(once, recipeVectorPins[id] ?? 'unpinned vector $id',
+          reason: 'recipe vector $id mints the exact id the §70 hosted run printed, so the recipe is fixed and not merely cross-port');
       digests[id] = once;
       debugPrint('caption recipe vector $id -> $once');
     }

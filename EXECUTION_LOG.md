@@ -4679,3 +4679,56 @@ behavior, sentence, digit or setting changed - observability only, and the recor
   that is **the new unpushed tail per §65.3**; the round's single authorized push was spent on `06b5818..24c04de`.
   Verdict: **SETTLED — ONE PUSH, SEVEN OF TEN LITERALS MATCH, THREE OWNED AS MISMATCH, ONE TEST-SIDE RED GUARD TO REPAIR,
   CROSS-PORT RECIPE AGREEMENT NOW RUNNER-PROVEN, ZERO PRODUCT BEHAVIOR CHANGED.**
+
+## 2026-12-01 (full-stack engineer, task #127 round §71) - §70's Dart RED is one wrong slice origin, repaired without loosening the reader, and phase 2 pins the six transcribed caption digests on all three ports: every hosted literal below is written before any log for the new head exists
+
+- **Starting state, re-confirmed.** `git status --short --branch` = `ahead 1`, so `249df8d` (§70.1) is the unpushed tail
+  this round must carry, and `git ls-remote` returns dev = `24c04de12c587d1c62f4a0ec8fa26007f698dd35`,
+  `main` = `6dfd925095b0090b623443f396388fd4d552db63`. The full pre-declaration lives in
+  `docs/reports/PENDING_WORK_COMPLETION_PLAN.md` §71.0; this entry is the log-side record of the same literals.
+- **Deliverable A, at character level.** `open` is `text.indexOf('ChannelSourceRecord(', signature)`, the index of the
+  `C`, so `text.substring(open + 1, close)` began the argument list one character late and handed the strict pair rule
+  `hannelSourceRecord(` — which is why it threw. Repaired to
+  `text.substring(open + 'ChannelSourceRecord('.length, close)` at `live_source_composer_test.dart:568` → `:571`. The
+  reader is not loosened: four `throw StateError` sites, the empty/comment skip and the pair rule all stay, no
+  value-shape rule is added (`channelId: memberId` only has to parse as a pair; the test's `retargetOverrides` is what
+  exempts it), and no product path is in range. Static read says the repaired slice resolves 18 pairs + 3 comment
+  lines, and the eighteen names are the codec's own key set (`live_catalog_codec.dart:252-274`) for `_captionedSource`.
+- **Deliverable B.** Six full-id pins, transcribed from the §70 job logs and computed nowhere locally —
+  `absent-optionals`/`empty-spelling` both `sub:33d62033d9f8c49fe13b744966e30083` (two pins, one value, because that
+  equality is the contract), `language-only sub:b8cc4d603d796c1c0f1b1de63bcde650`,
+  `language-and-name sub:191f926e6f03680aec3355708db84f3e`, `non-ascii-name sub:5bb3315c13eeb838a3d8b8e66c1c47cc` (the
+  UTF-8-bytes proof), `other-source sub:91b2d6a75fb3f3737a8604ed1289f5b7`. One assertion per vector inside the existing
+  loops (`main.swift:852`, `channel_identity.test.js:1859`, `live_contracts_test.dart:379`), unknown ids fail on a
+  sentinel rather than being skipped, prints stay, `recipe_vectors.json` is not rewritten.
+- **Code numstat, measured before commit:** `main.swift` 36/7, `channel_identity.test.js` 27/4,
+  `live_contracts_test.dart` 24/4, `live_source_composer_test.dart` 4/1 — sixteen deletions, fifteen comment lines that
+  phase 2 makes false and the one defective slice line. No assertion or product line is deleted. Predicted push range
+  `24c04de..HEAD` = exactly seven paths and sixteen deletions, all sixteen in code, ledgers append-only.
+- **Predicted hosted literals.** webOS `1..274` / `# tests 274` / `# suites 0` / `# pass 274` / `# fail 0` /
+  `# cancelled 0` / `# skipped 0` / `# todo 0` with 274 `# Subtest:` and 274 `ok` rows, arithmetic `274 + 0` because no
+  top-level `test(` is added. Swift `==> live foundation assertions: 1007 (floor 833)` and `assertions: 1007`, arithmetic
+  `1001 + 6` counted as **executed** assertions — one `check` call site times the fixture's six vector iterations — and
+  falsifiable both ways since `check` increments before evaluating and a mismatch aborts the harness at a lower number;
+  `typecheck OK (54 files)` twice, because no `Sources/**` path and no new Swift file enter the range. Flutter
+  `🎉 297 tests passed, 1 skipped.` at both sites, arithmetic from §70.1's printed `296 passed, 1 failed, 1 skipped` at
+  `142492531520:1484` and `142492532688:1714` rather than from a site count; `No issues found!` at three analyze sites.
+  Twenty-four `caption recipe vector` lines, six distinct `vector → digest` pairs over five distinct values, now behind
+  assertions so a divergence goes red instead of printing and passing. Artifacts stated as an iff: ten on Build
+  **including** `release-Android-2.0.0-22` if the Android leg is green, nine named unconditionally otherwise, CI `0`,
+  Quality `0`; the Android-installable head advances from `06b5818` to this head iff that job's `Test` step passes.
+- **Carried corrections and premise fixes.** "eighteen distinct digests" is not repeated anywhere: §70.0(e) counted
+  printed lines and called them distinct strings, and the truth is six pairs over five values. A flat ten-artifact
+  prediction is wrong whenever a leg is red, which is why (j) is an iff. The brief named
+  `Tests/webos/live_source_composer.test.js` and `flutter_app/test/live_source_composer_test.dart` as pin homes; neither
+  reads the recipe fixture, so the pins went where the §70 phase-1 loops live —
+  `Tests/webos/channel_identity.test.js:1817` and `flutter_app/test/live_contracts_test.dart:323` — under the brief's own
+  "wherever the §70 phase-1 loop lives" clause, and the composer test is the repair target only.
+- **Drift and non-pins.** `main.swift` gains twenty-nine net lines at `:769-836`, so later anchors in that file move by
+  `+29` (`:2825` → `:2854`, `:826` → `:855`); `live_contracts_test.dart:321` → `:323` and `:362` → `:382`;
+  `channel_identity.test.js:1815` → `:1817` and `:1838` → `:1861`. `node --check` on the edited webOS suite was run and
+  is disclosed as LOCAL syntax checking only; nothing else was executed locally, so all four hosted verdicts below are
+  NOT VERIFIED until the logs are read. I-2 catalog-document interop, I-3 re-save survival, the §54.4 parser round /
+  TASK #107 wiring and Round C2 stay out of scope and open. `schemaVersion` `1`, eighteen source fields, eleven composer
+  cases, `MIN_ASSERTIONS=833`, `EXPECTED_FILES`, every pre-existing `Tests/fixtures/**` byte: unmoved. Device matrix:
+  45 cells `Not tested`. **ONE COMMIT, ONE FAST-FORWARD PUSH OF `24c04de..HEAD`, NO PRODUCT BEHAVIOR CHANGED.**

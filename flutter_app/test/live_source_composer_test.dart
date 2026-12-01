@@ -564,8 +564,11 @@ Map<String, String> _retargetCarriedFields() {
   }
   if (close < 0) throw StateError('the constructor call in _retarget is unbalanced, so its argument list cannot be read');
 
+  // The slice starts after the opening parenthesis, not one character after the type name: `open` is the index
+  // of the `C` in `ChannelSourceRecord(`, so a fixed offset of one leaves the type name itself in the first
+  // line and the strict pair rule below correctly refuses to read it as a field.
   final Map<String, String> out = <String, String>{};
-  for (final String rawLine in text.substring(open + 1, close).split('\n')) {
+  for (final String rawLine in text.substring(open + 'ChannelSourceRecord('.length, close).split('\n')) {
     final String line = rawLine.trim();
     if (line.isEmpty || line.startsWith('//')) continue;
     final int colon = line.indexOf(':');
