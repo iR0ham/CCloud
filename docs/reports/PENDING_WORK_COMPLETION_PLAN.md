@@ -6986,3 +6986,108 @@ stay open.
 
 **Next action.** Phase G2 pushes once, `e5d794c..<Round D head>`, after §66.3, the Round D code/test commits and §67.0
 exist locally, the gate shows the tree clean and nothing is in flight.
+
+### §67.0 — pre-declaration for the task #124 round D push: the subtitle preference pair lands on three ports, with two owner decisions recorded
+
+Written and committed before any hosted log for the new head is opened, so every number below is falsifiable rather than
+transcribed. Pure contract slice: no UI, no new production write path, no user-visible Persian string, and `schemaVersion`
+remains `1` on all three ports so a document written at this head stays readable by an older build.
+
+**The two owner decisions this round implements, recorded here before their evidence.**
+
+- **Decision (a) — an explicit JSON null is absence, on all three ports.** A key that is missing and a key present with
+  value `null` are one statement: "the user never expressed a subtitle preference". Reading `null` as a mistyped value would
+  refuse a catalog an older build legitimately saved, and reading it as `false` would mute a user's captions as a side effect
+  of a storage upgrade. A present value of another type is still corrupt data and is refused, never defaulted. Each port
+  expresses the same rule through its own existing mechanism — `isPresent` in `webos_app/app/js/playlist_contracts.js`,
+  `value == null` in `_optBool`/`_optString`, and `isMissing` (which covers `nil` and `NSNull`) in the preference branch of
+  `LiveCatalogStateCodec.normalize` — so Swift's leniency lives in exactly one place rather than in a struct default.
+- **Decision (b) — the pair is keyed on the logical channel, and the track id is opaque.** `ChannelPreference.channelId` is
+  already the logical-channel key on every port, so subtitle state joins the existing per-channel preference row rather than
+  gaining a second keying scheme. `selectedSubtitleTrackId` is an opaque string, never a track index, and its degrade rule is
+  **unresolvable id ⇒ "no preference", never "track index 0"**: index 0 would silently select the first subtitle track of
+  whatever source is playing, which is a different language from the one the user chose. This round ships the storage half
+  only, so the degrade rule has no executor yet. **Violation condition for the later track-list round:** the moment a
+  track list is rendered, any lookup that falls back to position zero, reinterprets the id as an integer, or matches a track
+  id across sources rather than within the current one, contradicts this decision. That round must resolve the id against the
+  current source's own track list and treat a miss as no preference, and a suite that pins index-0 fallback would be a defect
+  in that round, not a refinement of this one.
+
+**What this push contains.** Two commits, nine source files plus this ledger, nothing else:
+
+| commit | content | numstat |
+|---|---|---|
+| `5dd41c2` | round D contract slice | `Sources/Core/LiveTVCatalogCodec.swift` `8/3`, `Sources/Core/LiveTVContracts.swift` `10/0`, `Tests/live-foundation/main.swift` `62/3`, `Tests/webos/channel_identity.test.js` `7/1`, `Tests/webos/live_contracts.test.js` `73/1`, `flutter_app/lib/core/live_catalog_codec.dart` `14/0`, `flutter_app/lib/core/live_contracts.dart` `11/0`, `flutter_app/test/live_contracts_test.dart` `57/1`, `webos_app/app/js/playlist_contracts.js` `25/0` — total `267/9` |
+| this commit | §67.0 pre-declaration | plan ledger, additions only |
+
+The nine deletions are all inside code this slice re-wraps or extends: three comment lines of the codec header, one fixture
+line and two initializer argument lines in the Swift harness, one re-wrapped line in the webOS preference helper, one
+fixture line in the webOS suite, and one Dart local that the new expectations needed. No test case is removed, no assertion
+is weakened, and no ledger path is
+touched by `5dd41c2`. The sha of this §67.0 commit necessarily postdates these words, the same self-reference §66.3.0
+disclosed; the pushed range is `e5d794c..` and covers exactly the two rows above.
+
+**(a) Four fixed literals, declared for the new head.**
+
+1. webOS census: `# tests 266`, `# suites 0`, `# pass 266`, `# fail 0`, `# cancelled 0`, `# skipped 0`, `# todo 0`, with
+   266 `# Subtest:` rows, 266 `ok` rows and 0 `not ok` rows. Arithmetic: `255` top-level `^test(` sites across
+   `Tests/webos/*.test.js` (was `253`; `Tests/webos/live_contracts.test.js` gained exactly two) plus the `11` fixture-driven
+   loop cases of `Tests/webos/live_source_composer.test.js`, whose count is pinned by that suite at eleven and is untouched
+   here. The two new guards are declared by identity, and their `ok N -` indices are not pins:
+   `an explicit null subtitle field is absence, so the default still applies` and
+   `the writer spells both subtitle keys for every preference row`.
+2. Swift: `typecheck OK (54 files)` — no new `Sources/*.swift`, so the harness compile set and the file census do not move —
+   and `==> live foundation assertions: 936 (floor 833)`. Arithmetic from the printed `922`: ten new `check` sites, two new
+   `expectThrows` sites, and two `mutated` sites (each rejection body runs its own mutation helper, and the helper counts),
+   `922 + 10 + 2 + 2 = 936`. `MIN_ASSERTIONS` stays `833` and moves only to a number a hosted runner prints.
+3. Flutter: `No issues found!` and `🎉 289 tests passed, 1 skipped.` Arithmetic: `288 + 1`, one new `test(` in
+   `flutter_app/test/live_contracts_test.dart` (seven → eight in that file); the two added default expectations and the two
+   `contains` text pins join an existing case and change no count. The legacy-preference case is untouched.
+4. Quality: all **six** jobs `completed/success` — Required NOTICE files, Dependency vulnerability scan, Workflow lint,
+   Secret scan, Repository hygiene, Version consistency. No `webos_app` file is added, so the `language_ceiling.test.js`
+   ratchet's `EXPECTED_FILES` must not move; if it prints a different expected count that is a finding against this round's
+   method, because this round adds no app file.
+
+**(b) Build legs, stated as rules rather than certainties, and no artifact count at all.** §66.0's mis-prediction stays the
+standing lesson: the number of artifacts is a consequence of the legs, so none is predicted here.
+- **Android:** green or red is recorded as printed, with the job id and the diagnostic verbatim; a red repeats §66.2/§66.3's
+  upstream-availability class unless its signature differs, and a byte-identical-input tree that failed once can pass next
+  time, which proves nothing about code.
+- **Windows:** if the release leg is green, §67 records the printed artifact id for `release-Windows-2.0.0-22` and the
+  installer proof lines verbatim, because that proof must keep existing. If it is red, the classification is by signature:
+  an `Integrity check failed` while fetching a `mpv-dev` asset is the **fourth witness of the same upstream-availability
+  class**, and the Skia compatibility-package leg is recorded separately from the installer leg, never merged into one
+  verdict. Any other file, error class, or failure inside our own compile/signing steps is a **new finding** and is not
+  folded into the known class to make the round look tidy.
+- Neither branch changes this round's scope claim: the slice is storage-contract only, so a Build leg outcome is not
+  evidence about the subtitle fields in either direction.
+
+**(c) What must not move, and did not.** `Tests/fixtures/**` stays byte-frozen (`catalog-v1.json` carries no subtitle keys,
+so the cross-port fixture is unchanged by design); the `17`-field source-record pins in `Tests/webos/channel_identity.test.js`
+keep their literal value — their line numbers moved from `688`/`1264` to `694`/`1270` purely because this round added
+`7` lines above them at `236`, and the third citation at `198` is a comment; the `three additive keys` case, the address and
+secret-refusal contract, the disclosure counters (`refusalCount`, `credentialRefusals`), `automaticFailoverEnabled` and its
+comment default, and `webos_app/app/js/player.js` are all untouched.
+
+**(d) The falsifier.** If webOS prints `264`, `265` or `267`, one of the two new sites did not register as a top-level test or
+an existing site was lost, and the printed census is the finding. If Swift prints anything other than `936`, my counting rule
+for this round's additions is wrong — that is a method finding, and the floor still does not move to reach green. If Flutter
+prints anything other than `289` passed with `1` skipped, the same reading applies. Any `not ok` row naming one of the four
+subtitle guards means the port I believed was tolerant is not, which is a contract finding and gets recorded as one rather
+than edited away. **No re-run and no second push under any outcome**: `cancel-in-progress` plus the workflow-keyed
+concurrency group would make a second push destroy this round's own evidence.
+
+**(e) Restraint actually exercised, and the workload honesty statement.** No guard, floor, fixture or ratchet was moved to
+make this round pass, and no existing assertion was weakened, skipped or deleted. The strictness of `writePreference` was
+found by tracing every `encodeState` call site rather than assumed: `Tests/webos/channel_identity.test.js` builds preference
+rows through one `preferenceRow` helper, which is the only place the two keys were mirrored, while its two codec round-trips
+and `Tests/webos/playlist_parser.test.js`'s fixed-point case all carry `preferences: []`, so no hand-built row can reach the
+strict writer without the flag. The production seam stays unreachable: `git grep` for a catalog-state save still answers only
+with definitions — `flutter_app/lib/core/live_catalog_store.dart:177`, `webos_app/app/js/live_catalog_store.js:194` — and
+`webos_app/app/js/live_multi_source.js:13-17` states in its own header that it is a read path that never calls `save`, which
+is the §67 expectation of "no new production write path", not a new finding. Two prose line citations drift and neither is
+parsed by any gate: `live_multi_source.js:10`'s `main.swift:2234` now resolves `+59` lines lower, and
+`Tests/live-foundation/run.sh:73`'s `main.swift:1833` was already pointing at the closing brace of an unrelated block at
+`e5d794c`; fixing either would be an unrelated edit, so both are left and recorded. Locally, `node --check` was run on the
+three edited JavaScript files as disclosed LOCAL syntax checking and nothing else — no build, test, analyze, package or
+render workload; GitHub Actions remains the only record of execution and every device-matrix cell stays NOT VERIFIED.
