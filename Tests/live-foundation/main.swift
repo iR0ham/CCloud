@@ -338,16 +338,19 @@ let trackRefusalTail = #"""
 }],"associations":[],"preferences":[],"recentWatches":[],"logicalIdByMemberId":{}}
 """#
 
-/// Four ways a caption list can be malformed. Every one is valid JSON whose only defect sits
+/// Five ways a caption list can be malformed. Every one is valid JSON whose only defect sits
 /// inside the list, so the refusal comes from the track contract and nothing else: a list that
-/// is not a list, an entry that is not an object, an entry with no id, and a flag spelled as
-/// text. Accepting any of them would put a caption menu on screen that no manifest stated, or
-/// invent an id for a track that never had one.
+/// is not a list, an entry that is not an object, an entry with no id, a flag spelled as text,
+/// and an id spelled as a number. Accepting any of them would put a caption menu on screen that
+/// no manifest stated, or invent an id for a track that never had one. The webOS suite
+/// (`Tests/webos/live_contracts.test.js`) and the Dart suite (`flutter_app/test/live_contracts_test.dart`)
+/// name these same five, so the fifth row is what §70 G3 restores rather than a Swift-only addition.
 let malformedTrackLists: [(value: String, label: String)] = [
     ("\"sub:one\"", "a caption list that is not a list"),
     ("[\"sub:one\"]", "a caption track that is not an object"),
     ("[{\"language\":\"fas\"}]", "a caption track with no id"),
-    ("[{\"trackId\":\"sub:one\",\"autoSelect\":\"yes\"}]", "a non-boolean caption flag")
+    ("[{\"trackId\":\"sub:one\",\"autoSelect\":\"yes\"}]", "a non-boolean caption flag"),
+    ("[{\"trackId\":7}]", "a caption id that is not a string")
 ]
 
 /// The shortest document the contract accepts: every field the Dart reader defaults is
@@ -659,7 +662,7 @@ check(
     nullListSource.subtitleTracks.isEmpty,
     "an explicit JSON null list reads as the empty list, the same answer the absent key gives"
 )
-// Four malformed lists, each a complete document whose only defect is inside the list. The
+// Five malformed lists, each a complete document whose only defect is inside the list. The
 // labels are the contract: no port may turn a corrupt entry into a caption the user can pick.
 for defect in malformedTrackLists {
     expectThrows(defect.label) {
@@ -691,9 +694,9 @@ check(
     "a caption list survives a write/read cycle on this port"
 )
 
-// The id recipe, checked structurally rather than against one pinned digest: this port already
-// owns `StableKeyHash`, and freezing a hex string here would turn a deliberate change to the
-// shared digest into a subtitle-suite failure. What must not change is the *shape* — a `sub:`
+// The id recipe, checked structurally and, from §70 G2 below, against a derived layout pin — never a
+// frozen digest: this port owns `StableKeyHash`, and freezing a hex string here would turn a deliberate
+// change to the shared digest into a subtitle-suite failure. What must not change is the *shape* — a `sub:`
 // namespace over thirty-two lowercase hex digits — and the two properties the resolver's
 // guarantee rests on: identical inputs give identical ids, and the owning source id is part of
 // the input, so two sources saying the same thing mint two different ids.
@@ -741,6 +744,102 @@ check(
     resolveSubtitleTrack(derivedSource, "sub:unknown-id") != derivedSource.subtitleTracks.first,
     "(v) a miss is never the first entry, because the provider's order is not the user's choice"
 )
+
+// §70 G2 — the recipe's *layout*, not only its properties. The checks above establish that the id is
+// namespaced, pure, source-scoped and hashed in field order, and leave one hole: any digest that happens to
+// be deterministic, 128-bit and lowercase satisfies all of them. Stating the id as `sub:` over the shared
+// digest of the three fields joined by one newline each closes it, and it is the same pin the other two ports
+// already hold (`Tests/webos/channel_identity.test.js` and `flutter_app/test/channel_identity_test.dart` both
+// re-derive against their own `stableKeyHash`). The expected value is derived rather than transcribed, which
+// keeps the reason this file declines a frozen hex string intact: a deliberate change to the shared recipe is
+// still one reviewed edit here rather than a subtitle suite going red on a number.
+check(
+    builtTrackId == "sub:" + StableKeyHash.hash("s-tracks\nfas\nزیرنویس فارسی"),
+    "the caption id is exactly the shared catalog digest of the documented key, so the separator and the field order are both load-bearing"
+)
+check(
+    builtTrackId != "sub:" + StableKeyHash.hash("s-tracksfasزیرنویس فارسی"),
+    "withdrawing the separators folds three fields into one run of text, and this port would then mint ids the other two cannot reproduce"
+)
+check(
+    subtitleTrackId(sourceId: "s-tracks", language: "fas\nز", name: "یرنویس فارسی") != builtTrackId,
+    "a newline inside one value cannot impersonate the separator, so a stated language can never steal the name's bytes into the key"
+)
+
+// MARK: - Shared caption recipe vectors (task #126, §70 item I-1, phase 1)
+
+// The same bytes `Tests/webos/channel_identity.test.js` and `flutter_app/test/live_contracts_test.dart` read
+// from `Tests/fixtures/subtitle-tracks/recipe_vectors.json`. Phase 1 asserts only what a port can know without
+// a transcribed value — that the recipe is pure, that its output is `sub:` over thirty-two lowercase hex digits,
+// and that the fixture's own equality and distinctness rules hold on this port — and then PRINTS each digest it
+// computed. Nothing here states an expected digest: the repository policy is hosted-only verification, so a
+// value produced on a developer machine and frozen into a suite would be inadmissible rather than pinned. The
+// printed lines are the evidence phase 2 pins cross-port equality from, exactly as the `golden stableKeyHash`
+// lines above supplied the literals now pinned in the webOS parser suite. A missing vector file is a hard
+// failure on all three suites, never a skip: the group whose precondition vanished would otherwise report
+// green while guarding nothing.
+let subtitleRecipePath = "\(repoRoot)/Tests/fixtures/subtitle-tracks/recipe_vectors.json"
+check(FileManager.default.fileExists(atPath: subtitleRecipePath),
+      "the shared caption recipe vector file is present, because a silently skipped vector group guards nothing")
+let subtitleRecipeText = must("read the shared caption recipe vectors") {
+    try String(contentsOf: URL(fileURLWithPath: subtitleRecipePath), encoding: .utf8)
+}
+let subtitleRecipeRoot = must("decode the shared caption recipe vectors") { () -> [String: Any] in
+    guard let object = try JSONSerialization.jsonObject(with: Data(subtitleRecipeText.utf8)) as? [String: Any] else {
+        fail("the shared caption recipe vector file is not a JSON object")
+    }
+    return object
+}
+let subtitleVectors = (subtitleRecipeRoot["vectors"] as? [[String: Any]]) ?? []
+let subtitleRules = (subtitleRecipeRoot["rules"] as? [[String: Any]]) ?? []
+check(subtitleVectors.count == subtitleRecipeRoot["vectorCount"] as? Int,
+      "the vector file states its own vector count, so a case added for one port cannot sit unread by another")
+check(subtitleRules.count == subtitleRecipeRoot["ruleCount"] as? Int,
+      "and it states its own rule count for the same reason")
+check(subtitleVectors.count == 6 && subtitleRules.count == 5,
+      "this port reads the six vectors and the five rules the other two ports read")
+
+var recipeDigests: [String: String] = [:]
+
+/// The digest this port computed for one named vector, refusing a rule that names a vector it never read.
+/// Written as a lookup rather than an optional compare so a renamed vector id fails loudly instead of
+/// matching `nil == nil` and passing.
+func recipeDigest(_ id: String) -> String {
+    guard let value = recipeDigests[id] else {
+        fail("a caption recipe rule names the vector '\(id)', which this port never read from the shared file")
+    }
+    return value
+}
+
+for vector in subtitleVectors {
+    let vectorId = (vector["id"] as? String) ?? "?"
+    let sourceId = (vector["sourceId"] as? String) ?? "?"
+    let language = vector["language"] as? String
+    let name = vector["name"] as? String
+    let once = subtitleTrackId(sourceId: sourceId, language: language, name: name)
+    check(once == subtitleTrackId(sourceId: sourceId, language: language, name: name),
+          "recipe vector \(vectorId) is pure, so a refresh rebuilds the id a stored preference uses")
+    check(once.hasPrefix("sub:") && once.count == 36
+              && once.dropFirst(4).allSatisfy { $0.isHexDigit && !$0.isUppercase },
+          "recipe vector \(vectorId) is the caption namespace over thirty-two lowercase hex digits")
+    recipeDigests[vectorId] = once
+    print("caption recipe vector \(vectorId) -> \(once)")
+}
+for rule in subtitleRules {
+    let pair = (rule["pair"] as? [String]) ?? []
+    let kind = (rule["kind"] as? String) ?? "?"
+    check(pair.count == 2, "a caption recipe rule names exactly two vectors, and this one names \(pair.count)")
+    if pair.count != 2 { continue }
+    if kind == "equal" {
+        check(recipeDigest(pair[0]) == recipeDigest(pair[1]),
+              "the shared equality rule holds on this port: the two vectors it names mint one id")
+    } else if kind == "distinct" {
+        check(recipeDigest(pair[0]) != recipeDigest(pair[1]),
+              "the shared distinctness rule holds on this port: the two vectors it names cannot share an id")
+    } else {
+        fail("caption recipe rule kind '\(kind)' is not one of the two kinds the three ports agree on")
+    }
+}
 
 // The capability vocabulary is closed. An unknown label or a non-string value must
 // throw rather than default to Not Yet Verified: silently downgrading a capability is

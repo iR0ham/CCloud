@@ -1,0 +1,74 @@
+{
+  "comment": [
+    "Shared `sub:` caption-id recipe vectors (task #126, Round §70, item I-1, phase 1). One file, three",
+    "consumers: `Tests/live-foundation/main.swift`, `Tests/webos/channel_identity.test.js` and",
+    "`flutter_app/test/live_contracts_test.dart`. Each reads these bytes, asserts the recipe's purity and its",
+    "`sub:`-over-thirty-two-lowercase-hex shape on the same inputs, and prints the digest it computed.",
+    "",
+    "INPUTS ONLY, and deliberately no expected digest. The repository policy is GitHub-hosted verification, so a",
+    "value computed on a developer machine and frozen here would be inadmissible evidence rather than a pin.",
+    "Phase 2 pins cross-port equality from the three runner logs, exactly the way `main.swift`'s",
+    "`golden stableKeyHash(...)` lines supplied the literals now pinned at",
+    "`Tests/webos/playlist_parser.test.js:162-164`.",
+    "",
+    "The sentinels are inert: `vec-source-1`, `vec-source-2`, `vec-lang`, `vec-name` and `vec-nπme` name no",
+    "station, no host, no group and no cue. `vec-nπme` is the only non-ASCII value, so the shared digest's",
+    "multi-byte UTF-8 path is on the table for all three ports without carrying any real caption text.",
+    "",
+    "Every rule below isolates exactly one field: the two vectors a rule names agree on the other two inputs.",
+    "A distinctness rule whose pair differs in more than one field is satisfied by whichever difference the",
+    "recipe happens to honor, so it would keep passing on a port that ignored the field the rule claims to test.",
+    "That is why all six vectors but the last share `vec-source-1`, and why `other-source` differs from",
+    "`language-and-name` in nothing but the source: source-scoping needs its own pair to be a rule at all.",
+    "",
+    "`vectorCount` and `ruleCount` are contracts in the same way `composer_cases.json` pins eleven cases: every",
+    "suite asserts each against the list it actually read, so an entry added here cannot be quietly read by only",
+    "one port.",
+    "",
+    "This is a new directory rather than a file inside `Tests/fixtures/multi-source/`, because that group's README",
+    "pins its own file count in prose. `Tests/fixtures/live-composer/` is the precedent for a one-purpose group",
+    "directory holding a fixture whose contract is stated inside the JSON."
+  ],
+
+  "namespace": "sub:",
+  "digestHexDigits": 32,
+  "vectorCount": 6,
+  "ruleCount": 5,
+
+  "vectors": [
+    { "id": "absent-optionals", "sourceId": "vec-source-1", "language": null, "name": null },
+    { "id": "empty-spelling", "sourceId": "vec-source-1", "language": "", "name": "" },
+    { "id": "language-only", "sourceId": "vec-source-1", "language": "vec-lang", "name": null },
+    { "id": "language-and-name", "sourceId": "vec-source-1", "language": "vec-lang", "name": "vec-name" },
+    { "id": "non-ascii-name", "sourceId": "vec-source-1", "language": "vec-lang", "name": "vec-nπme" },
+    { "id": "other-source", "sourceId": "vec-source-2", "language": "vec-lang", "name": "vec-name" }
+  ],
+
+  "rules": [
+    {
+      "kind": "equal",
+      "pair": ["absent-optionals", "empty-spelling"],
+      "why": "an unstated language or name contributes the empty string, so the two spellings of nothing must mint one id on every port"
+    },
+    {
+      "kind": "distinct",
+      "pair": ["absent-optionals", "language-only"],
+      "why": "a stated language is not the empty string, so an unstated caption cannot impersonate a stated one"
+    },
+    {
+      "kind": "distinct",
+      "pair": ["language-only", "language-and-name"],
+      "why": "the stated name is part of the key, so one language under two names is two tracks and never a silent fallback"
+    },
+    {
+      "kind": "distinct",
+      "pair": ["language-and-name", "non-ascii-name"],
+      "why": "the digest runs over UTF-8 bytes, so a multi-byte name is a different track rather than a folded spelling of an ASCII one"
+    },
+    {
+      "kind": "distinct",
+      "pair": ["language-and-name", "other-source"],
+      "why": "the source id is in the key, so the same language and name under another address is another track and can never resolve across sources"
+    }
+  ]
+}

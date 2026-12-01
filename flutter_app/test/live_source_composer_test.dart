@@ -468,6 +468,156 @@ void main() {
               'cannot be passing because nothing ever changes');
     });
   });
+
+  test('the re-parenting copy carries every persisted field, including the caption list', () {
+    // §70 G1 — `_retarget` is the only place this port rebuilds a source record when a merge moves it to
+    // another logical channel, and a field it forgets is a value silently dropped while the row keeps playing.
+    //
+    // The requested drive was: build a source with a non-empty `subtitleTracks`, run the real re-parenting
+    // merge, assert the re-parented record still carries the list. That path is not reachable from a test in
+    // this round, and the reason is structural rather than a missing helper: `_retarget` and `_mergeState` are
+    // library-private (`live_source_composer.dart:314`, `:225`), the only public surface is
+    // `composeLiveRows`/`composeLiveRowsWithIssues` (`:90`, `:100`), and what they return is `LiveTvChannel`
+    // rows — a host type with no caption field at all, so the merged record never leaves the library. The
+    // input side is equally closed: `builtin_catalog_adapter.dart:96-110` builds every built-in source with the
+    // default empty list and no producer on any port mints a track yet, so there is no document that could
+    // reach the branch with a non-empty list. Reaching it would mean adding a `@visibleForTesting` seam to
+    // production code, which is an owner decision and not this round's to make.
+    //
+    // So the guard reads the field set from the component that defines what persistence means — the codec —
+    // and requires the copy to cover it exactly. It goes red on both mutations that matter: deleting the
+    // `subtitleTracks: source.subtitleTracks,` line drops a carried name out of the set, and keeping the name
+    // but substituting a fresh empty list stops the pair from being a copy of the record. That reasoning is
+    // static, and it is labelled as such in the ledger: no runtime re-parent of a non-empty caption list has
+    // been executed anywhere, on this port or the other two.
+    //
+    // Why this port alone needs it: `webos_app/app/js/live_source_composer.js:224` retargets with
+    // `shallowCopy(source)`, which carries every own property whatever the field count, and
+    // `Sources/Core/LiveSourceComposer.swift:232` mutates `memberId`/`channelId` on a whole-record `var` copy.
+    // Neither can drop one field while naming the others; Dart is the port that has to enumerate.
+    expect(File(_composerPath).existsSync(), isTrue,
+        reason: '$_composerPath must exist for the carried-field guard to mean anything');
+    final Map<String, String> carried = _retargetCarriedFields();
+    final Set<String> persisted = _persistedSourceFieldNames();
+
+    expect(carried.keys.toSet(), persisted,
+        reason: '_retarget must copy exactly the fields a source record persists: a name it omits is a value '
+            'that stops existing when a user merges two rows, and a name it invents is a field the codec will '
+            'later refuse');
+    expect(persisted.length, 18,
+        reason: 'the source record states eighteen fields, which is the count §54.4 grew additively and this '
+            'round keeps');
+    expect(carried.containsKey('subtitleTracks'), isTrue,
+        reason: 'a caption list dropped by a re-parent is a track the user chose that silently stops existing '
+            'while the address keeps playing, which nothing downstream can report');
+    const Set<String> retargetOverrides = <String>{'channelId', 'memberId'};
+    for (final MapEntry<String, String> entry in carried.entries) {
+      if (retargetOverrides.contains(entry.key)) continue;
+      expect(entry.value, 'source.${entry.key}',
+          reason: 'the copy has to read ${entry.key} off the record it is copying rather than restate it, '
+              'because a carried name with a fresh value fails exactly as quietly as a dropped one');
+    }
+
+    // The sample the field names came from has to be a real document, not a paper one: encoding and reading it
+    // back is the public path that proves a non-empty caption list survives persistence, which is the only
+    // half of the brief's claim this port can execute.
+    final LiveCatalogState roundTrip =
+        LiveCatalogMigration.migrate(LiveCatalogMigration.encode(_captionedState()));
+    expect(roundTrip.sources.single.subtitleTracks.length, 1,
+        reason: 'the guard derives its field names from a record whose caption list is non-empty, so a codec '
+            'that lost the list would make the comparison vacuous');
+    expect(roundTrip.sources.single.subtitleTracks.single.language, 'vec-lang');
+    expect(roundTrip.sources.single.subtitleTracks.single.name, 'vec-name');
+  });
+}
+
+/// This port's own composer, read as text so the field list is taken from the code that copies it.
+const String _composerPath = 'lib/core/live_source_composer.dart';
+
+/// The `key: expression` pairs `_retarget` hands to the source constructor, read from this port's own source.
+///
+/// The extraction is deliberately strict. Every non-comment line inside the constructor's argument list has to
+/// read as one `key: value,` pair, so a rewrite that hides a field in a helper, a conditional or a reformat
+/// makes this throw rather than quietly return a shorter list — which is the failure mode a field-completeness
+/// guard must not have.
+Map<String, String> _retargetCarriedFields() {
+  final String text = File(_composerPath).readAsStringSync(encoding: utf8);
+  final int signature = text.indexOf('ChannelSourceRecord _retarget(');
+  if (signature < 0) {
+    throw StateError('_retarget no longer exists in $_composerPath, so the carried-field guard has nothing to read');
+  }
+  final int open = text.indexOf('ChannelSourceRecord(', signature);
+  if (open < 0) throw StateError('_retarget no longer builds a ChannelSourceRecord in $_composerPath');
+  int depth = 0;
+  int close = -1;
+  for (int index = open; index < text.length; index++) {
+    final String char = text[index];
+    if (char == '(') {
+      depth += 1;
+    } else if (char == ')') {
+      depth -= 1;
+      if (depth == 0) {
+        close = index;
+        break;
+      }
+    }
+  }
+  if (close < 0) throw StateError('the constructor call in _retarget is unbalanced, so its argument list cannot be read');
+
+  final Map<String, String> out = <String, String>{};
+  for (final String rawLine in text.substring(open + 1, close).split('\n')) {
+    final String line = rawLine.trim();
+    if (line.isEmpty || line.startsWith('//')) continue;
+    final int colon = line.indexOf(':');
+    if (colon <= 0) {
+      throw StateError('the copy list has a line this guard cannot read as a field pair: "$line"');
+    }
+    final String key = line.substring(0, colon).trim();
+    String value = line.substring(colon + 1).trim();
+    if (value.endsWith(',')) value = value.substring(0, value.length - 1).trim();
+    out[key] = value;
+  }
+  return out;
+}
+
+/// One source record with every field stated and a non-empty caption list, as this port persists it.
+///
+/// The names come from `LiveCatalogMigration.encode`, not from a hand-written list, so the guard follows the
+/// contract instead of a copy of it: a field added to the record without being carried by `_retarget` appears
+/// here and fails the comparison, which is precisely the drift the §54.4 addition could have caused.
+final ChannelSourceRecord _captionedSource = ChannelSourceRecord(
+  sourceId: 'src:g1',
+  channelId: 'chan:g1',
+  memberId: 'mem:g1',
+  playlistId: 'pl:g1',
+  providerNamespace: 'ns:g1',
+  label: 'label:g1',
+  protocolHint: 'hls',
+  origin: SourceOrigin.playlist,
+  priority: 0,
+  enabled: true,
+  health: SourceHealth.unverified,
+  streamUrl: 'https://cdn.example/g1.m3u8',
+  lastSuccessfulPlaybackAt: DateTime.utc(2026, 1, 1),
+  lastFailedPlaybackAt: DateTime.utc(2026, 1, 2),
+  lastErrorCode: 'g1',
+  subtitleTracks: <SubtitleTrackDescriptor>[
+    SubtitleTrackDescriptor(
+      trackId: subtitleTrackId('src:g1', language: 'vec-lang', name: 'vec-name'),
+      language: 'vec-lang',
+      name: 'vec-name',
+    ),
+  ],
+);
+
+LiveCatalogState _captionedState() =>
+    LiveCatalogState(schemaVersion: 1, sources: <ChannelSourceRecord>[_captionedSource]);
+
+/// The persisted field names of one source record, read from the codec rather than hand-listed.
+Set<String> _persistedSourceFieldNames() {
+  final Map<String, Object?> doc =
+      _object(jsonDecode(LiveCatalogMigration.encode(_captionedState())));
+  return _object(_list(doc['sources']!)[0]).keys.toSet();
 }
 
 /// Element-for-element equality of two row lists, as a plain boolean.

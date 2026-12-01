@@ -1800,3 +1800,57 @@ test('a second, isolated load of the whole group behaves identically', function 
   assert.equal(fresh.unifiedCatalog.build(state).length, 1);
   assert.equal(fresh.channelIdentity.ambiguityFloor, 85);
 });
+
+// §70 item I-1, phase 1 — the shared caption recipe vectors.
+//
+// `Tests/fixtures/subtitle-tracks/recipe_vectors.json` holds inputs only: six named (source, language, name)
+// triples and five equality or distinctness rules over them. All three ports read the same bytes and each one
+// mints the digests with its own `subtitleTrackId`. Nothing here states an expected digest. The repository
+// policy is hosted-only verification, so a value computed on a developer machine and frozen into a suite would
+// be inadmissible evidence rather than a pin; instead this test PRINTS what the runner computed, and a later
+// round pins cross-port equality from the three job logs, exactly as the `golden stableKeyHash` lines in
+// `Tests/live-foundation/main.swift` supplied the literals now asserted in `Tests/webos/playlist_parser.test.js`.
+// A missing vector file is a hard failure rather than a skip: a group whose precondition vanished would report
+// green while guarding nothing. Kept at the end of the file so the line cites this suite carries stay valid.
+test('the shared caption recipe vectors mint a pure, namespaced digest on this port', function (t) {
+  const vectorPath = path.join(ROOT, 'Tests/fixtures/subtitle-tracks', 'recipe_vectors.json');
+  assert.equal(fs.existsSync(vectorPath), true, 'the shared caption recipe vector file is present, because a silently skipped vector group guards nothing');
+  const doc = JSON.parse(fs.readFileSync(vectorPath, 'utf8'));
+
+  assert.equal(doc.namespace, 'sub:', 'the fixture names the caption namespace so a port cannot silently rename the prefix the other two write');
+  assert.equal(doc.digestHexDigits, 32, 'and it names the digest width, which is the shared digest output and not a per-port choice');
+  assert.equal(doc.vectors.length, doc.vectorCount, 'the vector file states its own vector count, so a case added for one port cannot sit unread by another');
+  assert.equal(doc.rules.length, doc.ruleCount, 'and it states its own rule count for the same reason');
+  assert.equal(doc.vectorCount, 6, 'this port reads the same six vectors the Swift harness and the Dart suite read');
+  assert.equal(doc.ruleCount, 5, 'and the same five rules');
+
+  const digests = {};
+  for (const vector of doc.vectors) {
+    const once = K.subtitleTrackId(vector.sourceId, vector.language, vector.name);
+    assert.equal(
+      once,
+      K.subtitleTrackId(vector.sourceId, vector.language, vector.name),
+      'recipe vector ' + vector.id + ' is pure, so a refresh rebuilds the id a stored preference uses'
+    );
+    assert.equal(once.indexOf(doc.namespace), 0, 'recipe vector ' + vector.id + ' carries the caption namespace, so it can never be read as a source or member id');
+    assert.equal(/^[0-9a-f]{32}$/.test(once.slice(doc.namespace.length)), true, 'and its body is thirty-two lowercase hex digits');
+    digests[vector.id] = once;
+    t.diagnostic('caption recipe vector ' + vector.id + ' -> ' + once);
+  }
+
+  for (const rule of doc.rules) {
+    const pair = Array.isArray(rule.pair) ? rule.pair : [];
+    assert.equal(pair.length, 2, 'a caption recipe rule names exactly two vectors, and this one names ' + pair.length);
+    const left = digests[pair[0]];
+    const right = digests[pair[1]];
+    assert.notEqual(left, undefined, 'a caption recipe rule names the vector "' + pair[0] + '", which this port never read from the shared file');
+    assert.notEqual(right, undefined, 'a caption recipe rule names the vector "' + pair[1] + '", which this port never read from the shared file');
+    if (rule.kind === 'equal') {
+      assert.equal(left, right, 'the shared equality rule holds on this port: the two vectors it names mint one id');
+    } else if (rule.kind === 'distinct') {
+      assert.notEqual(left, right, 'the shared distinctness rule holds on this port: the two vectors it names cannot share an id');
+    } else {
+      assert.fail('caption recipe rule kind "' + rule.kind + '" is not one of the two kinds the three ports agree on');
+    }
+  }
+});

@@ -7622,6 +7622,19 @@ records — and pre-declares, before any log is read, `🎉 295 tests passed, 1 
 in the tail, plus the Android step returning to `completed/success` with artifact `release-Android-2.0.0-22` printed by
 `Name and checksum Android artifacts`. Then the shared-fixture interop round, then the parser round §54.4 still owes.
 
+**Dated addendum (2026-12-01, round §70) — one clause of (c) above is now closed by a hosted fact, and the closing is a
+transcription rather than a re-reading.** The sentence ending §68.1(c) — "The single RED is why the Dart `18`-key pin at
+`flutter_app/test/channel_identity_test.dart:687` is **still not hosted-verified**: it sits after the throwing call, so
+this push proved the other two ports' pins and never reached the third" — was accurate for `51ddc65` and stays as written.
+At `06b5818` the `2cc72a2` repair carried that pin onto runners: the case
+`association a merge carries the caption list, and the re-parented record still spells eighteen fields` printed green on
+both `flutter test` legs — job `142457287229` line 1189 (run CI `46593637433`) and job `142457287979` line 1663 (run
+Build `46593637421`) — so `channel_identity_test.dart:687`, `:689` and `:691` have now executed on hosted hardware twice,
+and the §68.1 item "the Dart writer's eighteen-key shape has never run on a runner" is **closed**. What the closure does
+not cover is the adjacent claim in (b) of §69.1: `_retarget` (`flutter_app/lib/core/live_source_composer.dart:314-337`,
+caption field at `:336`) is the composer's re-parent, a different call site from the `associateChannels` merge this pin
+exercises, and it is the site §70 G1 takes up. The two green rows are transcribed in §69.1, not restated here.
+
 ### §69.1 — settle (2026-12-01): all four §69.0 literals hit exactly, the eighteen-field Dart pin executed on a runner for the first time, and the Android-installable head moved from `df78814` to `06b5818`
 
 **Pre-push gate, re-read rather than assumed.** All four conditions held before anything was pushed: remote
@@ -7746,4 +7759,165 @@ ships with the *next* round's pre-declaration so every head on this branch has e
 The next round opens by pushing this tail, pre-declaring its own literals in the same commit, and only then reading logs.
 **Next action.** The shared-fixture interop round §54.4 still owes, then the parser round; the `_retarget` guard gap in
 (b) is the cheapest real coverage addition in either.
+
+## 70. TASK #126 round §70 (2026-12-01): three reviewer guards, one shared caption-recipe vector fixture, one push
+
+### §70.0 — pre-declaration for the `06b5818..` push, committed BEFORE any hosted log for the new head is opened
+
+Every literal below is written before any runner output for the new head was read, and is falsifiable as written. A
+prediction this round misses is owned in §70.1 as a **MISMATCH** with the printed value beside it, unsoftened. Numbers
+that are not predictions — arithmetic, cited line ranges, local measurements — are labelled as such, because a ledger
+that hides which is which cannot be checked later.
+
+**What this round adds, and what it refuses to touch.** Four test-side artifacts and one fixture: G1 a Dart carried-field
+guard for `_retarget`, G2 a Swift caption-recipe *layout* pin derived rather than transcribed, G3 the fifth malformed
+caption list in the Swift refusal table, I-1 shared `sub:` recipe vectors read by all three suites (phase 1 only: format,
+purity, the fixture's own rules, and a printed digest). No product behavior, no parser wiring (§54.4's parser round is
+still owed), no `.github/` path, no `Sources/**` path, no `webos_app/**` path, no persisted key, no disclosure or Persian
+copy, no fixture byte under `Tests/fixtures/**` that already existed, no floor or pin moved.
+
+**(a) Code numstat, measured from `git diff --numstat` in the working tree before commit.** These are the five code paths
+this push carries, with the exact shape of each:
+
+| path | added | deleted |
+| --- | --- | --- |
+| `Tests/live-foundation/main.swift` | 108 | 9 |
+| `Tests/webos/channel_identity.test.js` | 54 | 0 |
+| `flutter_app/test/live_contracts_test.dart` | 81 | 0 |
+| `flutter_app/test/live_source_composer_test.dart` | 150 | 0 |
+| `Tests/fixtures/subtitle-tracks/recipe_vectors.json` | 74 | 0 (new file) |
+
+The nine Swift deletions are eight comment lines and one tuple line: `("…", "a non-boolean caption flag")` is re-emitted
+identical but for a trailing comma, which is what makes the fifth row legal. No assertion line is deleted anywhere, so no
+count in this round goes down.
+
+Push-range arithmetic, which is the falsifiable half: `git diff --numstat 06b5818..HEAD` after this commit lists **exactly
+eight paths** — the five above, plus `EXECUTION_LOG.md`, `docs/reports/OVERNIGHT_EXECUTION_STATE.md` and this file — and
+**exactly nine deletions in total, all nine in `Tests/live-foundation/main.swift`**. The range is two commits,
+`3074f30` (`EXECUTION_LOG.md 63/0`, `OVERNIGHT_EXECUTION_STATE.md 52/0`, this file `125/0`) and this round's, and every
+ledger line in it is an append. A tenth path, or any deletion in a ledger, means the append-only claim is false and §70.1
+says so.
+
+**(b) webOS census.** Predicted, from job `node --test Tests/webos/` (`ci.yml:178`, the only site that runs the suite):
+`1..274`, `# tests 274`, `# suites 0`, `# pass 274`, `# fail 0`, `# cancelled 0`, `# skipped 0`, `# todo 0`, and 274
+`# Subtest:` rows, 274 `ok` rows, 0 `not ok` rows. Arithmetic `273 + 1`, the `+1` being the single appended
+`test('the shared caption recipe vectors mint a pure, namespaced digest on this port', …)` in
+`Tests/webos/channel_identity.test.js` (file count 70 → 71 `^test(`). `Tests/webos/**` gains no file, so
+`EXPECTED_FILES` (`Tests/webos/language_ceiling.test.js:197`) has no reason to move, and no app-bundle JS changes so the
+CEILING_SUITES list is untouched.
+
+*Ordinals are not pinned.* The new guard sits at the end of the alphabetically-first suite file, so it is expected to
+print at `ok 71` and to shift every later file's ordinals by exactly one, but that is recorded as an explainable pattern
+rather than a scored prediction: `channel_identity.test.js` holds 70 rows at `06b5818` and the merged stream is global.
+§68.1 already established the convention by citing `ok 161`, `ok 118/119` and `ok 27/28/29` as runner artifacts that
+drifted; guards are carried by title.
+
+**(c) Swift harness.** Predicted for job `macOS arm64 typecheck` (`ci.yml:145` then `:151`):
+`==> live foundation assertions: 1001 (floor 833)`, with the harness's own `print("assertions: \(assertionsRun)")`
+(`main.swift:3338`) reporting the same `1001`, and `typecheck OK (54 files)` — twice, because `build-macos.yml:108` runs
+`scripts/typecheck.sh` on the Build leg too. The `54` is `Sources/**/*.swift`, and no `Sources/**` path is in this range.
+
+The `1001` arithmetic, against the counter sites the harness actually increments (`check` `:28`, `expectThrows` `:43`,
+`expectSchemaError` `:53`, `expectDataCorrupted` `:68`, `mutated` `:98`, plus `:1875`; `must` and `fail` do **not**
+increment, which is why the two `must` fixture reads below add nothing):
+
+- base at `06b5818`: **971** (§69.1, printed at `142457287183`:326).
+- G3: **+1** — the fifth tuple runs once through the `for defect in malformedTrackLists` loop at `:667`, one
+  `expectThrows` each.
+- G2: **+3** — the three `check` calls at `:756`, `:760`, `:764`.
+- I-1: **+26** — `1` exists-precondition, `1` vector-count self-statement, `1` rule-count self-statement, `1` literal
+  `6`-and-`5`, `6 × 2 = 12` from the vector loop (purity plus shape), `5 × 2 = 10` from the rule loop (pair arity plus
+  the equal/distinct verdict; all five rules carry a recognized kind, so none reaches `fail`, which adds nothing).
+- Total: `971 + 1 + 3 + 26 = 1001`.
+
+`MIN_ASSERTIONS=833` (`Tests/live-foundation/run.sh:85`) stays where it is; `1001` is a print, not a floor, and this round
+does not edit the harness's floor to absorb anything.
+
+**(d) Flutter.** Predicted for `flutter test` at its two sites (`ci.yml:124` and `build-android.yml:150`):
+`🎉 297 tests passed, 1 skipped.` in **both** jobs. Arithmetic `295 + 1 + 1`, the additions being
+`the re-parenting copy carries every persisted field, including the caption list`
+(`flutter_app/test/live_source_composer_test.dart:472`) and
+`the shared caption recipe vectors mint a pure, namespaced digest on this port`
+(`flutter_app/test/live_contracts_test.dart:321`); the skip count is unchanged because no test was marked, skipped or
+removed. `flutter analyze` at three sites (`ci.yml:122`, `build-android.yml:148`, `build-windows.yml:64`) is predicted to
+print `No issues found!`; the seconds are not a pin, and the ruleset is unchanged (`flutter_lints: ^6.0.0`, no
+`analysis_options.yaml` edit).
+
+**(e) Vector print targets — format and presence only, values explicitly unknowable.** Each suite instance prints one
+line per vector, six per instance, four instances, so eighteen distinct digest strings and twenty-four printed lines:
+
+- Swift `Tests/live-foundation/main.swift:826` (`print`) → live-foundation job only: six lines of the exact form
+  `caption recipe vector <id> -> sub:<32 lowercase hex>`.
+- webOS `Tests/webos/channel_identity.test.js` (`t.diagnostic`) → webOS job: the same six strings, each TAP-prefixed
+  `# `.
+- Dart `flutter_app/test/live_contracts_test.dart:362` (`debugPrint`) → the CI Flutter job **and** the Android build job,
+  six in each.
+
+`<id>` is one of `absent-optionals`, `empty-spelling`, `language-only`, `language-and-name`, `non-ascii-name`,
+`other-source`. **The hex values are not predicted and cannot be**: the GitHub-only mandate forbids computing them
+locally, so a value written into this section would be an unverified guess rather than a pin. §70.1 transcribes the
+printed strings verbatim, and the *next* round pins cross-port equality from that transcription. What is falsifiable here
+is the count, the prefix, the ` -> ` separator and the thirty-two-lowercase-hex body. `vec-nπme` is the one vector whose
+name is non-ASCII, so its printed digest is the line that shows whether a port hashed UTF-8 bytes; the string itself
+never appears in the log, only its digest.
+
+**(f) Build artifact inventory — the question this round asks rather than answers.** Ten artifacts are expected on the
+Build run, the same ten names `06b5818` printed: `release-Windows-2.0.0-22`, `CCloud-windows-x64-setup`,
+`CCloud-windows-x64-compat`, `release-webOS-2.0.0-22`, `release-macOS-2.0.0-22`, `windows-smoke-compat-evidence`,
+`release-Android-2.0.0-22`, `windows-smoke-evidence`, `windows-installer-smoke-evidence`, `CCloud-windows-x64`. The names
+are stable because the suffix comes from `version.json` (`2.0.0`, build `22`), rendered at `build-android.yml:414` and its
+siblings, and no version path is in this range; CI `0` and Quality `0` artifacts. Ids and byte counts are recorded as
+printed and are never pins (§66.2, §69.1). A leg that goes red removes its own artifacts, and §68.1's precedent stands:
+that is a finding about the run, and it will be reported as one rather than described as an unexpected artifact count. The
+Windows install-and-launch proof (`OK: setup.exe installed CCloud …`) is expected to repeat because nothing in the Windows
+leg changed, and it is transcribed, not counted.
+
+**(g) Owner decisions this round carries without touching.** (1) a `@visibleForTesting` seam on `_retarget`, which is the
+only way G1's runtime drive could exist and which edits production code; (2) macOS UI wiring for the caption menu;
+(3) persisted key names, including whether `selectedSubtitleTrackId` ships as spelled; (4) disclosure and user-facing
+Persian copy; (5) `libmpv` vendoring or caching for the Android/Windows legs; (6) a bounded retry policy for the upstream
+asset fetch. None is an engineering gap, and none is answered here.
+
+**(h) Citation drift this section itself creates.** Insertions at `main.swift:745-842` move every later anchor in that
+file by `+99`: the eleven-case composer pin §69/§70 both cite at `main.swift:2726` is now `:2825`, and any `main.swift`
+line above `:747` quoted by an earlier section still resolves as printed *for its own commit*. No gate parses a prose
+line number, and this round edits no historical citation — it records the shift so a later reader does not mistake the
+delta for an edit.
+
+**(i) Non-pins, restated so a green run cannot be over-read.** `node --check` on the edited webOS suite and a JSON parse
+of the new fixture were run locally; both are disclosed as local syntax checks and are **NOT VERIFIED** evidence for
+behavior. Interop of a document written by one port and read by another stays **NOT VERIFIED**: `recipe_vectors.json` is
+new, identical bytes, and read by all three suites, but it is an *inputs* fixture — no port reads anything another port
+wrote, so the §54.4 shared-fixture interop round is still unstarted. G1's red-on-drop reasoning is **INFERRED/STATIC**.
+`schemaVersion` is still `1`, a source record still spells eighteen fields, `composer_cases.json` still carries eleven
+cases and its bytes are unchanged, and the 45 device-matrix cells remain `Not tested` exactly as §69.1 left them.
+
+**(j) Three of the brief's premises were wrong about the code, found before any log was read.** These are stated here,
+not in the settle, because they change what this round can deliver rather than what a runner printed.
+
+- **G2 asked for an argument-order guard that already exists.** `main.swift:721-725` already refuses
+  `subtitleTrackId(sourceId: "s-tracks", language: "fas", name: "eng") == subtitleTrackId(sourceId: "s-tracks",
+  language: "eng", name: "fas")`, so "the `:700-722` block only self-compares" is not accurate: it self-compares, compares
+  across sources, and compares across a field swap. The residual gap was the one §69.1's (b) never named — no port-local
+  *layout* pin, i.e. nothing tying the id to `sub:` over the digest of the newline-joined key. That is what `:756-767`
+  adds, derived through `StableKeyHash.hash` so the file still declines a frozen hex string.
+- **G1's runtime drive is unreachable from a test without editing production code.** `_retarget` (`:314`) and
+  `_mergeState` (`:225`) are library-private, the public surface (`composeLiveRows` `:90`,
+  `composeLiveRowsWithIssues` `:100`) returns `LiveTvChannel` rows that have no caption field, and
+  `builtin_catalog_adapter.dart:96-110` mints every built-in source with the default empty list, so no existing input can
+  reach the copy with a non-empty caption list. The guard that ships is therefore the field-completeness reading of the
+  same risk — `_retarget`'s argument list against the codec's emitted key set — and it is labelled STATIC. The runtime
+  version needs the `@visibleForTesting` seam in (g)(1); that is an owner decision, and this round did not make it.
+- **The fixture brief said "≥3 cases"; three would have made two of its own rules unscoreable.** Equality rules isolate a
+  field only when the paired vectors differ in that field and nothing else, so the shipped fixture has six vectors and
+  five rules, one per dimension the recipe is claimed to honor: the two spellings of nothing, a stated language, a stated
+  name, a multi-byte name, and a second source. Each reader asserts `6`/`5` as well as the file's self-stated
+  `vectorCount`/`ruleCount`, so a seventh vector added for one port cannot sit unread by the other two.
+
+**(k) Order of operations for the rest of the round.** Commit the five code paths with the three §70.0 ledger appends as
+one commit; resolve the push-handoff security step under its own rules; make exactly one fast-forward push of
+`06b5818..HEAD`; confirm with `git ls-remote` that dev moved to this commit and `main` is still
+`6dfd925095b0090b623443f396388fd4d552db63`; then, and only then, open logs — for runs whose `head_sha` equals the new
+head, at job level, never from run-level state or elapsed time. §70.1 then transcribes every literal above as MATCH or
+MISMATCH, transcribes the printed digests for the next round's pin, and stays unpushed per §65.3.
 

@@ -4540,3 +4540,77 @@ behavior, sentence, digit or setting changed - observability only, and the recor
   `51ddc65..06b5818`, and a settle record ships with the next round's own pre-declaration. Verdict: **SETTLED — ONE PUSH,
   FOUR OF FOUR LITERALS MATCH, ANDROID INSTALLABLE HEAD ADVANCED, ZERO PRODUCT BEHAVIOR CHANGED.**
 
+## 2026-12-01 (full-stack engineer, task #126 round §70) - §70.0: three reviewer guards and one shared caption-recipe vector fixture are staged as one push, every hosted literal below is written before any log for the new head exists, and the §68.1 Flutter item closes on evidence already on the ledger
+
+- **Authority and scope of this entry.** One commit, then exactly one fast-forward push of `06b5818..HEAD`, then job-level
+  log reading, then §70.1 as the new unpushed tail. No product code, no `Sources/**`, no `webos_app/**`, no `flutter_app/lib/**`,
+  no workflow file, no `.github/` path, no parser wiring, no floor, no pin, no version path, no disclosure or Persian copy.
+  No force-push, no second push, no rerun, no `workflow_dispatch` — a second push would cancel this branch's in-flight runs
+  and spend the round's evidence. No local build, test, analyze, render, package or mutation workload was run; the two
+  local checks that were run (`node --check Tests/webos/channel_identity.test.js`, a Python JSON parse of the new fixture)
+  are syntax checks only, disclosed as local, and carry **NOT VERIFIED** for behavior.
+- **Step 1 preconditions, and the two brief numbers that are not facts.** The §69.1 tail was **already committed** before
+  this round opened, as `3074f30` — its numstat is log `63/0`, state `52/0`, plan `125/0` (240 insertions, 0 deletions),
+  not the `+235 insertions / 0 deletions` the brief carried. It was therefore not re-committed: re-committing an existing
+  commit is a rewrite, and the round's rule is append-only. It travels with this push rather than going on its own, per
+  §65.3. The second number: `Tests/fixtures/subtitle-tracks/recipe_vectors.json` is new, so no existing fixture byte
+  changed anywhere, and `composer_cases.json` was neither read into a new case nor touched.
+- **§68.1's open Flutter item is closed on transcribed evidence, not on re-reading.** At `06b5818` the `2cc72a2` repair
+  carried `flutter_app/test/channel_identity_test.dart:687`, `:689` and `:691` onto runners: the case
+  `association a merge carries the caption list, and the re-parented record still spells eighteen fields` printed green at
+  `142457287229`:1189 (CI `46593637433`) and `142457287979`:1663 (Build `46593637421`). The historical §68.1 sentence stays
+  as written; the dated addendum sits at the end of §68.1 in the plan ledger. `_retarget`'s copy is a different call site
+  and is what G1 addresses.
+- **G1 — shipped as a static field-completeness guard, because the requested runtime drive does not exist.**
+  `_retarget` (`flutter_app/lib/core/live_source_composer.dart:314`) and `_mergeState` (`:225`) are library-private; the
+  public surface (`:90`, `:100`) returns `LiveTvChannel` rows, which have no caption field; and
+  `builtin_catalog_adapter.dart:96-110` mints every built-in source with the default empty list. So no test input reaches
+  the copy with a non-empty `subtitleTracks` unless production code grows a `@visibleForTesting` seam — owner decision,
+  listed and not made here. What ships (`live_source_composer_test.dart:472`) reads `_retarget`'s constructor argument
+  names out of this port's own source and compares them, as a set, against the keys `LiveCatalogMigration.encode` emits
+  for the same record — the codec defines persistence, so the guard follows the contract instead of a hand-written list.
+  It asserts `subtitleTracks` is among them, that the set is exactly eighteen names, and that every non-override entry
+  reads `source.<name>` rather than restating a fresh value. Red on both mutations that matter: dropping `:336` removes a
+  name from the set; keeping the name with `const []` fails the value equality. Reasoning **INFERRED/STATIC**, and the
+  same file proves the gap is Dart-only: `webos_app/app/js/live_source_composer.js:224` copies with `shallowCopy(source)`
+  and `Sources/Core/LiveSourceComposer.swift:232` mutates two fields on a whole-record copy, so neither can drop one
+  field while naming the others.
+- **G2 — a layout pin, derived rather than transcribed.** The brief asked for an argument-order guard; `main.swift:721-725`
+  already refuses a language/name swap, so the premise was stale and the real residual gap was that no port pinned the
+  *joined key*. `main.swift:756-767` adds three `check`s: the id equals `"sub:" + StableKeyHash.hash("s-tracks\nfas\n…")`
+  for the documented key, differs when the separators are withdrawn (three fields folded into one run), and differs when a
+  newline is moved inside the language (a value cannot impersonate the separator). No new external constant, no frozen
+  digest — the expected value is computed by the same `StableKeyHash` the recipe uses, so a deliberate recipe change stays
+  one reviewed edit instead of a subtitle suite going red on a hex string.
+- **G3 — parity row, not a new rule.** `main.swift:348-354` carried four malformed caption lists while
+  `Tests/webos/live_contracts.test.js:694-698` and `flutter_app/test/live_contracts_test.dart:242-248` carried five. The
+  missing one, `[{"trackId":7}]` / `a caption id that is not a string`, is added and the two stale comments ("Four ways",
+  "Four malformed lists") corrected with it. `expectThrows` increments the census once per row, so the loop now adds one.
+- **I-1 — one shared fixture, three readers, phase 1 only.** `Tests/fixtures/subtitle-tracks/recipe_vectors.json` (74
+  lines, new directory rather than `Tests/fixtures/multi-source/`, whose README pins its own file count in prose at
+  `:15`) holds **inputs only**: six `(sourceId, language, name)` vectors over the inert sentinels `vec-source-1`,
+  `vec-source-2`, `vec-lang`, `vec-name`, `vec-nπme`, plus five equality/distinctness rules and the file's own
+  `vectorCount`/`ruleCount`. Every rule isolates one field, which is why all vectors but `other-source` share
+  `vec-source-1`. No expected digest appears in the file or in any suite: a value computed on a developer machine would be
+  inadmissible under the GitHub-only mandate, so phase 1 asserts purity, the `sub:`-over-thirty-two-lowercase-hex shape,
+  the file's self-stated counts as literals, and each rule — then prints what it computed. Readers:
+  `main.swift:781-842`, the appended `channel_identity.test.js:1815`, and `live_contracts_test.dart:321-386`; all three
+  fail hard if the file is absent (`fileExists` check, `assert.equal(fs.existsSync…)`, `expect(…existsSync(), isTrue)`),
+  and all three ship in this one push.
+- **§70.0 predictions, written before any log for the new head exists.** webOS `1..274` with `# tests 274`, `# suites 0`,
+  `# pass 274`, `# fail 0`, `# cancelled 0`, `# skipped 0`, `# todo 0` (`273 + 1`, one appended test, no new suite file, so
+  `EXPECTED_FILES` has no reason to move). Swift `==> live foundation assertions: 1001 (floor 833)` from
+  `971 + 1 + 3 + 26` against the harness's own increment sites, and `typecheck OK (54 files)` on both macOS legs.
+  Flutter `🎉 297 tests passed, 1 skipped.` (`295 + 1 + 1`) in the CI job and again on the Android leg, with
+  `No issues found!` on all three analyze legs. Six printed `caption recipe vector <id> -> sub:<32 lowercase hex>` lines
+  per suite instance — Swift, webOS, and Dart twice — with **no value predicted**, because none is knowable before a run;
+  §70.1 transcribes them and the next round pins cross-port equality from that transcription. Ten Build artifacts under
+  the same ten names, because `version.json` (`2.0.0`, build `22`) is untouched and the suffix comes from it; CI `0`,
+  Quality `0`. No ordinal is pinned anywhere: the new webOS guard is expected at `ok 71` and every later-file ordinal at
+  `+1`, recorded as an explainable pattern per §68.1 and §69.1, with guards carried by title.
+- **Still open after this push, by design.** The `sub:` digest is now minted from the same bytes on three ports, but no
+  port reads a document another port wrote, so shared-fixture **interop stays NOT VERIFIED** and §54.4's interop round is
+  still unstarted; the parser round is still owed; `rendererCapability`, ASS/SSA, shaping and RTL stay **NOT VERIFIED**;
+  the 45 device cells stay `Not tested`; the upstream asset-access class stays intermittent and an owner decision; the
+  macOS UI wiring, persisted key names and disclosure copy stay owner decisions.
+

@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:ccloud/core/live_catalog_codec.dart';
 import 'package:ccloud/core/live_contracts.dart';
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_test/flutter_test.dart';
 
 // Most of this file drives the codec through `LiveCatalogMigration`, which is the entry
@@ -302,5 +303,85 @@ void main() {
       'ccloud.appearance',
       'ccloud.preferredQuality',
     ]));
+  });
+
+  // §70 item I-1, phase 1 — the shared caption recipe vectors.
+  //
+  // `Tests/fixtures/subtitle-tracks/recipe_vectors.json` holds inputs only: six named (source, language, name)
+  // triples and five equality or distinctness rules over them. All three ports read the same bytes and mint the
+  // digests with their own `subtitleTrackId`, so the fixture — not a copy of the recipe written three times — is
+  // what a cross-port identity claim rests on. Nothing here states an expected digest: the repository policy is
+  // hosted-only verification, so a value computed on a developer machine and frozen into a suite would be
+  // inadmissible rather than pinned. The `debugPrint` lines are the point of the round — a later one pins
+  // cross-port equality from the three job logs, exactly as the `golden stableKeyHash` lines in
+  // `Tests/live-foundation/main.swift` supplied the literals now asserted in `Tests/webos/playlist_parser.test.js`.
+  // This is the suite that reads it, not `channel_identity_test.dart`, because this is the file that already
+  // reaches `Tests/fixtures/**` through `dart:io` and already owns the caption refusal rows; adding a second
+  // loader to the identity suite would put the same fixture behind two different path idioms for no gain.
+  test('the shared caption recipe vectors mint a pure, namespaced digest on this port', () {
+    const String vectorPath = '../Tests/fixtures/subtitle-tracks/recipe_vectors.json';
+    expect(File(vectorPath).existsSync(), isTrue,
+        reason: '$vectorPath must exist for this suite to mean anything: a silently skipped vector group '
+            'reports green while guarding nothing');
+    final Map<String, Object?> doc =
+        jsonDecode(File(vectorPath).readAsStringSync(encoding: utf8)) as Map<String, Object?>;
+
+    final String namespace = doc['namespace']! as String;
+    final int digestWidth = doc['digestHexDigits']! as int;
+    expect(namespace, 'sub:',
+        reason: 'the fixture names the caption namespace so a port cannot silently rename the prefix the other two write');
+    expect(digestWidth, 32,
+        reason: 'and it names the digest width, which is the shared stableKeyHash output and not a per-port choice');
+    final List<Object?> vectors = doc['vectors']! as List<Object?>;
+    final List<Object?> rules = doc['rules']! as List<Object?>;
+    expect(vectors.length, doc['vectorCount'],
+        reason: 'the vector file states its own vector count, so a case added for one port cannot sit unread by another');
+    expect(rules.length, doc['ruleCount'], reason: 'and it states its own rule count for the same reason');
+    expect(doc['vectorCount'], 6, reason: 'this port reads the same six vectors the Swift harness and the webOS suite read');
+    expect(doc['ruleCount'], 5, reason: 'and the same five rules');
+
+    final Map<String, String> digests = <String, String>{};
+    for (final Object? rawVector in vectors) {
+      final Map<String, Object?> vector = rawVector! as Map<String, Object?>;
+      final Object? idValue = vector['id'];
+      final Object? sourceValue = vector['sourceId'];
+      final String id = '$idValue';
+      final String sourceId = '$sourceValue';
+      final String? language = vector['language'] as String?;
+      final String? name = vector['name'] as String?;
+      final String once = subtitleTrackId(sourceId, language: language, name: name);
+      expect(once, subtitleTrackId(sourceId, language: language, name: name),
+          reason: 'recipe vector $id is pure, so a refresh rebuilds the id a stored preference uses');
+      expect(once.startsWith(namespace), isTrue,
+          reason: 'recipe vector $id carries the caption namespace, so it can never be read as a source or member id');
+      expect(RegExp(r'^[0-9a-f]+$').hasMatch(once.substring(namespace.length)), isTrue,
+          reason: 'recipe vector $id is the caption namespace over lowercase hex digits');
+      expect(once.length - namespace.length, digestWidth,
+          reason: 'and exactly thirty-two of them, which is what makes it the shared digest rather than a port-local one');
+      digests[id] = once;
+      debugPrint('caption recipe vector $id -> $once');
+    }
+
+    for (final Object? rawRule in rules) {
+      final Map<String, Object?> rule = rawRule! as Map<String, Object?>;
+      final List<Object?> rawPair = (rule['pair'] as List<Object?>?) ?? <Object?>[];
+      final List<String> pair = rawPair.map((Object? value) => '$value').toList();
+      expect(pair.length, 2,
+          reason: 'a caption recipe rule names exactly two vectors, and this one names ${pair.length}');
+      final Object? kindValue = rule['kind'];
+      final String kind = '$kindValue';
+      final String? left = pair.length == 2 ? digests[pair[0]] : null;
+      final String? right = pair.length == 2 ? digests[pair[1]] : null;
+      expect(left, isNotNull, reason: 'a caption recipe rule names the vector "${pair[0]}", which this port never read');
+      expect(right, isNotNull, reason: 'a caption recipe rule names the vector "${pair[1]}", which this port never read');
+      if (kind == 'equal') {
+        expect(left, right, reason: 'the shared equality rule holds on this port: the two vectors it names mint one id');
+      } else if (kind == 'distinct') {
+        expect(left, isNot(right),
+            reason: 'the shared distinctness rule holds on this port: the two vectors it names cannot share an id');
+      } else {
+        fail('caption recipe rule kind "$kind" is not one of the two kinds the three ports agree on');
+      }
+    }
   });
 }
