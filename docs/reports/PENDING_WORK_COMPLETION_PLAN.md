@@ -6664,3 +6664,117 @@ the workflow-keyed concurrency group (`ci.yml:39-41`) makes a second push destro
 touched by this round, so there is nothing to syntax-check. GitHub Actions remains the only record of execution, and
 every device claim stays NOT VERIFIED.
 
+### §66.2 — settle: the Android step went green with no code change, and the same upstream asset-download class then took the Windows leg instead
+
+Read only after §66.2.0 was committed and pushed, so the declarations above are falsifiable rather than retrospective.
+This is the tail push of task #121 plus its own pre-declaration, and it did exactly what §66.2.0 said a ledger-only
+retry would do: it moved the Build verdict without moving a line of code.
+
+**Pushed head, gate and range.** One push, `2306f83..e1aa7233f4fb8b6e1316e3683216e42f34256422`, no re-run, no second
+push. Measured before pushing: dev `2306f83…` (= my merge base), `main` `6dfd925095b0090b623443f396388fd4d552db63`,
+`git status --porcelain` empty, `total_count` `0` for `in_progress` and `0` for `queued`; verified after with
+`ls-remote`, and `main` still unmoved. Per commit, with ledger deletions from
+`git show --format="" -U0 <sha> -- EXECUTION_LOG.md docs/reports | grep -c '^-[^-]'`:
+
+| Commit | Content | Numstat | Ledger deletions |
+|---|---|---|---|
+| `c409dd5` | §66.1 settle (#121) | plan `131/0` | **0** |
+| `252f3c0` | task #121 standing records | `EXECUTION_LOG.md` `54/0`, `OVERNIGHT` `61/0` | **0** |
+| `e1aa723` | §66.2.0 pre-declaration | plan `59/0` | **0** |
+
+Range total `EXECUTION_LOG.md` `54/0`, `OVERNIGHT_EXECUTION_STATE.md` `61/0`,
+`PENDING_WORK_COMPLETION_PLAN.md` `190/0` (`131 + 59 = 190`), and **zero** files under `webos_app/`, `Sources/`,
+`flutter_app/`, `Tests/`, `.github/`, `scripts/`. **The numstat correction the leader asked for is confirmed against my
+own measurement**: the tail is three files including plan `131/0`, and my #121 answer's «`54/0` + `61/0`» was a
+per-commit figure for `252f3c0` that read like a range figure. Recorded here, not rewritten there.
+
+**Runs and terminal states (attempt 1, read as job status, never as elapsed time).** CI `46566690341`
+`completed/success` — `142367316540` macOS arm64 typecheck, `142367316094` Flutter analyze and tests, `142367316354`
+webOS static JS/JSON/service validation, `142367316476` Version and canonical metadata, `142367317628` Live API
+verification `completed/skipped`. Quality `46566690397` `completed/success` — `142367316415` Required NOTICE files,
+`142367316464` Dependency vulnerability scan, `142367316427` Workflow lint, `142367316453` Secret scan,
+`142367316366` Repository hygiene, `142367316151` Version consistency: six for six. Build `46566690485`
+**`completed/failure`** — `142367317730` Android/TV universal APK + AAB **`completed/success`**, `142367317445` webOS
+IPK, `142367317793` macOS arm64 build, `142367317753` Windows Dart analyze: four green;
+**`142367317873` Windows release build `completed/failure`**; `142368092933` Windows runtime smoke test,
+`142368093251` Windows installer install + smoke test and `142368094681` Windows compatibility package (Skia)
+**`completed/skipped`** — downstream of the failed leg, not independent failures. So **four success, one failure, three
+skipped** where last round it was seven and one.
+
+**Predicted vs printed.**
+
+| # | Literal | Declared (§66.2.0) | Printed at `e1aa723` | Delta |
+|---|---|---|---|---|
+| 1 | webOS census | `264/0/264/0/0/0/0` + 264/264/0 rows | `# tests 264`, `# suites 0`, `# pass 264`, `# fail 0`, `# cancelled 0`, `# skipped 0`, `# todo 0`; 264 `# Subtest:`, 264 `ok`, 0 `not ok` | **0** |
+| 2 | Guard rows | titles of `ok 161` / `ok 162` | both printed verbatim, as their `ok` row and their `# Subtest:` header | **0** |
+| 3 | Swift | `typecheck OK (54 files)` + `922 (floor 833)` | both printed verbatim | **0** |
+| 4 | Flutter | `No issues found!` + `288 passed, 1 skipped` | `No issues found! (ran in 12.6s)`, `🎉 288 tests passed, 1 skipped.` | **0** |
+| 5 | Quality | six jobs green | six jobs `completed/success` | **0** |
+| — | Build | **deliberately unpredicted**, two branches | Android green (branch 1); Build overall red on a **different** leg | see below |
+
+**Branch 1 fired for Android, and it is proven transient.** Job `142367317730` printed four `Downloading file from:`
+lines for the same upstream `media-kit/libmpv-android-video-build` `v1.1.7` assets — including
+`default-arm64-v8a.jar`, the exact asset that returned HTTP **618** at `2306f83` sixty minutes earlier — and then the
+full proof set: `applicationId=com.ccloud.ccloud versionName=2.0.0 versionCode=22`,
+`ok: APK manifest contains android.software.leanback`, `ok: APK badging contains leanback-launchable-activity`,
+`ok: merged manifest contains @drawable/tv_banner`, `APK/AAB legal assertions passed: 14 files per package`. The
+artifact is restored: **`release-Android-2.0.0-22`, id `15449361331`** (`126541434` bytes, a non-pin). Per §66.2.0's
+rule this means the Android rows of the device matrix are **installable-at-this-head again** — installable, still not
+installed: no device was touched, so they remain `Not tested`.
+
+**What §66.2.0 did not anticipate, and where I was wrong.** I tied the whole Build verdict to one leg. The Windows
+release build then failed on job `142367317873`, so the heading I had pre-authorised —
+`DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED` — **does not apply**, and I am not using it. This round's mis-declaration
+is narrower than §66.0's "ten artifacts" one but the same kind of error: I treated "is Android green?" as the only
+question Build asks. The failure is this, verbatim:
+
+```
+CMake Error at flutter/ephemeral/.plugin_symlinks/media_kit_libs_windows_video/windows/CMakeLists.txt:43 (message):
+  D:/a/CCloud/CCloud/flutter_app/build/windows/x64/mpv-dev-x86_64-20230924-git-652a1dd.7z
+  Integrity check failed, please try to re-build project again.
+Call Stack (most recent call first):
+  flutter/ephemeral/.plugin_symlinks/media_kit_libs_windows_video/windows/CMakeLists.txt:77 (download_and_verify)
+Unable to generate build files
+```
+
+**The two reds are one class of failure, and that is the actual finding of this round.** Both come from `media_kit`'s
+build-time `libmpv` **asset fetches from GitHub release assets**, in packages we do not control: on Android,
+`media_kit_libs_android_video-1.3.8/android/build.gradle:83` got HTTP 618 for a `.jar`; on Windows,
+`media_kit_libs_windows_video`'s `download_and_verify` got a `.7z` that failed its own hash check — a truncated or
+corrupted body, not a bad pin. The upstream message is literally "please try to re-build project again". Three heads
+now show the signature moving: green both legs at `a6aed88`, Android red at `2306f83`, Android green and Windows red at
+`e1aa723` — with `pubspec.lock` byte-identical across all three. **Stated as the leader required: two consecutive red
+Build runs on one day is NOT proof of non-transience in the strong sense**, and here it is weaker than that, because the
+*same* leg did not fail twice — Android recovered on its first retry. What the repetition establishes is that a
+third-party CDN fetch sits inside our release path with no retry and no cache, and that the failing leg is chosen by
+luck; that is a **dependency-availability issue requiring an owner decision**, not an engineering failure and not a
+code defect I can see in this repository.
+
+**Artifacts at this head: three, not nine.** `release-Android-2.0.0-22` `15449361331`,
+`release-macOS-2.0.0-22` `15448911527`, `release-webOS-2.0.0-22` `15448206666`. Every Windows artifact is absent at
+this head — `release-Windows-2.0.0-22`, `CCloud-windows-x64`, `CCloud-windows-x64-compat`,
+`CCloud-windows-x64-setup`, and the three smoke-evidence sets — because their legs are downstream of the failed build.
+**The last head carrying the full Windows installer install-and-launch proof is `2306f83`** (§66.1), and the last head
+carrying both Windows and Android proofs is `a6aed88` (§65.1); nothing about this round invalidates either.
+
+**Ledger integrity and restraint.** No `MIN_ASSERTIONS`, `EXPECTED_FILES`, ceiling `LEDGER`, assertion floor or fixture
+was touched; no assertion was weakened, skipped or deleted; no re-run, no second push, no mitigation of any kind was
+attempted. Per §65.3's rule this section and the task #123 standing records stay **local**, as the tail of the next
+round — which means the next docs-only push is again the free retry, and it now has a second thing to settle: whether the
+Windows leg clears on an unchanged tree the way Android just did.
+
+**Status heading for this round: DEVELOPMENT SUITES VERIFIED, ONE BUILD LEG RED (Windows release build; Android
+restored) — RELEASE BLOCKED.** Carried limits unchanged in every particular: §C development-accepted and device-open;
+§57.4 superseded with no guard code; `player.js` byte-unchanged; the guard counterfactual an open method gap; NB-3 and
+the Swift decode-direction round-trip strengthening queued; the two §64.4 parser defects unfixed contract defects with
+zero production call sites on all three ports; all 45 device-matrix cells `Not tested`; real subtitle playback,
+`rendererCapability`, Round D round-trip and migration, Round C2 stale/cancellation lifecycle, ASS/SSA, Persian and
+Arabic shaping, and RTL and mixed RTL/LTR rendering all NOT VERIFIED; and the four owner decisions (internal Iran
+catalogue, macOS count-only disclosure copy, activating `automaticFailoverEnabled`, authorising external source probing)
+plus the two new pending ones below.
+
+**Owner decisions now pending because of this round, recorded as decisions and not acted upon:**
+(1) whether to vendor or cache the `media_kit` `libmpv` assets instead of fetching them at build time, and
+(2) whether to add a bounded retry to the Android/Windows legs in `.github/`. Both touch workflow files, so both are
+outside a docs-only round and neither is proposed as a fix here — the evidence for them is §66.1 plus this section.
+
