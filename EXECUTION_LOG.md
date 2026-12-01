@@ -4614,3 +4614,68 @@ behavior, sentence, digit or setting changed - observability only, and the recor
   the 45 device cells stay `Not tested`; the upstream asset-access class stays intermittent and an owner decision; the
   macOS UI wiring, persisted key names and disclosure copy stay owner decisions.
 
+
+## 2026-12-01 (full-stack engineer, task #126 round §70) - §70.1 settle: one push of `06b5818..24c04de`, webOS 274 and Swift 1001 hit exactly, the shared caption-recipe digests agree across all three ports on four runner instances, and the round's own Dart reader is the whole RED
+
+- **Attribution and the one push.** `git push origin ci/github-first-foundation` ran once and only once:
+  `06b5818..24c04de`, one commit on top of `3074f30`. `git ls-remote` after it returned dev =
+  `24c04de12c587d1c62f4a0ec8fa26007f698dd35` and `main` = `6dfd925095b0090b623443f396388fd4d552db63`, unmoved. No force,
+  no second push, no rerun, no `workflow_dispatch`. All three runs carry `head_sha=24c04de…`; every verdict below cites a
+  **job** id and a log line, never run state or elapsed time. Nothing was cancelled — the `06b5818` trio was already
+  terminal at 08:07:45Z.
+- **Job-level states.** CI `46604148642` failure: version `142492530853` green, webOS `142492531229` green, Flutter
+  `142492531520` **red**, live-api `142492532795` skipped, macOS typecheck `142492540880` green. Quality `46604148626`
+  success, six of six. Build `46604148719` failure, **seven of eight** green: only
+  `142492532688` Android/TV APK+AAB is red, and it is red on one test.
+- **Score, printed values verbatim.** webOS `# tests 274` / `# suites 0` / `# pass 274` / `# fail 0` / `# cancelled 0` /
+  `# skipped 0` / `# todo 0` at `142492531229:1562`-`1568`, with 274 `# Subtest:` rows, 274 `ok` rows and zero `not ok`
+  rows: **MATCH**. Swift `==> live foundation assertions: 1001 (floor 833)` at `142492540880:389` and `assertions: 1001`
+  at `:388`: **MATCH**, so the `971 + 1 + 3 + 26` enumeration of increment sites was right to the unit.
+  `typecheck OK (54 files)` twice — `142492540880:350`, `142492532716:593`: **MATCH**. `No issues found!` on all three
+  analyze legs — `142492531520:1118`, `142492532688:1336`, `142492532632:306`: **MATCH**. Twenty-four vector lines
+  (six each at `142492531229:540`-`545`, `142492540880:378`-`383`, `142492531520:1461`-`1466`,
+  `142492532688:1517`-`1522`): **MATCH**. Three **MISMATCH**es, stated plainly: Flutter printed
+  `296 tests passed, 1 failed, 1 skipped.` (`142492531520:1484`, `142492532688:1714`) where §70.0 predicted
+  `🎉 297 tests passed, 1 skipped.`; §70.0(e)'s "eighteen distinct digest strings" is wrong, the truth is six distinct
+  `vector → digest` strings and **five** distinct values because the fixture's own `equal` rule deliberately collapses two
+  vectors; and Build carries **nine** artifacts, not ten — `release-Android-2.0.0-22` never uploaded because the leg that
+  produces it went red, which §70.0(f) described as a mechanism and then failed to condition its own number on. CI and
+  Quality artifacts `0`/`0` as predicted, and the Windows install-and-launch proof repeats at `142495631740:268`.
+- **The RED is mine, in the test, and it failed closed.** `the re-parenting copy carries every persisted field, including
+  the caption list` threw `Bad state: the copy list has a line this guard cannot read as a field pair:
+  "hannelSourceRecord("` from `_retargetCarriedFields` (`test/live_source_composer_test.dart 573:7`, called at `:500`) on
+  both Dart legs. My helper found `ChannelSourceRecord(` and sliced from `open + 1`, one character after the `C` instead
+  of after the opening parenthesis, so the constructor name arrived as an unreadable first line. The strict reader did
+  what §70.0 promised it would do: it refused to return a quietly shorter list. Nothing in the product is implicated — no
+  `Sources/**`, `lib/**`, `webos_app/**` or `.github/**` path is in the range, and the only deletions anywhere are nine
+  comment-and-punctuation lines in `Tests/live-foundation/main.swift`. The repair is one line and must not relax the
+  reader.
+- **What the RED withholds.** G1 is **not delivered**: the carried-field comparison, the eighteen-key assertion and the
+  codec round-trip inside that body never executed, so `_retarget` (`live_source_composer.dart:314-337`, field at `:336`)
+  still has no hosted guard and the gap that round §69.1 named stays open; §70.1 in the plan downgrades G1's claim from
+  INFERRED/STATIC to "observed to fail closed on an unparseable line", which is all this round actually earned. The
+  **Android-installable head does not advance** — the last green Android leg is still `06b5818`, and CI on this branch is
+  red until the repair push lands.
+- **What the round bought.** G2 and G3 ran hosted and green, the shared fixture is read by all three suites behind an
+  exists-precondition, and the recipe agreement is now **runner-observed rather than inferred**: Swift, webOS and Dart
+  (twice) printed identical strings — `absent-optionals` and `empty-spelling` both `sub:33d62033d9f8c49fe13b744966e30083`,
+  `language-only` `sub:b8cc4d603d796c1c0f1b1de63bcde650`, `language-and-name` `sub:191f926e6f03680aec3355708db84f3e`,
+  `non-ascii-name` `sub:5bb3315c13eeb838a3d8b8e66c1c47cc`, `other-source` `sub:91b2d6a75fb3f3737a8604ed1289f5b7`. Those
+  are transcribed for the next round's phase-2 pin, and the non-ASCII row is the byte-hashing evidence.
+- **Carried corrections, unsoftened.** The three §70.0(j) premises stand as recorded (G2's swap guard already existed at
+  `main.swift:721-725`; G1's runtime drive needs an owner-level `@visibleForTesting` seam; the §69.1 tail was already
+  committed as `3074f30` at `240/0`, not `+235`). Added here: trusting an unexecuted helper is exactly the risk the
+  GitHub-only mandate creates, and a `node --check`-class check cannot see a slice off-by-one — this round spent its only
+  push to find its own test defect, which is the honest price of that policy rather than an exception to it.
+- **Unchanged by design.** `main` byte-identical; `MIN_ASSERTIONS=833` (`Tests/live-foundation/run.sh:85`), `EXPECTED_FILES`
+  (`Tests/webos/language_ceiling.test.js:197`), `schemaVersion` `1`, eighteen source fields and eleven composer cases all
+  unmoved, with the eleven-case Swift pin green at the drifted `main.swift:2825`; no pre-existing byte under
+  `Tests/fixtures/**` touched. Interop **NOT VERIFIED** (§54.4 shared-fixture round unstarted, parser round still owed);
+  `rendererCapability`, ASS/SSA, shaping, RTL **NOT VERIFIED**; 45 device cells `Not tested`; owner decisions —
+  `@visibleForTesting` seam, macOS UI wiring, persisted keys, disclosure copy, `libmpv` vendoring, bounded retry —
+  untouched. Local checks were syntax and arithmetic only: `node --check`, a JSON parse with a rule-sharpness audit,
+  `git diff --check`, numstat and `wc -l`.
+- **Tail state.** This entry, §70.1 in the plan and the task #126 §70.1 section in the state report are one local commit
+  that is **the new unpushed tail per §65.3**; the round's single authorized push was spent on `06b5818..24c04de`.
+  Verdict: **SETTLED — ONE PUSH, SEVEN OF TEN LITERALS MATCH, THREE OWNED AS MISMATCH, ONE TEST-SIDE RED GUARD TO REPAIR,
+  CROSS-PORT RECIPE AGREEMENT NOW RUNNER-PROVEN, ZERO PRODUCT BEHAVIOR CHANGED.**

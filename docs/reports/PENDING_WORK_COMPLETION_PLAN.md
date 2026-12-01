@@ -7921,3 +7921,134 @@ one commit; resolve the push-handoff security step under its own rules; make exa
 head, at job level, never from run-level state or elapsed time. §70.1 then transcribes every literal above as MATCH or
 MISMATCH, transcribes the printed digests for the next round's pin, and stays unpushed per §65.3.
 
+
+### §70.1 — settle (2026-12-01): two of the three §70.0 literal groups hit exactly, the third went RED on this round's own Dart reader, and the shared caption-recipe digests came off four runner instances byte-identical
+
+**Attribution, at job level.** One push was made for the whole round — `06b5818..24c04de`, a single commit on top of
+`3074f30` — and `git ls-remote` after it returned `refs/heads/ci/github-first-foundation` =
+`24c04de12c587d1c62f4a0ec8fa26007f698dd35` and `refs/heads/main` = `6dfd925095b0090b623443f396388fd4d552db63`, unmoved.
+No second push, no force, no rerun, no `workflow_dispatch`. Every run below carries `head_sha=24c04de…`, which is the
+attribution proof; run-level state was never substituted for job state, and no elapsed time was used as evidence. The
+push cancelled nothing: the `06b5818` trio was already terminal when these three runs were created at 08:07:45Z.
+
+- CI `46604148642` **completed/failure**: `Version and canonical metadata` `142492530853` success, `webOS static
+  JS/JSON/service validation` `142492531229` success, `Flutter analyze and tests` `142492531520` **failure**, `Live API
+  verification` `142492532795` skipped, `macOS arm64 typecheck` `142492540880` success.
+- Quality `46604148626` **completed/success**: six of six green — `142492537113` Version consistency, `142492537378`
+  Repository hygiene, `142492537408` Workflow lint, `142492537420` Dependency vulnerability scan, `142492537524` Secret
+  scan, `142492540081` Required NOTICE files.
+- Build `46604148719` **completed/failure**: **seven of eight** green — `142492532340` Windows release, `142492532632`
+  Windows Dart analyze, `142492532716` macOS arm64 build, `142492532739` webOS IPK, `142495631691` Windows runtime
+  smoke, `142495631740` Windows installer install + smoke, `142495631898` Windows compatibility (Skia) — and
+  `142492532688` `android / Android/TV universal APK + AAB` **failure**, on one test out of the whole suite.
+
+**Score against §70.0, with the values as printed.**
+
+| §70.0 item | predicted | printed on the runner | verdict |
+| --- | --- | --- | --- |
+| (b) webOS census | `1..274`, `# tests 274`, `# suites 0`, `# pass 274`, `# fail 0`, `# cancelled 0`, `# skipped 0`, `# todo 0`, 274 `# Subtest:` rows, 274 `ok`, 0 `not ok` | `142492531229:1562`-`1568` give the eight summary lines exactly; the job holds 274 `# Subtest:` rows, 274 `ok` rows, zero `not ok` rows | **MATCH** |
+| (c) Swift harness | `==> live foundation assertions: 1001 (floor 833)` and `assertions: 1001` | `142492540880:389` `==> live foundation assertions: 1001 (floor 833)`, `142492540880:388` `assertions: 1001` | **MATCH** |
+| (c) typecheck census | `typecheck OK (54 files)`, twice | `142492540880:350` and `142492532716:593`, both `typecheck OK (54 files)` | **MATCH** |
+| (d) Flutter test summary | `🎉 297 tests passed, 1 skipped.` in both jobs | `142492531520:1484` and `142492532688:1714`, both `296 tests passed, 1 failed, 1 skipped.` | **MISMATCH** |
+| (d) analyze sites | `No issues found!` × 3 | `142492531520:1118`, `142492532688:1336`, `142492532632:306` | **MATCH** |
+| (e) print volume | six lines per suite instance, four instances, twenty-four lines | six at `142492531229:540`-`545`, six at `142492540880:378`-`383`, six at `142492531520:1461`-`1466`, six at `142492532688:1517`-`1522` = 24 | **MATCH** |
+| (e) print arithmetic | "eighteen distinct digest strings" | six distinct `vector → digest` strings, five distinct digest *values* | **MISMATCH** |
+| (f) Build artifacts | ten names, the same ten `06b5818` printed | **nine**; `release-Android-2.0.0-22` is absent because the Android leg went red before its upload step | **MISMATCH** |
+| (f) CI / Quality artifacts | `0` and `0` | `0` and `0` | **MATCH** |
+| (f) Windows install proof | repeats | `142495631740:268` `OK: setup.exe installed CCloud and the installed binary passed the launch smoke test.` | **MATCH** |
+
+Artifacts as printed, names only for comparison and byte counts recorded rather than scored (§66.2: a byte count is never
+a pin): `release-Windows-2.0.0-22` 61077747, `CCloud-windows-x64-setup` 25847342, `CCloud-windows-x64` 35062524,
+`CCloud-windows-x64-compat` 35062478, `release-macOS-2.0.0-22` 23237555, `release-webOS-2.0.0-22` 1417192,
+`windows-installer-smoke-evidence` 696825, `windows-smoke-evidence` 458171, `windows-smoke-compat-evidence` 343162.
+
+**The RED, in full.** Exactly one test failed, on both Dart legs, with the same single line:
+
+```
+❌ flutter_app/test/live_source_composer_test.dart: the re-parenting copy carries every persisted field, including the caption list (failed)
+Bad state: the copy list has a line this guard cannot read as a field pair: "hannelSourceRecord("
+  test/live_source_composer_test.dart 573:7   _retargetCarriedFields
+  test/live_source_composer_test.dart 500:41  main.<fn>
+```
+
+(`142492531520:1401`-`1404`, `142492532688:1419`-`1421`.) The cause is in the test, not in the product: my helper located
+the constructor call with `text.indexOf('ChannelSourceRecord(', signature)` and then sliced the argument list from
+`open + 1`, which is one character *after* the `C` instead of after the opening parenthesis. So the first sliced line was
+`hannelSourceRecord(`, which is not a `key: value` pair, and the strict reader threw. Nothing else in the round failed:
+`total == 298` is still the predicted collection (`295 + 1 + 1`), the other new Dart test passed at `142492531520:1460`
+and `142492532688:1516`, and both `flutter analyze` legs stayed clean, so the file compiles and the reader's own
+`StateError` path is what went red — the guard refused to return a silently shorter list, which is the behavior §70.0
+claimed for it. The repair is one line, and it must not be made by relaxing the reader: find the `(` after the
+constructor's name and slice from after that, keeping the "every line is a field pair" rule intact.
+
+**What that RED does and does not undo.** It does not touch the catalog contract, the caption recipe, or any shipped
+byte: no `Sources/**`, no `lib/**`, no `webos_app/**`, no `.github/**` path is in this range, and the only deletions in
+the whole push are nine comment-and-punctuation lines in `Tests/live-foundation/main.swift`. It does mean (i) **G1 is not
+delivered**: the carried-field comparison, the eighteen-key assertion and the round-trip through the codec inside that
+test body never executed, so `_retarget`'s argument list remains a *static* reading with no hosted verdict, and the gap
+G1 was written for stays open; (ii) the **Android-installable head does not advance** — the last head whose Android leg
+was green is still `06b5818`, exactly as §68.1's red round left it once and §69.1's green round repaired; (iii) CI is red
+on the dev branch, which is the branch every later verification push reuses. What *is* delivered stands on its own: G2
+and G3 ran hosted and green, the shared fixture is read by all three suites with a hard precondition, and the webOS and
+macOS legs of the Build run are green at `24c04de`. One distinction keeps the loss bounded: the *codec* side of the same
+risk stayed hosted-proven, because `association a merge carries the caption list, and the re-parented record still spells
+eighteen fields` printed green again on both Dart legs (`142492531520:1424`, `142492532688:1442`), so the eighteen-key
+`row.keys.length` pin at `flutter_app/test/channel_identity_test.dart:687` still holds at this head. What has no verdict is
+specifically `_retarget`'s own constructor list, which is the call site §69.1 named and this round tried to cover.
+
+**The transcribed digests — this round's durable output, and the reason the round was worth pushing.** Four independent
+runner instances printed the same six strings, from three different ports' implementations of the recipe over one
+identical fixture file:
+
+| vector | printed id |
+| --- | --- |
+| `absent-optionals` | `sub:33d62033d9f8c49fe13b744966e30083` |
+| `empty-spelling` | `sub:33d62033d9f8c49fe13b744966e30083` |
+| `language-only` | `sub:b8cc4d603d796c1c0f1b1de63bcde650` |
+| `language-and-name` | `sub:191f926e6f03680aec3355708db84f3e` |
+| `non-ascii-name` | `sub:5bb3315c13eeb838a3d8b8e66c1c47cc` |
+| `other-source` | `sub:91b2d6a75fb3f3737a8604ed1289f5b7` |
+
+Three consequences, stated at the width the evidence supports. First, the `equal` rule holds on all three ports: nil and
+empty-spelled optionals mint one id, so a persisted choice cannot split by spelling. Second, `non-ascii-name` proves
+cross-port UTF-8 byte hashing rather than code-unit hashing, because that vector's name is the non-ASCII one and the
+digest agrees across Swift, Dart and Node. Third, cross-port equality of the recipe is now **runner-observed**, not
+inferred from three readings of one source file; the next round's phase-2 pin is therefore a transcription task with the
+values above, and the earlier statement that a locally computed digest would be inadmissible is unaffected — these came
+off the runners. Five distinct values for six vectors is expected: two vectors are *meant* to collide, and §70.0(e)'s
+"eighteen distinct" was my arithmetic, not the fixture's claim.
+
+**Corrections carried forward, unsoftened.** From §70.0(j), still true and still mine: the brief's G2 premise was wrong
+— a field-swap guard already existed at `main.swift:721-725`, so G2's contribution is the *layout* pin at `:756-767`, now
+hosted-green; the brief's G1 premise was unreachable as specified — `_retarget` is library-private and no public input can
+hand it a non-empty caption list, so the shipped guard is the field-completeness reading plus a `@visibleForTesting` seam
+that remains an owner decision, and this round proved only that the reader fails closed; and the §69.1 tail this round was
+told to commit was already committed as `3074f30` with numstat `240/0`, not `+235`. Newly owned here, also unsoftened:
+the `297 passed` prediction was wrong because I trusted a helper I had never executed, which is the exact failure mode the
+GitHub-only mandate makes unavoidable — no local `flutter test` was permitted, and a syntax check cannot see an
+off-by-one in a slice, so the round spent its single push to learn its own test's defect; the ten-artifact prediction
+scored nine because I pinned the count without conditioning it on the leg that went red, even though §70.0(f)'s own
+sentence described that mechanism; and the "eighteen distinct" phrasing counted lines across ports that the fixture's
+equality rule deliberately collapses.
+
+**Unchanged scope facts.** `main` is byte-identical. No floor or pin moved: `MIN_ASSERTIONS=833`
+(`Tests/live-foundation/run.sh:85`) is untouched and the harness printed `1001` above it; `EXPECTED_FILES`
+(`Tests/webos/language_ceiling.test.js:197`) is untouched and no app-bundle JS changed; `schemaVersion` is still `1`; a
+source record still spells eighteen fields; `composer_cases.json` still carries eleven cases, its bytes unchanged, and its
+Swift assertion is green at the drifted `main.swift:2825`. No existing byte under `Tests/fixtures/**` changed — the round
+adds one file in one new directory. Interop of a document written by one port and read by another stays **NOT VERIFIED**:
+`recipe_vectors.json` is an inputs fixture, so §54.4's shared-fixture interop round is still unstarted. G1's
+"fails if a carried field is dropped" reasoning stays **INFERRED/STATIC** — and after this round it is downgraded
+further, to "fails closed on a line it cannot parse", which is what was actually observed. The 45 device-matrix cells
+remain `Not tested`; no device, installed app, or upstream IPTV endpoint was touched. Local checks were `node --check` on
+the edited webOS suite, a JSON parse plus rule-sharpness audit of the new fixture, `git diff --check`, `wc -l` and numstat
+measurement — all disclosed as local syntax and arithmetic checks, none of them behavioral evidence.
+
+**Next action, in order.** (1) One repair push: fix the slice origin in `flutter_app/test/live_source_composer_test.dart`
+`_retargetCarriedFields` so the reader starts inside the argument list, keep its strictness, and re-predict the Dart
+summary as `297 tests passed, 1 skipped.` in both jobs; nothing else in this round needs to move, and the eleven other
+literals above should reproduce verbatim, which makes the repair round's pre-declaration unusually cheap to write.
+(2) Phase 2 of I-1: pin the six strings above as expected values read from the fixture, which turns this round's
+runner-observed agreement into a permanent cross-port guard. (3) §54.4's parser round, still the largest open item.
+(4) The owner decisions §70.0(g) lists remain the owner's, including the `@visibleForTesting` seam that is the only route
+to the runtime form of G1.
