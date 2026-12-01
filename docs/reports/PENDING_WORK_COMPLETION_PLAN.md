@@ -7441,3 +7441,184 @@ cell — including every statement about what a caption would do on screen — s
 `main` is still `6dfd925…`, and that no dev-branch run is `in_progress` or `queued`; then read the three suites and Build for
 the new head against this section and only this section, and append the settle as the round's unpushed tail.
 
+---
+
+### §68.1 — settle (2026-12-01): webOS and Swift hit their declared numbers exactly, one Dart fixture precondition is the whole RED, and the Android leg fell to that defect rather than to the upstream class
+
+**Terminality was established before any number was read.** CI `46589995617` reached `completed/failure` at job level and
+Build `46589995728` reached `completed/failure` with all eight jobs terminal; both carry `head_sha`
+`51ddc6591ca03f6d4d43b2e9636688acd0a5131b`, which is the attribution proof that the numbers below belong to this round's
+push and not to a neighbour's. `git ls-remote` re-confirmed before this section was written: dev
+`= 51ddc6591ca03f6d4d43b2e9636688acd0a5131b`, `main` `= 6dfd925095b0090b623443f396388fd4d552db63`. No elapsed time and no
+partial log stood in for a status anywhere in this settle.
+
+**Head movement against my own assignment, stated rather than smoothed over.** The assignment's topology line said
+LOCAL HEAD `= 51ddc65`. That was true at the moment the leader measured it and is false now: this checkout's head is
+`2cc72a27b8d03b75f42d795a6af1f97815847c6c`, one commit above the remote, created after the CI log below was read. It is
+`9 insertions / 0 deletions` in `flutter_app/test/channel_identity_test.dart` and nothing else, it is a test-precondition
+repair rather than new behaviour, and it is deliberately unpushed for the reason §68.0(d) gives: a second push to the dev
+branch cancels and then outranks this round's own evidence. `df78814..51ddc65` remains exactly the three commits §68.0
+declared, so the pushed record matches the pre-declaration; only the local tail is longer than the brief assumed.
+
+**(a) Job-level terminal table.**
+
+| run | job id | job | state |
+|---|---|---|---|
+| CI `46589995617` | `142445207926` | macOS arm64 typecheck | `completed/success` |
+| | `142445207942` | Version and canonical metadata | `completed/success` |
+| | `142445207992` | webOS static JS/JSON/service validation | `completed/success` |
+| | `142445207564` | Flutter analyze and tests | **`completed/failure`** |
+| | `142445209090` | Live API verification | `completed/skipped` |
+| Quality `46589995654` | `142445208123` `142445208309` `142445208457` `142445208507` `142445208595` `142445208649` | Secret scan, Version consistency, Repository hygiene, Workflow lint, Dependency vulnerability scan, Required NOTICE files | six of six `completed/success` |
+| Build `46589995728` | `142445208644` | macOS arm64 build | `completed/success` |
+| | `142445208822` | windows Dart analyze | `completed/success` |
+| | `142445208843` | webOS IPK | `completed/success` |
+| | `142445208905` | android/TV universal APK + AAB | **`completed/failure`** at step 12 `Test`; steps 13-17 `skipped` |
+| | `142445208980` | windows release build | `completed/success` |
+| | `142447654928` | windows installer install + smoke test | `completed/success` |
+| | `142447655006` | windows compatibility package (Skia) | `completed/success` |
+| | `142447655169` | windows runtime smoke test | `completed/success` |
+
+**(b) Predicted against printed, one row per §68.0 literal.** The arithmetic column quotes §68.0 verbatim; the printed
+column gives the value, the job that printed it and that log's line number in my fetched copy.
+
+| # | §68.0 committed arithmetic | printed value (job : line) | verdict |
+|---|---|---|---|
+| 1 | webOS `# tests 273` = `255 + 7 + 11` | `273` (`142445207992`:1551) | **MATCH** |
+| 2 | `# suites 0`, `# pass 273`, `# fail 0`, `# cancelled 0`, `# skipped 0`, `# todo 0` | `0`, `273`, `0`, `0`, `0`, `0` (`142445207992`:1552-1557) | **MATCH** |
+| 3 | 273 `# Subtest:` rows, 273 `ok` rows, 0 `not ok` rows | `273`, `273`, `0` (`142445207992`, whole-log counts; `1..273` at :1550) | **MATCH** |
+| 4 | Swift `typecheck OK (54 files)` — no new `Sources/*.swift` | `typecheck OK (54 files)` (`142445207926`:293) | **MATCH** |
+| 5 | Swift `971` = `936 + 31 + 4`, floor `833` unmoved | `==> live foundation assertions: 971 (floor 833)` (`142445207926`:326) | **MATCH** |
+| 6 | Flutter `No issues found!` | `No issues found! (ran in 16.2s)` (`142445207564`:1106) | **MATCH** |
+| 7 | Flutter `🎉 295 tests passed, 1 skipped.` = `289 + 3 + 3` | `294 tests passed, 1 failed, 1 skipped.` (`142445207564`:1462) | **MISMATCH** |
+| 8 | Quality six jobs `completed/success`, `EXPECTED_FILES` unmoved | six of six success; `Tests/webos/language_ceiling.test.js` absent from `git diff --name-only df78814..HEAD` | **MATCH** |
+| 9 | Build legs "green or red as printed", no artifact count predicted | macOS/windows-analyze/webOS/windows-release/installer/Skia/runtime green, android red; nine artifacts as printed in (e) | **MATCH as a rule, RED as a finding** |
+
+Row 7's total is arithmetically right and its pass clause is not: `294 + 1 + 1 = 296 = 290 + 6`, so all six new Dart cases
+registered and five passed. The MISMATCH is therefore a **method finding in exactly the §68.0(d) sense** — my counting rule
+held, my fixture precondition did not — and it has one cause: `associateChannels` requires the preferred logical ID to be a
+key of `logicalIdByMemberId` (`flutter_app/lib/core/channel_identity.dart:201`), while the test built its state through
+`_state(...)`, whose default is `const {}`. The hosted error is verbatim `Invalid argument(s):
+ChannelIdentityError.unknownPreferredLogicalChannel` (`142445207564`:1194-1199, and identically at
+`142445208905`:1426-1428). No floor moved, no pin moved, no assertion was weakened; the repair states the map the other
+association cases in the same file already state, and the falsifying power of the guard is untouched — the production rule
+still refuses the same input.
+
+**(c) Guard titles, declared by identity.** All seven new webOS sites printed `ok`, and 0 `not ok` rows name any of them:
+`ok 27 - a caption track id is derived from its source, its language and its name`,
+`ok 28 - a merge carries the caption list the user can see, not only the empty one`,
+`ok 29 - a stored caption choice resolves inside one source list and never falls back to the first track`,
+`ok 120 - a source reads the caption tracks it states, and the ones it does not`,
+`ok 121 - an absent caption list and a null one are the same empty list, and the writer always states it`,
+`ok 122 - a malformed caption list is refused rather than repaired`,
+`ok 123 - the writer refuses a descriptor whose flags were never stated` (rows at `142445207992`:316, 321, 326, 781, 786,
+791, 796). §68.0(a)(1) pinned no ordinal, and none is needed: task #124's pair, printed at `ok 115`/`ok 116` in §67, prints
+at `ok 118`/`ok 119` here (`:771`, `:776`) with byte-identical titles. The three-position drift is the arithmetic of this
+round's seven additions landing earlier in the stream, and my own mid-round note recording the new live_contracts guards as
+`120`-`123` was a partial read: the file's region carries five rows, `118`-`123` inclusive of the two inherited titles. The
+record here is the printed one.
+
+Dart side, six new cases: `association a caption track id is derived from its source, its language and its name` ✅
+(`142445207564`:1192), `association a merge carries the caption list, and the re-parented record still spells eighteen fields`
+❌ (`:1194`), `association a stored caption choice resolves inside one source list and never falls back to the first track`
+✅ (`:1201`), and the three `live_contracts_test.dart` cases ✅ (`:1267`, `:1268`, `:1269`). The single RED is why the Dart
+`18`-key pin at `flutter_app/test/channel_identity_test.dart:687` is **still not hosted-verified**: it sits after the
+throwing call, so this push proved the other two ports' pins and never reached the third.
+
+**(d) Android attribution, and where my assignment's framing is overturned by its own rule.** §68.0(b) authorized exactly
+one attribution — the §66.2/§66.3 upstream-availability class — *if the signature matched*, and required that "a different
+file or error class is a new finding". It does not match. Job `142445208905` failed at step 12, `Test`, which is
+`.github/workflows/build-android.yml:150 run: flutter test`, and its diagnostic is the same
+`ChannelIdentityError.unknownPreferredLogicalChannel` my own new case raised in CI. Steps 11 `Analyze` and 1-10, including
+`Resolve dependencies`, are `completed/success`, so this is not a fetch, not an integrity check, and not an HTTP 618. The
+consequence for the known class is narrower than it looks and must be read that way: the `media_kit`/`libmpv` asset fetch
+lives in the skipped steps 13-14, so at `51ddc65` the upstream-availability class was **neither witnessed nor refuted**.
+The witnesses for the class stay the ones already on the ledger (`2306f83` HTTP 618, the Windows `mpv-dev` `Integrity check
+failed`), and `df78814`'s Android job `142394821828` remains `completed/success` in run `46574894469` — the same runner image,
+the same lockfile, and zero `.github/` paths in this range (`git diff --name-only df78814..51ddc65` returns sixteen paths,
+none under `.github/`, none under `Tests/fixtures/`). No mitigation was attempted: no workflow edit, no re-run, no vendoring,
+no retry-policy change. Owner decisions (1) vendor/cache the `libmpv` assets and (2) add a bounded retry to the
+Android/Windows legs stay **pending**, and this round adds no evidence to either.
+
+**(e) Artifact census as printed, not predicted.** `gh api repos/iR0ham/CCloud/actions/runs/46589995728/artifacts` lists
+nine, every one `expired=false`: `15459540952` `windows-smoke-evidence` `822422`, `15459490881` `CCloud-windows-x64`
+`35062524`, `15459345735` `release-macOS-2.0.0-22` `23237532`, `15459342050` `windows-smoke-compat-evidence` `764791`,
+`15459097856` `CCloud-windows-x64-setup` `25848629`, `15459042920` `release-Windows-2.0.0-22` `61079000`, `15458913512`
+`windows-installer-smoke-evidence` `458529`, `15458514916` `CCloud-windows-x64-compat` `35062474`, `15457729072`
+`release-webOS-2.0.0-22` `1417178`. **`release-Android-2.0.0-22` is absent at this head** because the naming and upload steps
+never ran, so the last Android-installable head remains `df78814` at artifact id `15452636870`
+(`126543631` bytes, run `46574894469`) — re-verified by direct artifact lookup, not inferred. CI `46589995617` carries zero
+artifacts. The Windows installer install-and-launch proof **survives**: `OK: ccloud.exe started, owns a visible window titled
+CCloud, and stayed alive.` and `OK: setup.exe installed CCloud and the installed binary passed the launch smoke test.` print
+at `142447654928`:267 and `:268`, the first also at `142447655169`:161 and the Skia leg's own at `142447655006`:460, so the
+proof now exists at three legs of one run.
+
+**(f) Falsifiability map, INFERRED / STATIC.** Nothing below was executed: §68.0(e) already disclosed that the GitHub-only
+mandate bans local workload replay, so this is an argument from source read at `51ddc65`, and its status is **INFERRED**,
+never VERIFIED.
+
+| claim | site | would-fail-if | status |
+|---|---|---|---|
+| resolver never answers a miss with track index 0 | `flutter_app/lib/core/live_contracts.dart:193-197`, `webos_app/app/js/playlist_contracts.js:263-271`, `Sources/Core/LiveTVContracts.swift:201-207` | any port returned `tracks[0]`/`first` on a miss — each body ends in a bare null return with no index read, and each has a dedicated guard case (webOS `ok 29`, Dart `channel_identity_test.dart:694`, Swift harness) | INFERRED for the code, hosted-green for webOS, hosted-red-then-repaired for Dart, unprinted for Swift |
+| the caption list survives a re-parent | `flutter_app/lib/core/channel_identity.dart:353`, `webos_app/app/js/channel_identity.js:203`, and `Sources/Core/LiveTVChannelIdentity.swift:185-189` | the Dart/JS field lines were deleted (predicted RED at the `18`-key pins and at `deepEqual(…subtitleTracks…)`); Swift needs no such line because `moveSource` is a struct value copy, so the clause cannot be deleted | Dart INFERRED only, JS hosted-green (`ok 28`), Swift NOT WITNESSABLE by construction |
+| the composer's source copy carries it | `flutter_app/lib/core/live_source_composer.dart:336` inside `_retarget` (`:314-337`) | `_retarget` dropped the argument → the composed row loses its list | INFERRED; **no hosted guard exists for it**, which is a coverage gap I am recording instead of claiming |
+| the row builders do not need to carry it | `flutter_app/lib/core/live_source_composer.dart:343-357`, `webos_app/app/js/live_source_composer.js:391-423` and `:423-460` | — | **Correction to this assignment's premise.** `_unionRow`, `rowForChannel` and `unionRow` build `LiveTvChannel`-shaped rows that hold stream URLs and display fields only; neither the Dart nor the JS row type has a caption field, so there is no carry to guard and deleting one would change nothing. The field lives on the source record, which the player reads separately. |
+| explicit null equals absence on Swift | `Sources/Core/LiveTVCatalogCodec.swift:338-340`, clause at `:339` | `\|\| value is NSNull` deleted → predicted RED at the single `subtitlesEnabled` site §68.0(e) named | INFERRED, not executed; the harness's own count `971` did print, so the surrounding cases are hosted-green |
+| the writer always spells the key | `flutter_app/lib/core/live_catalog_codec.dart:273`, `webos_app/app/js/playlist_contracts.js:632`, `Sources/Core/LiveTVContracts.swift:349` | any writer became conditional (`encodeIfPresent`, an `if` guard, an omitted assignment) → predicted RED at the `18`-key pins (`Tests/webos/channel_identity.test.js:700`, `:787`, `:1355`, `flutter_app/test/channel_identity_test.dart:687`, `flutter_app/test/live_contracts_test.dart:231`, `Tests/live-foundation/main.swift:2058`) and at webOS `ok 121` | webOS hosted-green; Swift hosted-green through the count; **Dart hosted-unproven** because its pin runs after the throwing call |
+| the built-in adapter states an empty list | `webos_app/app/js/builtin_catalog_adapter.js:158` | the key were omitted → webOS `readSource` still answers `[]`, so nothing turns red | INFERRED, and honestly labelled **uncovered** |
+
+A hosted mutation witness remains possible without touching `.github/` or any gate: a queued follow-up push whose tree
+deletes exactly one guard line and is expected to print a named `not ok`, then a second push that restores it. That is two
+pushes and two rounds of the same file, so it is recorded as a **queued proposal for the leader to authorize**, and I have
+implemented nothing of it.
+
+**(g) Do-not-touch list, each item re-verified read-only at `51ddc65`/`2cc72a2`.** `Tests/fixtures/**` byte-frozen —
+zero paths under it in `git diff --name-only df78814..51ddc65` (`grep -c` over the range list returns `0`), so cross-port
+interop stays unproven by construction; `MIN_ASSERTIONS=833` still at `Tests/live-foundation/run.sh:85`; `EXPECTED_FILES`
+still declared at `Tests/webos/language_ceiling.test.js:197` with its length assertion at `:335` and its set assertion at
+`:340`, and that file is in no range commit; the three ledgers moved only additively (self-check below); `schemaVersion`
+still `1` everywhere, `flutter_app/lib/core/live_catalog_codec.dart:40` `supportedSchemaVersion = 1` and
+`flutter_app/lib/core/live_contracts.dart:445` `this.schemaVersion = 1`; `webos_app/app/js/player.js` and every UI, network
+and manifest file untouched (range list has 16 paths, all accounted for in §68.0's table); zero new Persian copy — the
+count of added non-ASCII lines under `Sources`, `flutter_app/lib` and `webos_app/app/js` is `0`; no dependency added to
+`pubspec.yaml`, `Package.swift` or `webos_app`; no tag, release, signing, install or device operation; `main` unmoved.
+Fifty-one added non-ASCII lines exist under the test paths, all of them generic caption-language fixture labels in the
+suites, none of them a stored address, host, query key, token or real channel name.
+
+**(h) Status split for this round.**
+- **Implemented:** the `subtitleTracks` key, its id recipe and the resolver on all three ports; the additive-by-default
+  rule in all three codecs; the re-parent carry on Dart and webOS; the Swift NSNull clause; the `17`→`18` pin move.
+- **Hosted-verified at `51ddc65`:** webOS `273/273/0` with all seven new guards `ok`; Swift `54 files` + `971 (floor 833)`;
+  `flutter analyze` clean; Quality six of six; macOS, webOS IPK, Windows release, Windows installer install-and-launch,
+  Windows Skia compatibility package and Windows runtime smoke all green.
+- **Hosted-RED, repaired locally, retest NOT VERIFIED:** `a merge carries the caption list, and the re-parented record still
+  spells eighteen fields` and, behind it, the Dart `18`-key and `hasLength(2)` assertions at
+  `flutter_app/test/channel_identity_test.dart:687-691`. Fix: `2cc72a2`, `9/0`, test-only.
+- **Locally-tested:** nothing. The only local execution this round was the read-only git and `gh api` queries above; no
+  suite, analyzer, build, package or render ran locally.
+- **Device-verified:** zero cells. All 45 remain `Not tested`, and no statement about caption rendering on any screen has
+  evidence behind it.
+- **Unverified by design this round:** cross-port byte-level interop of `subtitleTracks` and of the preference pair (see
+  (i)); the Swift resolver's per-check output, which the harness reports only as a count; `_retarget`'s carry; the adapter's
+  empty list; every mutation witness in (f).
+- **Blocked on owner decisions, not on engineering:** the `libmpv` vendoring and the bounded-retry workflow change; Android
+  reinstallability at a new head, which now waits on the next push.
+
+**(i) Interop stays NOT VERIFIED.** `Tests/fixtures/**` did not change in this range, so no document written by one port was
+ever read by another in a test: the shared-fixture round that would prove `subtitleTracks` and the preference pair round-trip
+byte-comparably across Swift, Dart and webOS is **queued, unstarted**, and its absence is a scope fact rather than a defect.
+
+**(j) Method deviations owned.** §68.0(e)'s declared non-coverage (the Swift pre-fill deletion, the Swift optional-writer
+variant, the Dart writer-refusal half) all stand as findings about the suite, not about the code. Two more belong to this
+settle: I predicted a passing Flutter census from a fixture I had not re-read against `associateChannels`' fourth
+requirement, which is the same error family §61 recorded — a test-side precondition mistaken for a production-side fact — and
+§68.0(b) let me write "green or red as printed" for Android without predicting that *my own* test could be the reason, so the
+round's single RED cost one hosted Android leg and one absent artifact. Round verdict: **PARTIALLY SETTLED — two of three
+census literals exact, one Dart case RED and repaired locally, ledger tail unpushed per §65.3.**
+
+**Next action.** The next round's single push carries `51ddc65..` — `2cc72a2` plus this section and the two companion
+records — and pre-declares, before any log is read, `🎉 295 tests passed, 1 skipped.` for job Flutter with the arithmetic
+`294 + 1`, `# tests 273` and `==> live foundation assertions: 971 (floor 833)` unchanged because no test or harness line moves
+in the tail, plus the Android step returning to `completed/success` with artifact `release-Android-2.0.0-22` printed by
+`Name and checksum Android artifacts`. Then the shared-fixture interop round, then the parser round §54.4 still owes.
+

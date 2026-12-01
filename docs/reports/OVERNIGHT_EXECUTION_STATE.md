@@ -2448,3 +2448,63 @@ STATE task#121 | branch ci/github-first-foundation | pushed 2306f8347110bdeb7f86
 STATE task#123 | branch ci/github-first-foundation | pushed e1aa7233f4fb8b6e1316e3683216e42f34256422 | main unmoved 6dfd925 | CI 46566690341 success, Quality 46566690397 success, Build 46566690485 FAILURE (windows 142367317873, upstream 7z integrity check; android 142367317730 RESTORED) | literals delta 0 x5 | artifacts 3 (Android 15449361331 restored, macOS, webOS; no Windows) | unpushed after e1aa723: 9c12007 (§66.2) + this entry's commit, which cannot name itself | device NOT VERIFIED x45 cells
 ```
 
+## task #127 — task #126's evidence closed from terminal hosted logs only, with no push and no new code (2026-12-01) — TWO OF THREE CENSUS LITERALS EXACT, ONE DART CASE RED AND REPAIRED LOCALLY, LEDGER TAIL UNPUSHED
+
+- **Run terminality, established first.** CI `46589995617` `completed/failure`, Build `46589995728`
+  `completed/failure`, Quality `46589995654` `completed/success`, all at
+  `head_sha = 51ddc6591ca03f6d4d43b2e9636688acd0a5131b`. No duration and no partial log was used as a proxy for a state.
+  `git ls-remote`: dev `51ddc65`, `main` `6dfd925…` unmoved; porcelain empty before and after.
+- **webOS and Swift repeated their pre-declared numbers exactly.** `# tests 273 / # suites 0 / # pass 273 / # fail 0 /
+  # cancelled 0 / # skipped 0 / # todo 0` with 273 `# Subtest:` rows, 273 `ok` rows and zero `not ok`
+  (job `142445207992`, lines 1550-1557), and `typecheck OK (54 files)` +
+  `==> live foundation assertions: 971 (floor 833)` (job `142445207926`, lines 293 and 326). All seven new webOS guards
+  printed `ok` by title — `ok 27`, `ok 28`, `ok 29`, `ok 120`, `ok 121`, `ok 122`, `ok 123` — and task #124's pair moved
+  from `ok 115`/`ok 116` to `ok 118`/`ok 119` with identical titles, which §68.0 explicitly did not pin.
+- **The one RED is a Dart test precondition, and it cost a Build leg.** `142445207564`:1462 prints
+  `294 tests passed, 1 failed, 1 skipped.` against the declared `295 tests passed, 1 skipped`; the failing case is
+  `association a merge carries the caption list, and the re-parented record still spells eighteen fields`, which threw
+  `Invalid argument(s): ChannelIdentityError.unknownPreferredLogicalChannel` because its state used `_state(...)`'s empty
+  `logicalIdByMemberId` default while `associateChannels` requires the preferred ID to be a key of that map
+  (`channel_identity.dart:201`). The same line then failed Android step 12 `Test` (`build-android.yml:150`) in
+  `142445208905`. No floor, pin or assertion was weakened; `2cc72a2` (`9/0`, test-only, unpushed) states the map, and the
+  retest is **NOT VERIFIED** until the next round's push.
+- **Android attribution corrected against my own assignment.** §68.0(b) allowed the upstream-availability class only on a
+  matching signature; this signature is my test, so the round owns a code-side finding and the known class is
+  **neither witnessed nor refuted** at this head, because the `media_kit`/`libmpv` fetch sits in the skipped steps 13-14.
+  The class's witnesses remain `2306f83` HTTP 618 and the Windows `mpv-dev` `Integrity check failed`; `df78814`'s Android
+  job `142394821828` stays `completed/success`. No re-run, no `.github/` edit, no vendoring, no retry policy — both
+  mitigations are owner decisions and stay pending.
+- **Artifacts actually printed at this head: nine on Build, zero on CI.** macOS `release-macOS-2.0.0-22` `15459345735`,
+  webOS `release-webOS-2.0.0-22` `15457729072`, Windows `release-Windows-2.0.0-22` `15459042920`,
+  `CCloud-windows-x64` `15459490881`, `CCloud-windows-x64-setup` `15459097856`, `CCloud-windows-x64-compat`
+  `15458514916`, plus three evidence artifacts. **`release-Android-2.0.0-22` is absent**, so the last Android-installable
+  head remains `df78814` at artifact `15452636870` (`126543631` bytes). The Windows installer install-and-launch proof
+  survives with attribution — `OK: setup.exe installed CCloud and the installed binary passed the launch smoke test.` at
+  `142447654928`:268 and the launch line at `:267`, `142447655169`:161, `142447655006`:460 — and the Skia
+  compatibility-package leg is green again on a tree that changed.
+- **Method gaps recorded, not papered over.** §68.1(f)'s falsifiability map is **INFERRED / STATIC**: no mutation witness
+  was executed, because the GitHub-only mandate bans local workload replay. Two structural gaps it produced: Swift's
+  re-parent carry cannot be deleted (`LiveTVChannelIdentity.swift:185-189` is a struct value copy) and the composer's
+  Dart carrier `_retarget` (`live_source_composer.dart:314-337`, field at `:336`) has **no hosted guard at all**. A premise
+  of the assignment was also wrong: `_unionRow`, `rowForChannel` and `unionRow` carry no caption field, since the row
+  shape holds only stream URLs and display fields, so there is nothing there to guard. A hosted mutation-witness round is
+  described as a queued proposal and was not implemented.
+- **Interop unchanged.** `Tests/fixtures/**` has zero paths in `df78814..51ddc65`, so cross-port byte-level interop of
+  `subtitleTracks` and of the preference pair stays **NOT VERIFIED**; the shared-fixture round is queued, unstarted.
+- **Do-not-touch, re-verified read-only:** `Tests/fixtures/**` byte-frozen; `MIN_ASSERTIONS=833` at
+  `Tests/live-foundation/run.sh:85`; `EXPECTED_FILES` at `Tests/webos/language_ceiling.test.js:197` with assertions at
+  `:335`/`:340`, file in no range commit; `schemaVersion` still `1` (`live_catalog_codec.dart:40`,
+  `live_contracts.dart:445`); `webos_app/app/js/player.js`, every UI, network, manifest and dependency file untouched;
+  zero Persian copy added to any production path; no tag, release, signing, install or device operation; no external probe;
+  no local build/test/analyze/package workload and no `node --check` this round.
+- Carried forward, unchanged: §C **development-accepted and device-open**; §57.4 superseded with no guard code; the two
+  §64.4 parser defects still unfixed contract defects with zero production call sites; `rendererCapability`, ASS/SSA,
+  shaping and RTL all **NOT VERIFIED**; 45 device-matrix cells `Not tested`.
+- **Next action.** One push of `51ddc65..` — `2cc72a2` plus §68.1 and these two records — preceded by its own pre-declared
+  literals (`295 tests passed, 1 skipped`, `# tests 273`, `971 (floor 833)`, and the Android step returning with
+  `release-Android-2.0.0-22` printed); then the shared-fixture interop round; then the parser round §54.4 still owes.
+
+```
+STATE task#127 | branch ci/github-first-foundation | no push (round's push spent on df78814..51ddc65) | remote dev 51ddc65, main unmoved 6dfd925 | CI 46589995617 FAILURE (flutter 142445207564, one Dart case), Quality 46589995654 success 6/6, Build 46589995728 FAILURE (android 142445208905 step 12 Test = same Dart defect, NOT upstream class; macOS/webOS/windows-release/installer/Skia/runtime all success) | literals: webOS 273 MATCH, Swift 971 + 54 files MATCH, flutter analyze MATCH, Flutter census 294+1+1 MISMATCH | artifacts 9, release-Android absent so last Android-installable head is df78814 (15452636870) | local unpushed: 2cc72a2 (9/0, test-only) + this round's three ledger appends | falsifiability INFERRED/STATIC, no mutation run | interop NOT VERIFIED, fixtures byte-frozen | device NOT VERIFIED x45 cells
+```
+

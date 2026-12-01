@@ -4418,3 +4418,62 @@ behavior, sentence, digit or setting changed - observability only, and the recor
   leg on an unchanged tree; then Round D as two separate briefs. Verdict: **DEVELOPMENT SUITES VERIFIED, ONE BUILD LEG
   RED — RELEASE BLOCKED.**
 
+## 2026-12-01 (full-stack engineer, task #127) - task #126's evidence closed from terminal logs only: webOS 273 and Swift 971 hit exactly, one Dart fixture precondition is the whole RED, and the Android leg fell to that defect rather than to the upstream class
+
+- **Authority and scope of this entry.** No push, no code, no fixture, no workflow, no gate file: the round's single push
+  was already spent on `df78814..51ddc65`, and §68.0(d) forbids a second one because `cancel-in-progress` plus the
+  workflow-keyed concurrency group would destroy this head's own evidence. Everything below is read-only git, `gh run view
+  --json`, `gh api`, and `gh run view --job … --log | sed 's/\x1b\[[0-9;]*m//g'` (this `gh` has no
+  `--allow-escape-sequences`).
+- **Both runs were terminal before a literal was quoted.** CI `46589995617` `completed/failure`, Build `46589995728`
+  `completed/failure`, Quality `46589995654` `completed/success`, all three with
+  `head_sha = 51ddc6591ca03f6d4d43b2e9636688acd0a5131b`. `git ls-remote` re-confirmed dev `51ddc65` and `main`
+  `6dfd925095b0090b623443f396388fd4d552db63`; porcelain empty.
+- **Three of four §68.0 literals exact.** webOS `142445207992`:1551-1557 prints `# tests 273`, `# suites 0`, `# pass 273`,
+  `# fail 0`, `# cancelled 0`, `# skipped 0`, `# todo 0`, with `1..273` at `:1550`, 273 `# Subtest:` rows, 273 `ok` rows and
+  zero `not ok`; the arithmetic `255 + 7 + 11 = 273` was committed before the log was opened. Swift `142445207926`:293 and
+  `:326` print `typecheck OK (54 files)` and `==> live foundation assertions: 971 (floor 833)` exactly as
+  `936 + 31 + 4` predicted. `flutter analyze` `142445207564`:1106 prints `No issues found! (ran in 16.2s)`. Quality is six
+  of six and `Tests/webos/language_ceiling.test.js` appears in no range commit, so `EXPECTED_FILES` could not have moved.
+- **The one MISMATCH is mine, and it is a method finding.** `142445207564`:1462 prints
+  `294 tests passed, 1 failed, 1 skipped.` against the declared `295 tests passed, 1 skipped`. The total is right
+  (`294+1+1 = 296 = 290+6`), so all six new Dart cases registered: the failing one is
+  `association a merge carries the caption list, and the re-parented record still spells eighteen fields`, throwing
+  `Invalid argument(s): ChannelIdentityError.unknownPreferredLogicalChannel` because I built its state with `_state(...)`'s
+  `const {}` default while `associateChannels` requires the preferred ID to be a key of `logicalIdByMemberId`
+  (`flutter_app/lib/core/channel_identity.dart:201`). No floor, pin or assertion moved; `2cc72a2` adds the explicit
+  singleton map, `9/0`, test-only, deliberately unpushed, so the Dart `18`-key pin at
+  `flutter_app/test/channel_identity_test.dart:687` stays **hosted-unproven** — it runs after the throwing call.
+- **Android is NOT the upstream class at this head.** Job `142445208905` failed at step 12 `Test`
+  (`.github/workflows/build-android.yml:150 run: flutter test`) with the identical diagnostic at log lines 1426-1428;
+  steps 1-11 succeeded and 13-17 skipped. Because the `media_kit`/`libmpv` fetch lives in the skipped steps, §66.2/§66.3's
+  upstream-availability class is **neither witnessed nor refuted** here, and §68.0(b)'s "different file or error class is a
+  new finding" is the branch that applies. `df78814`'s Android job `142394821828` is `completed/success` in run
+  `46574894469`, the runner image is unchanged, and zero `.github/` paths are in `df78814..51ddc65`. No re-run, no workflow
+  edit, no vendoring, no retry policy; the two owner decisions stay pending.
+- **Artifacts as printed.** Nine on Build, zero on CI: `15459540952`, `15459490881`, `15459345735`, `15459342050`,
+  `15459097856`, `15459042920`, `15458913512`, `15458514916`, `15457729072` (macOS, webOS IPK, and the full Windows set
+  including `CCloud-windows-x64-setup` `25848629`). `release-Android-2.0.0-22` is absent at this head, so the last
+  Android-installable head remains `df78814` at artifact `15452636870` (`126543631` bytes), confirmed by direct lookup.
+  The Windows installer proof survives with job and line attribution: `OK: ccloud.exe started, owns a visible window titled
+  CCloud, and stayed alive.` at `142447654928`:267, `OK: setup.exe installed CCloud and the installed binary passed the
+  launch smoke test.` at `:268`, plus the same first line at `142447655169`:161 and `142447655006`:460 — the Skia
+  compatibility leg is green for the second consecutive changed tree.
+- **Falsifiability is INFERRED, and one premise of the brief was wrong.** Nothing was mutated locally; the map is argued
+  line-by-line in §68.1(f) from `channel_identity.dart:353`, `channel_identity.js:203`,
+  `LiveTVChannelIdentity.swift:185-189` (a struct value copy, so its carry cannot be deleted),
+  `live_contracts.dart:193-197`, `playlist_contracts.js:263-271`, `LiveTVContracts.swift:201-207`,
+  `LiveTVCatalogCodec.swift:338-340`, and the three writer sites `live_catalog_codec.dart:273`,
+  `playlist_contracts.js:632`, `LiveTVContracts.swift:349`. Correction to record: `_unionRow`, `rowForChannel` and
+  `unionRow` carry **no** caption field because the row shape holds only stream URLs and display fields — so there is no
+  guard to write there; the composer's real carrier is `_retarget` at `live_source_composer.dart:314-337` (field at `:336`),
+  which has **no hosted guard** and is logged as a coverage gap rather than as covered.
+- **Interop stays NOT VERIFIED.** `Tests/fixtures/**` has zero paths in the range, so no port has read a document another
+  port wrote in any test; the shared-fixture round is queued and unstarted.
+- **Boundaries honoured.** No push, no tag, release, signing, install or device operation; no local build, test, analyze,
+  package or render workload and no `node --check` this round (nothing to check — no source file changed); no external
+  probe; no new Persian copy (zero added non-ASCII lines under `Sources`, `flutter_app/lib`, `webos_app/app/js`); the three
+  ledgers append-only with a self-checked deletion count of `0`; no other member's file entered the checkout; `main`
+  untouched. Verdict: **PARTIALLY SETTLED — TWO OF THREE CENSUS LITERALS EXACT, ONE DART CASE RED AND REPAIRED LOCALLY,
+  LEDGER TAIL UNPUSHED.**
+
