@@ -6853,3 +6853,136 @@ own evidence.
 **Workload honesty.** No local build, test, analyze, package or render workload was run or is needed; no source file is
 touched, so there is nothing even to syntax-check, and `node --check` was not used. GitHub Actions remains the only record
 of execution, and all 45 device-matrix cells stay NOT VERIFIED.
+
+### §66.3 — settle: Windows came back with its installer proof, and the same upstream fetch then took the compatibility-package leg instead
+
+Read only after §66.3.0 was committed and pushed, so every declaration in that subsection is accounted for rather than
+retrospective. Task #124, phase G1.
+
+**What was pushed.** One push, `e1aa723..e5d794c`, no re-run, no second push. The remote dev head is now
+`e5d794c04c71fce6d29696cbce779cc88814bcbe`; `main` remains `6dfd925095b0090b623443f396388fd4d552db63`.
+
+| commit | content | numstat | deletions |
+|---|---|---|---|
+| `9c12007` | §66.2 settle | plan `114/0` | 0 |
+| `1da15f9` | task #123 standing records | `EXECUTION_LOG.md` `50/0`, `OVERNIGHT_EXECUTION_STATE.md` `57/0` | 0 |
+| `e5d794c` | §66.3.0 pre-declaration | plan `75/0` | 0 |
+
+Range sum: plan `189/0`, `EXECUTION_LOG.md` `50/0`, `OVERNIGHT_EXECUTION_STATE.md` `57/0`; `git diff --name-only` over the
+range lists only those three paths, so no `Sources/`, `webos_app/`, `flutter_app/`, `Tests/`, fixture, workflow, manifest,
+`pubspec` or CMake byte left this machine — and no local build/test/analyze/package workload ran, so `node --check` was
+never needed.
+
+**Method deviation, stated rather than glossed.** Phase G1's brief named the push as `e1aa723..1da15f9`. The pushed range
+carries §66.3.0 as well, because a pre-declaration only counts as evidence if the tree that produced these logs contains
+it — the same reason `e1aa723` itself was pushed with §66.2.0 in the previous round. Nothing else was added to the range.
+
+**Runs and jobs, terminal states.** CI `46571000745` **completed/success** (`142381836269` webOS validation,
+`142381836491` macOS arm64 typecheck, `142381836506` Version and canonical metadata, `142381836578` Flutter analyze and
+tests, `142381838354` Live API verification `completed/skipped` as always). Quality `46571000799` **completed/success**
+(`142381836386` Version consistency, `142381836509` Required NOTICE files, `142381836540` Dependency vulnerability scan,
+`142381836709` Workflow lint, `142381836710` Repository hygiene, `142381836719` Secret scan). Build `46571000765`
+**completed/failure** with **seven successes and one failure**: `142381837299` windows / Dart analyze,
+`142381837547` windows / Windows release build, `142381837640` macos / macOS arm64 build, `142381837662` webos / webOS IPK,
+`142381837769` android / Android+TV APK+AAB, `142383976789` windows / Windows runtime smoke test, `142383976841` windows /
+Windows installer install + smoke test — all success — and `142383976842` windows / **Windows compatibility package
+(Skia)** failure.
+
+**Predicted vs printed.**
+
+| # | Literal | Declared (§66.3.0) | Printed at `e5d794c` | Delta |
+|---|---|---|---|---|
+| 1 | webOS census | `264/0/264/0/0/0/0` + 264/264/0 rows | `# tests 264`, `# suites 0`, `# pass 264`, `# fail 0`, `# cancelled 0`, `# skipped 0`, `# todo 0`; 264 `# Subtest:`, 264 `ok`, 0 `not ok` | **0** |
+| 2 | Guard rows | titles of `ok 161` / `ok 162` | both printed verbatim | **0** |
+| 3 | Swift | `typecheck OK (54 files)` + `922 (floor 833)` | both printed verbatim | **0** |
+| 4 | Flutter | `No issues found!` + `288 passed, 1 skipped` | `No issues found! (ran in 13.5s)`, `🎉 288 tests passed, 1 skipped.` | **0** |
+| 5 | Quality | six jobs green | six jobs `completed/success` | **0** |
+| — | Android | green, on rule (b) | `142381837769` `completed/success` | **0** |
+| — | Windows | two branches, no count | release build **and installer** green; the **Skia** leg red, same upstream signature | see below |
+
+Five fixed literals repeated at delta 0 for the third consecutive head on a range that touches no runner input. `13.5s`
+against the previous round's `12.6s`, and every artifact byte count, are the declared non-pins and are not treated as
+movement.
+
+**Branch (b) held: Android is green twice in a row** with `release-Android-2.0.0-22` uploaded again (id `15450269015`), so
+§66.2's conclusion stands and no dependency-availability decision was needed for this port.
+
+**Windows: the installer proof is restored, and the class moved one leg to the right.**
+
+```
+Installer under test: D:\a\CCloud\CCloud\installer-download\CCloud-Windows-2.0.0-22-setup.exe (26646915 bytes)
+setup.exe (PID 1892) exited with code 0
+Installed to: C:\Program Files\CCloud
+Add/Remove Programs entry: name=[CCloud 2.0.0 (build 22)] version=[2.0.0] location=[C:\Program Files\CCloud\] key=HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{5A1C0F5E-7E42-4C61-9B7D-2F0C9E4B8A31}_is1
+OK: setup.exe installed CCloud and the installed binary passed the launch smoke test.
+```
+
+That is the CI-side install evidence §66.1 recorded as missing at `2306f83` and §66.2 recorded as still missing at
+`e1aa723`; it exists again at this head, on an unmodified tree, and `release-Windows-2.0.0-22` uploaded (id
+`15450473224`). Eight artifacts were produced (`CCloud-windows-x64` `15450663570`, `release-Windows-2.0.0-22`
+`15450473224`, `windows-smoke-evidence` `15450448015`, `CCloud-windows-x64-setup` `15450347990`,
+`release-Android-2.0.0-22` `15450269015`, `release-macOS-2.0.0-22` `15450092953`,
+`windows-installer-smoke-evidence` `15450013592`, `release-webOS-2.0.0-22` `15449488613`); the count is read from the log,
+not confirmed against a prediction, exactly as §66.3.0 (d) requires. The `windows-smoke-compat-evidence` upload printed
+`No files were found with the provided path: flutter_app/windows-smoke-compat.png. No artifacts will be uploaded.`, which
+is the consequence of the failure below rather than a separate defect.
+
+```
+CMake Error at flutter/ephemeral/.plugin_symlinks/media_kit_libs_windows_video/windows/CMakeLists.txt:43 (message):
+  D:/a/CCloud/CCloud/flutter_app/build/windows/x64/mpv-dev-x86_64-20230924-git-652a1dd.7z
+  Integrity check failed, please try to re-build project again.
+  flutter/ephemeral/.plugin_symlinks/media_kit_libs_windows_video/windows/CMakeLists.txt:77 (download_and_verify)
+```
+
+Rule (c) classifies this **without any judgement call**: the file, the CMake site, the `download_and_verify` frame, the
+archived asset name and the message are the same ones job `142367317873` printed at `e1aa723`. So the verdict is **the
+third witness of the same upstream-availability class on trees that never changed**, and it is now the strongest form of
+that claim in this ledger, for two reasons that are measured rather than argued:
+
+1. `git diff --name-only a6aed88..e5d794c` returns only the three ledger paths, and every commit in between
+   (`2306f83`, `c409dd5`, `252f3c0`, `e1aa723`, `9c12007`, `1da15f9`, `e5d794c`) is a ledger commit. That means the
+   workflow files, the CMake configuration, `pubspec.lock` and every source byte at this head are identical to `a6aed88`,
+   whose Skia job `141651448436` **passed** (Build run `46358887677`, `completed/success`, 2026-11-30). A leg that passes
+   and then fails twice on a byte-identical tree, including an identical workflow, is not a code defect.
+2. **Within this single push**, the Windows release-build job downloaded that very asset and produced a working installer
+   (`142381837547`), while the compatibility-package job on another Windows runner failed its integrity check. One commit,
+   one workflow, two VMs, two outcomes from the same upstream asset fetch with no retry and no cache. A code defect cannot
+   select by runner; a fetch can.
+
+This changes no owner decision: the two §66.2 decisions (vendor or cache the `media_kit` assets; add a bounded retry in
+the Windows jobs) now carry a third piece of evidence and are strictly stronger. No mitigation was applied, no workflow
+file was touched, and the round remains docs-only.
+
+**Status heading.** The Build matrix is still red overall, so the release gate stays blocked — but the failing leg changed
+identity, and both previously-red legs are green at this head. The heading this round earns is:
+`DEVELOPMENT SUITES VERIFIED, ONE BUILD LEG RED (Windows Skia compatibility package; Android and the Windows installer
+proof restored) — RELEASE BLOCKED`.
+
+**Dated approval line (closing task #123's open question).** PM approved the §66.2 heading
+`DEVELOPMENT SUITES VERIFIED, ONE BUILD LEG RED (Windows release build; Android restored) — RELEASE BLOCKED`
+(2026-12-01), so the deviation recorded in §66.2 — refusing the pre-authorised `DEVELOPMENT BUILDS VERIFIED —
+RELEASE BLOCKED` because one leg was red — is settled as correct method: a heading describes the matrix, not one leg.
+
+**A pre-declaration gap, recorded rather than papered over.** §66.3.0 declared no condition for the status heading: the
+"returns to `DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED` if every step is green" clause exists in this round's brief
+but never entered the committed pre-declaration, so it is not something these logs can be checked against. Independently of
+that, the pre-authorised green string does not apply here because one Build leg is red, and §66.2's string would now be
+false because the leg it names (`Windows release build`) is green. The heading above is therefore authored in this settle,
+from the measured matrix, and the PM's approval of it is the open question this section leaves — the same shape as the
+question §66.2 asked and §66.3 above closes.
+
+**Ledger integrity and restraint.** Zero deletions in every commit above (`git show --format="" -U0` over `EXECUTION_LOG.md`
+and `docs/reports` returns `0` in each). Nothing moved to reach green: `MIN_ASSERTIONS` stays `833`, `EXPECTED_FILES` is
+untouched, the ceiling `LEDGER` value is untouched, no fixture was edited, no assertion weakened or skipped. No re-run was
+issued and no second push made. `player.js`, `main`, tags, releases, signing, installs and devices were not touched; no
+external/network probing of IPTV providers was performed; no address, host, token, channel name or group title is written
+anywhere in this section.
+
+**Carried limits, unchanged.** No caption code exists on any port; both subtitle fields added in phase G2 are contract
+only, with zero production call sites; all 45 device-matrix cells remain `Not tested`; real subtitle playback,
+`rendererCapability`, Round D round-trip and migration, Round C2 lifecycle, ASS/SSA, Persian and Arabic shaping, RTL and
+mixed RTL/LTR rendering remain NOT VERIFIED; the four earlier owner decisions plus the two asset-availability decisions
+stay open.
+
+**Next action.** Phase G2 pushes once, `e5d794c..<Round D head>`, after §66.3, the Round D code/test commits and §67.0
+exist locally, the gate shows the tree clean and nothing is in flight.
