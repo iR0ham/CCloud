@@ -2508,3 +2508,55 @@ STATE task#123 | branch ci/github-first-foundation | pushed e1aa7233f4fb8b6e1316
 STATE task#127 | branch ci/github-first-foundation | no push (round's push spent on df78814..51ddc65) | remote dev 51ddc65, main unmoved 6dfd925 | CI 46589995617 FAILURE (flutter 142445207564, one Dart case), Quality 46589995654 success 6/6, Build 46589995728 FAILURE (android 142445208905 step 12 Test = same Dart defect, NOT upstream class; macOS/webOS/windows-release/installer/Skia/runtime all success) | literals: webOS 273 MATCH, Swift 971 + 54 files MATCH, flutter analyze MATCH, Flutter census 294+1+1 MISMATCH | artifacts 9, release-Android absent so last Android-installable head is df78814 (15452636870) | local unpushed: 2cc72a2 (9/0, test-only) + this round's three ledger appends | falsifiability INFERRED/STATIC, no mutation run | interop NOT VERIFIED, fixtures byte-frozen | device NOT VERIFIED x45 cells
 ```
 
+## task #128 — one fast-forward push of `51ddc65..06b5818` carrying the Dart repair and §68.1, then the §69.1 hosted settle (2026-12-01) — ONE PUSH, FOUR OF FOUR §69.0 LITERALS MATCH, ANDROID INSTALLABLE HEAD NOW `06b5818`, SETTLE TAIL UNPUSHED
+
+- **Gate and push, in that order.** Remote dev `51ddc6591ca03f6d4d43b2e9636688acd0a5131b`, `main`
+  `6dfd925095b0090b623443f396388fd4d552db63`, porcelain empty, chain `06b5818 ← 2cc72a2 ← 51ddc65`, numstat log `59/0` /
+  state `60/0` / plan `181/0` for `06b5818` and `channel_identity_test.dart 9/0` for `2cc72a2`, range = four paths with
+  zero deletions. Then exactly one fast-forward push, no force, no rerun, no `workflow_dispatch`; post-push dev
+  `06b58188a2406e2440fab034c098c5396c5d8d86`, `main` unmoved. The §69.0 pre-declaration was inside the pushed range
+  (plan `:7619-7624`) before any runner started, which is why these four literals mean something.
+- **Attribution is job-level.** CI `46593637433`, Quality `46593637456`, Build `46593637421` — all
+  `completed/success` at `head_sha = 06b5818…`; 19 jobs (5 + 6 + 8) all terminal, 18 `success` and
+  `Live API verification` `142457289428` `completed/skipped`. No number was quoted from an in-flight job and none from a
+  run-level state used as a proxy for one.
+- **Settled literals, with job and line.** Flutter `🎉 295 tests passed, 1 skipped.` at `142457287229`:1451 and again on
+  the Android leg at `142457287979`:1713; base `294 + 1` against the previous head's
+  `294 tests passed, 1 failed, 1 skipped.` at `142445207564`:1462 / `142445208905`:1694; webOS `1..273` and
+  `# tests 273 / # suites 0 / # pass 273 / # fail 0 / # cancelled 0 / # skipped 0 / # todo 0` at `142457287165`:1550-1557
+  (273 `# Subtest:`, 273 `ok`, 0 `not ok`); Swift `typecheck OK (54 files)` `142457287183`:293 and
+  `==> live foundation assertions: 971 (floor 833)` at `:326`; Android artifact `release-Android-2.0.0-22` printed at
+  `142457287979`:2253 with `Artifact ID 15461002150` at `:2301`. All four §69.0 predictions: **MATCH**. Guards are carried
+  by title, never ordinal, in §69.1 — nine webOS caption-guard titles with their log lines and the Dart
+  `association a merge carries the caption list, and the re-parented record still spells eighteen fields` green at
+  `142457287229`:1189 / `142457287979`:1663.
+- **New capability this round bought.** The eighteen-field Dart pin (`channel_identity_test.dart:687`, plus `:689` and
+  `:691`) had never executed on a runner at `51ddc65` because the case threw first
+  (`ChannelIdentityError.unknownPreferredLogicalChannel`, `142445207564`:1195). It now runs hosted on two legs, so the
+  Dart writer's eighteen-key shape and the merge-carry of a non-empty caption list are runner-executed facts. Still no
+  device claim.
+- **Installable heads.** Android advances `df78814` (`15452636870`, `126543631` bytes, job `142394821828`) → `06b5818`
+  (`15461002150`, `126534905` bytes, job `142457287979`); leanback, `@drawable/tv_banner`, badging and the 14-file legal
+  assertion all printed (`:2201`, `:2211`, `:2216`, `:2218`), `versionName=2.0.0 versionCode=22` at `:2196`, and the
+  annotation still says signing secrets are absent — internal/debug-signed, not a production release. Artifacts: Build
+  `10`, CI `0`, Quality `0`. Windows installer proof intact: `OK: setup.exe installed CCloud and the installed binary
+  passed the launch smoke test.` at `142459806168`:268 and the window-owns-title line at `:267`, `142459806209`:458,
+  `142459806244`:161.
+- **Open, deliberately unresolved.** (a) The upstream asset-access class: this head's fetch/build steps ran clean
+  (`✓ Built … app-release.apk` :1877, `✓ Built … app-release.aab` :1938, zero failure signatures), which is one green
+  pass on an unchanged dependency set — not a fix, not a refutation; retry policy stays an owner decision. (b) `_retarget`
+  (`flutter_app/lib/core/live_source_composer.dart:314-337`, field at `:336`) is the composer's only caption carrier and
+  still has **no hosted guard**, so deleting `:336` would leave the hosted suite green — the cheapest real coverage
+  addition available to the next round.
+- **Unchanged:** behavior identical in `51ddc65..HEAD` (only a test precondition changed); interop **NOT VERIFIED**,
+  `Tests/fixtures/**` in no range commit; falsifiability **INFERRED/STATIC**, no mutation run; `MIN_ASSERTIONS=833`
+  (`Tests/live-foundation/run.sh:85`), `EXPECTED_FILES` (`Tests/webos/language_ceiling.test.js:197`), `schemaVersion` `1`
+  all unmoved; no `.github/`, no UI wiring, no persisted key, no Persian copy added; `rendererCapability`, ASS/SSA,
+  shaping, RTL **NOT VERIFIED**; 45 device cells `Not tested`; §C development-accepted and device-open.
+- **Next action.** Push this §69.1 tail with its own new pre-declaration in the same commit, then the shared-fixture
+  interop round §54.4 owes, then the parser round.
+
+```
+STATE task#128 | branch ci/github-first-foundation | one push only, fast-forward 51ddc65..06b5818, remote dev now 06b58188a2406e2440fab034c098c5396c5d8d86, main unmoved 6dfd925 | CI 46593637433 success, Quality 46593637456 success, Build 46593637421 success, 19/19 jobs terminal (18 success, Live API verification 142457289428 skipped), head_sha attribution proven | §69.0 literals 4/4 MATCH: flutter 295 passed 1 skipped (142457287229:1451, 142457287979:1713) over base 294+1 (142445207564:1462 / 142445208905:1694), webOS 273/273/0 fail (142457287165:1550-1557), swift 971 floor 833 + typecheck 54 files (142457287183:326, :293), android restored release-Android-2.0.0-22 (142457287979:2253, artifact 15461002150, 126534905 bytes) | Android-installable head df78814 -> 06b5818 | artifacts Build 10 / CI 0 / Quality 0 | windows installer+launch proof intact (142459806168:267-268, 142459806209:458, 142459806244:161) | eighteen-field Dart pin now hosted-executed (channel_identity_test.dart:687/689/691, case green at 142457287229:1189 and 142457287979:1663) | open: _retarget live_source_composer.dart:336 carrier still has NO hosted guard; upstream asset class intermittent, one clean pass this head is not a fix | falsifiability INFERRED/STATIC, no mutation run | interop NOT VERIFIED, fixtures byte-frozen | device NOT VERIFIED x45 cells | local unpushed tail per §65.3: this §69.1 commit (three ledger appends, zero deletions)
+```
+

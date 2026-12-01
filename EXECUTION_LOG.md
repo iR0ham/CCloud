@@ -4477,3 +4477,66 @@ behavior, sentence, digit or setting changed - observability only, and the recor
   untouched. Verdict: **PARTIALLY SETTLED — TWO OF THREE CENSUS LITERALS EXACT, ONE DART CASE RED AND REPAIRED LOCALLY,
   LEDGER TAIL UNPUSHED.**
 
+## 2026-12-01 (full-stack engineer, task #128) - one fast-forward push carried the Dart repair and §68.1, all four §69.0 literals matched exactly, the eighteen-field Dart pin ran hosted for the first time, and the Android-installable head advanced to `06b5818`
+
+- **Authority and scope of this entry.** One push (`51ddc65..06b5818`, fast-forward), then read-only `gh run view --json`,
+  `gh api` and `gh run view --job … --log | sed 's/\x1b\[[0-9;]*m//g'`, then three append-only ledger sections and one
+  local commit. No product code, no fixture, no floor, no pin, no `run.sh`, no workflow file, no `.github/` path; no
+  force-push, no second push, no rerun of a failed job, no `workflow_dispatch`; no local build, test, analyze, package,
+  render or mutation workload, and no `node --check` was needed because no source file changed this round.
+- **Pre-push gate re-read, not assumed.** Remote dev `51ddc6591ca03f6d4d43b2e9636688acd0a5131b`, `main`
+  `6dfd925095b0090b623443f396388fd4d552db63`, porcelain empty, chain `06b5818 ← 2cc72a2 ← 51ddc65`. Numstat:
+  `06b5818` = log `59/0`, state `60/0`, plan `181/0`; `2cc72a2` = `flutter_app/test/channel_identity_test.dart 9/0` only.
+  `git diff --numstat 51ddc65..06b5818` = four paths, zero deleted lines in each. Post-push `git ls-remote` shows dev
+  `06b58188a2406e2440fab034c098c5396c5d8d86` and `main` unmoved.
+- **Attribution before any number.** CI `46593637433`, Quality `46593637456`, Build `46593637421`, all
+  `completed/success` with `head_sha = 06b58188a2406e2440fab034c098c5396c5d8d86`; 19 jobs (5 + 6 + 8) all terminal,
+  18 `success` plus `Live API verification` `142457289428` `completed/skipped`. Terminality came from job state, never
+  from elapsed time, a duration or a previous head's run.
+- **Four of four §69.0 literals MATCH, each with job and line.** `🎉 295 tests passed, 1 skipped.` at
+  `142457287229`:1451 and independently at `142457287979`:1713; the arithmetic base `294 + 1` confirmed against the
+  previous head's `294 tests passed, 1 failed, 1 skipped.` at `142445207564`:1462 and `142445208905`:1694;
+  `1..273` with `# tests 273`, `# suites 0`, `# pass 273`, `# fail 0`, `# cancelled 0`, `# skipped 0`, `# todo 0` at
+  `142457287165`:1550-1557; `==> live foundation assertions: 971 (floor 833)` at `142457287183`:326 with
+  `typecheck OK (54 files)` at `:293`; Android restored at `142457287979`:2253 (`name: release-Android-2.0.0-22`) and
+  `:2301` (`Artifact ID 15461002150`). Observed, not predicted: `No issues found! (ran in 13.2s)`
+  (`142457287229`:1102) and `(ran in 12.5s)` (`142457287979`:1352). The "unchanged" clauses were honored by their own
+  cause — the tail moves no test or harness line.
+- **Guards carried by title.** Nine webOS caption-guard titles quoted verbatim in §69.1 with log lines (:316, :321,
+  :326, :771, :776, :781, :786, :791, :796) because ordinals drift (`ok 161`, `ok 118/119`, `ok 27/28/29` have all moved
+  between rounds); 273 `# Subtest:` rows, 273 `ok` rows, 0 `not ok`. The Dart case
+  `association a merge carries the caption list, and the re-parented record still spells eighteen fields` printed green at
+  `142457287229`:1189 and `142457287979`:1663.
+- **What the round newly proved.** At `51ddc65` the case threw `ChannelIdentityError.unknownPreferredLogicalChannel`
+  (`142445207564`:1195) *before* its assertions, so `expect(row.keys.length, 18, …)` at
+  `flutter_app/test/channel_identity_test.dart:687` plus the `isNotNull` at `:689` and `hasLength(2)` at `:691` were
+  hosted-unproven. At `06b5818` all three executed hosted on two legs, so the eighteen-key Dart writer shape and the
+  merge-carry of a non-empty caption list are now runner-executed. No device renders anything in that claim, and the
+  Swift and webOS writers have their own guards.
+- **Android installable head advanced.** `df78814` (`15452636870`, `126543631` bytes, job `142394821828`) → `06b5818`
+  (`15461002150`, `126534905` bytes, job `142457287979`), with `applicationId=com.ccloud.ccloud versionName=2.0.0
+  versionCode=22` (:2196), `ok: APK manifest contains android.software.leanback` (:2201), `ok: merged manifest contains
+  @drawable/tv_banner` (:2211), `ok: APK badging contains leanback-launchable-activity` (:2216), `APK/AAB legal
+  assertions passed: 14 files per package` (:2218). The job annotation still records Android signing secrets absent, so
+  the artifact is internal/debug-signed, not a production release. Byte counts are values, never pins.
+- **Artifacts as printed.** Build `10`, CI `0`, Quality `0`; the ten are inventoried in §69.1 with ids and sizes.
+  Windows install-and-launch proof survives at this head: `OK: ccloud.exe started, owns a visible window titled CCloud,
+  and stayed alive.` at `142459806168`:267, `142459806209`:458, `142459806244`:161, and `OK: setup.exe installed CCloud
+  and the installed binary passed the launch smoke test.` at `142459806168`:268.
+- **The two carried corrections, unsoftened.** (a) The `51ddc65` Android RED was my own test defect, not the upstream
+  asset-access class; at this head the later fetch/build steps did run — `✓ Built build/app/outputs/flutter-apk/app-release.apk`
+  (:1877), `✓ Built build/app/outputs/bundle/release/app-release.aab` (:1938) — and printed zero fetch-failure signatures,
+  which is one green pass on an unchanged dependency set, not a fix, not a mitigation, not a refutation of a class that
+  remains intermittent and external. (b) The composer's real caption carrier is `_retarget`
+  (`flutter_app/lib/core/live_source_composer.dart:314-337`, field at `:336`) and it still has **no hosted guard**;
+  `_unionRow`/`rowForChannel`/`unionRow` build URL-only rows and never touch the field, so my earlier brief was wrong.
+  Deleting `:336` would leave the hosted suite green: an open coverage gap, unchanged by this round.
+- **Interop and falsifiability unchanged.** Interop **NOT VERIFIED** — `Tests/fixtures/**` appears in no range commit, so
+  no port reads a document another port wrote. Falsifiability **INFERRED/STATIC** — no mutation replayed, because the
+  GitHub-only mandate bans local mutation workloads. `rendererCapability`, ASS/SSA, shaping, RTL **NOT VERIFIED**; 45
+  device cells `Not tested`; §C stays development-accepted and device-open.
+- **Tail state.** This entry, §69.1 in the plan and the task #128 section in the state report form one local commit that
+  is **the new unpushed tail per §65.3** and is deliberately left unpushed: the round's one authorized push was spent on
+  `51ddc65..06b5818`, and a settle record ships with the next round's own pre-declaration. Verdict: **SETTLED — ONE PUSH,
+  FOUR OF FOUR LITERALS MATCH, ANDROID INSTALLABLE HEAD ADVANCED, ZERO PRODUCT BEHAVIOR CHANGED.**
+

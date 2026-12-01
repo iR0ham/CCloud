@@ -7622,3 +7622,128 @@ records — and pre-declares, before any log is read, `🎉 295 tests passed, 1 
 in the tail, plus the Android step returning to `completed/success` with artifact `release-Android-2.0.0-22` printed by
 `Name and checksum Android artifacts`. Then the shared-fixture interop round, then the parser round §54.4 still owes.
 
+### §69.1 — settle (2026-12-01): all four §69.0 literals hit exactly, the eighteen-field Dart pin executed on a runner for the first time, and the Android-installable head moved from `df78814` to `06b5818`
+
+**Pre-push gate, re-read rather than assumed.** All four conditions held before anything was pushed: remote
+`refs/heads/ci/github-first-foundation` = `51ddc6591ca03f6d4d43b2e9636688acd0a5131b`, `refs/heads/main` =
+`6dfd925095b0090b623443f396388fd4d552db63`, `git status --porcelain` empty, local chain
+`06b5818 ← 2cc72a2 ← 51ddc65`. Numstat as committed: `06b5818` = `EXECUTION_LOG.md 59/0`,
+`OVERNIGHT_EXECUTION_STATE.md 60/0`, `PENDING_WORK_COMPLETION_PLAN.md 181/0`; `2cc72a2` =
+`flutter_app/test/channel_identity_test.dart 9/0` and nothing else. `git diff --numstat 51ddc65..06b5818` lists exactly
+four paths, every one with a zero delete column — the append-only claim as arithmetic, and the proof that no product code
+was smuggled into the tail beside the test repair.
+
+**One push.** A single fast-forward push of `51ddc65..06b5818`. No force, no second push, no rerun of a failed job, no
+`workflow_dispatch`. Post-push `git ls-remote`: dev `06b58188a2406e2440fab034c098c5396c5d8d86`, `main` unmoved at
+`6dfd925095b0090b623443f396388fd4d552db63`. The ordering is what keeps §69.0 falsifiable: the pre-declaration was already
+committed inside the pushed range (plan `:7619-7624`) before any runner started, so no literal below could have been
+written after reading a log.
+
+**Attribution.** Three runs carry `head_sha = 06b58188a2406e2440fab034c098c5396c5d8d86`: CI `46593637433`,
+Quality `46593637456`, Build all platforms `46593637421` — each `completed/success`. Their 19 jobs (5 + 6 + 8) are all
+`completed`: 18 `success` plus one `skipped` (`Live API verification`, `142457289428`, a job this workflow gates off — it
+reports zero steps and was skipped identically at the previous head as `142445209090`, so it is not a failure and carries
+no product meaning here).
+Nothing below is quoted from an in-flight job, from a run-level state standing in for job state, or from elapsed time.
+
+**Predicted versus printed.** Four literals were pre-declared in §69.0; all four MATCH. The table has five rows because
+the Flutter census and its `294 + 1` arithmetic are recorded separately — the first is a printed string, the second is a
+claim about why that string is the expected one.
+
+| §69.0 literal | job (runner) | log line | printed text | verdict |
+| --- | --- | --- | --- | --- |
+| `🎉 295 tests passed, 1 skipped.` | `142457287229` Flutter analyze and tests | 1451 | `🎉 295 tests passed, 1 skipped.` | MATCH |
+| arithmetic `294 + 1` | `142445207564` and `142445208905` (previous head, both legs) | 1462 / 1694 | `294 tests passed, 1 failed, 1 skipped.` became `295 … 1 skipped` on the same test set | MATCH |
+| `# tests 273` unchanged | `142457287165` webOS static JS/JSON/service validation | 1550-1557 | `1..273`, `# tests 273`, `# suites 0`, `# pass 273`, `# fail 0`, `# cancelled 0`, `# skipped 0`, `# todo 0` | MATCH |
+| `==> live foundation assertions: 971 (floor 833)` unchanged | `142457287183` macOS arm64 typecheck | 326 | `==> live foundation assertions: 971 (floor 833)` | MATCH |
+| Android `completed/success` with `release-Android-2.0.0-22` | `142457287979` android / Android/TV universal APK + AAB | 2253, 2301 | `name: release-Android-2.0.0-22`, `Artifact release-Android-2.0.0-22.zip successfully finalized. Artifact ID 15461002150` | MATCH |
+
+The second-leg Flutter census was not pre-declared but is the strongest form of the first row: the Android job runs
+`flutter test` independently and printed `🎉 295 tests passed, 1 skipped.` at `142457287979`:1713. Two further literals
+are recorded as observed, not predicted: `No issues found! (ran in 13.2s)` (`142457287229`:1102) and
+`No issues found! (ran in 12.5s)` (`142457287979`:1352) for analyze, and `typecheck OK (54 files)`
+(`142457287183`:293). The two "unchanged" clauses are exactly that: the tail moves no test line and no harness line, so
+`273` and `971` had no reason to move and did not.
+
+**Guards by title, never ordinal.** Ordinals are runner artifacts and have drifted before (`ok 161`, `ok 118/119`,
+`ok 27/28/29`), so the caption guards are carried here by their printed titles. webOS, job `142457287165`: `ok 27 - a
+caption track id is derived from its source, its language and its name` (:316), `ok 28 - a merge carries the caption list
+the user can see, not only the empty one` (:321), `ok 29 - a stored caption choice resolves inside one source list and
+never falls back to the first track` (:326), `ok 118 - an explicit null subtitle field is absence, so the default still
+applies` (:771), `ok 119 - the writer spells both subtitle keys for every preference row` (:776), `ok 120 - a source
+reads the caption tracks it states, and the ones it does not` (:781), `ok 121 - an absent caption list and a null one are
+the same empty list, and the writer always states it` (:786), `ok 122 - a malformed caption list is refused rather than
+repaired` (:791), `ok 123 - the writer refuses a descriptor whose flags were never stated` (:796). Every one of those nine
+ordinals and log offsets is identical to what §68.1 recorded at the previous head, which is the expected zero-delta
+witness — the tail contains no webOS file — and still not the evidence: the titles are, because ordinals have drifted in
+other rounds (`ok 161`, `ok 118/119`, `ok 27/28/29`). Row counts
+on the same log, ANSI-stripped: 273 `# Subtest:` rows, 273 `ok` rows, 0 `not ok` rows. Dart, both legs: `association a
+merge carries the caption list, and the re-parented record still spells eighteen fields` printed green at
+`142457287229`:1189 and `142457287979`:1663.
+
+**The eighteen-field pin is now hosted-proven, and that is this round's only new capability.** At `51ddc65` the case
+raised `Invalid argument(s): ChannelIdentityError.unknownPreferredLogicalChannel` (`142445207564`:1195) before reaching
+its assertions, so `expect(row.keys.length, 18, …)` at `flutter_app/test/channel_identity_test.dart:687`, the carried-list
+`isNotNull` at `:689` and the `hasLength(2)` at `:691` existed in source and had never executed on a runner. At
+`06b5818` all three ran hosted on two independent legs. Scope of that claim: the Dart writer spells eighteen keys for a
+source row and keeps a non-empty caption list across a re-parenting merge, as executed on the runner's toolchain. It
+proves no device renders a caption, and it says nothing about the Swift or webOS writers, which are guarded separately.
+
+**Android installability advanced.** The last Android-installable head moves from `df78814` (artifact `15452636870`,
+`126543631` bytes, job `142394821828`) to `06b5818` (artifact `15461002150`, `126534905` bytes, job `142457287979`). The
+identity and installability evidence printed with it: `applicationId=com.ccloud.ccloud versionName=2.0.0 versionCode=22`
+(:2196), `ok: APK manifest contains android.software.leanback` (:2201), `ok: merged manifest contains
+@drawable/tv_banner` (:2211), `ok: APK badging contains leanback-launchable-activity` (:2216), `APK/AAB legal assertions
+passed: 14 files per package` (:2218). The check-run annotation for the same job still states that Android signing
+secrets are absent, so the artifact is internal/debug-signed and is not a production release; the byte count is recorded
+as a value, never as a threshold.
+
+**Artifacts as printed, not predicted.** Build `46593637421` reports `10`, CI `46593637433` reports `0`, Quality
+`46593637456` reports `0`. The Build inventory, sorted by id: `15459873670 release-Windows-2.0.0-22 61078246`,
+`15460212880 CCloud-windows-x64-setup 25847840`, `15460449088 CCloud-windows-x64-compat 35062473`,
+`15460736734 release-webOS-2.0.0-22 1417222`, `15460817196 release-macOS-2.0.0-22 23237563`,
+`15460982770 windows-smoke-compat-evidence 798633`, `15461002150 release-Android-2.0.0-22 126534905`,
+`15461061140 windows-smoke-evidence 753304`, `15461071881 windows-installer-smoke-evidence 354010`,
+`15461375255 CCloud-windows-x64 35062522`. Nine on the previous head, ten here, and the difference is the Android release
+artifact that §68.1 recorded as absent.
+
+**Windows install-and-launch proof carried through.** `OK: ccloud.exe started, owns a visible window titled CCloud, and
+stayed alive.` printed at `142459806168`:267, `142459806209`:458 and `142459806244`:161, and
+`OK: setup.exe installed CCloud and the installed binary passed the launch smoke test.` at `142459806168`:268 — the
+installer job's own statement, not an inference from an exit code, and the reason the Windows installer proof this port's
+parity story depends on is still intact at this head.
+
+**Two corrections carried forward, unsoftened.** (a) The Android leg at `51ddc65` fell to my own test defect, not to the
+upstream-asset access class; that class was neither witnessed nor refuted there, because the fetch lives in later steps
+that the failing `Test` step never reached. At `06b5818` those steps did run — both packages built,
+`✓ Built build/app/outputs/flutter-apk/app-release.apk` (:1877) and
+`✓ Built build/app/outputs/bundle/release/app-release.aab` (:1938) — and the log contains zero hits for the fetch-failure
+signatures of the earlier round. That is one green pass on an unchanged dependency set. It is not a fix, not a mitigation
+and not a refutation: the class stays intermittent, external, and an owner decision about retry policy rather than
+something this round can close. (b) The real caption-list carrier in the composer is `_retarget`
+(`flutter_app/lib/core/live_source_composer.dart:314-337`, field written at `:336`), and it has **no hosted guard**. My
+earlier brief was wrong to attribute carriage to `_unionRow`/`rowForChannel`/`unionRow`; those build URL-only rows and
+never touch the field. This round repaired a test precondition, so the gap is unchanged in kind: a deletion of `:336`
+would still leave the hosted suite green. That stays an open coverage gap, recorded as such in both companion ledgers.
+
+**Unchanged scope facts.** Behavior did not change in `51ddc65..HEAD`: the only source-tree edit in the range is a test
+fixture stating its own precondition. Shared-fixture interop remains **NOT VERIFIED** — no port reads a document another
+port wrote in any test, `Tests/fixtures/**` stayed byte-frozen, and the interop round is queued and unstarted.
+Falsifiability of the nine webOS caption guards and of the Dart merge-carry case remains **INFERRED/STATIC**: no
+mutation was replayed, because the GitHub-only mandate forbids local mutation workloads and no hosted harness performs
+them. `rendererCapability`, ASS/SSA, shaping and
+RTL remain **NOT VERIFIED**; all 45 device-matrix cells remain `Not tested`. Floors and pins did not move to absorb a
+delta: `MIN_ASSERTIONS=833` (`Tests/live-foundation/run.sh:85`) is the number the runner printed against, not a number
+this round edited, `EXPECTED_FILES` (`Tests/webos/language_ceiling.test.js:197`) is untouched, `schemaVersion` is still
+`1`, and no workflow file, fixture or parser wiring was edited.
+
+**Round verdict: SETTLED — ONE PUSH, FOUR OF FOUR PRE-DECLARED LITERALS MATCH, ANDROID INSTALLABLE HEAD ADVANCED, ZERO
+PRODUCT BEHAVIOR CHANGED.**
+
+**This §69.1 commit is the new unpushed tail.** It and its two companion records stay local, deliberately unpushed, per
+§65.3: the round's single authorized push was spent on `51ddc65..06b5818`, and the convention is that a settle record
+ships with the *next* round's pre-declaration so every head on this branch has exactly one attributable prediction set.
+The next round opens by pushing this tail, pre-declaring its own literals in the same commit, and only then reading logs.
+**Next action.** The shared-fixture interop round §54.4 still owes, then the parser round; the `_retarget` guard gap in
+(b) is the cheapest real coverage addition in either.
+
