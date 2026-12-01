@@ -357,13 +357,16 @@ void main() {
       'non-ascii-name': 'sub:5bb3315c13eeb838a3d8b8e66c1c47cc',
       'other-source': 'sub:91b2d6a75fb3f3737a8604ed1289f5b7',
     };
-    // Task #130, must-fix 3. The assertion and its record share one statement on purpose: an
-    // `pinnedVectors.add(id)` written on its own line would outlive the deletion of the pin beside it and keep
-    // the count below at six, which is exactly how this leg could stay green while pinning nothing.
-    final List<String> pinnedVectors = <String>[];
+    // Task #135, reviewer F2 (supersedes the task #130 must-fix 3 note, which this file's own code did not honour).
+    // The record used to hold only the vector's name, so the guards below degenerated into a census: delete the
+    // `expect` in the helper and six names were still added, six was still six, and the leg stayed green while pinning
+    // nothing. The record now holds the *compared digest*, and the last guard compares recorded digests against the
+    // table's values, so either deletion is seen — the assertion goes and the values are still compared, the record goes
+    // and the count drops.
+    final List<List<String>> pinnedVectors = <List<String>>[];
     void pinRecipeVector(String id, String actual, String expected, String reason) {
+      pinnedVectors.add(<String>[id, actual]);
       expect(actual, expected, reason: reason);
-      pinnedVectors.add(id);
     }
     for (final Object? rawVector in vectors) {
       final Map<String, Object?> vector = rawVector! as Map<String, Object?>;
@@ -389,15 +392,19 @@ void main() {
       digests[id] = once;
       debugPrint('caption recipe vector $id -> $once');
     }
-    // The count guards above prove the file was read and the table was sized; they cannot see this loop's pin
-    // being deleted, because the digest is computed, stored in `digests` and printed either way. Comparing what
-    // the loop pinned with the table's own keys turns that deletion into a failure.
+    // The count guards above prove the file was read and the table was sized; they cannot see this loop's pin being
+    // deleted, because the digest is computed, stored in `digests` and printed either way. So the names are checked for
+    // coverage here and the recorded digests are compared against the table's own values in the guard after it: a
+    // deleted in-loop `expect` still has to pass a comparison of the digests this loop actually minted.
     expect(pinnedVectors.length, recipeVectorPins.length,
         reason: 'every table entry was pinned against a vector this loop read, and no vector was pinned that the '
             'table does not name: ${pinnedVectors.join(", ")}');
-    expect(pinnedVectors.toSet(), recipeVectorPins.keys.toSet(),
+    expect(pinnedVectors.map((List<String> pair) => pair.first).toSet(), recipeVectorPins.keys.toSet(),
         reason: 'the set of vectors this loop pinned equals the set the table declares, so the pin cannot be '
             'narrowed to a subset and still pass');
+    expect(<String, String>{for (final List<String> pair in pinnedVectors) pair.first: pair.last}, recipeVectorPins,
+        reason: 'the digest recorded beside each name is the digest the table pins, which is the half a name-only '
+            'record could never check: a moved recipe would change a value here, not just a count');
 
     for (final Object? rawRule in rules) {
       final Map<String, Object?> rule = rawRule! as Map<String, Object?>;

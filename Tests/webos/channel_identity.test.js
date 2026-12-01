@@ -762,6 +762,14 @@ test('a caption track id is derived from its source, its language and its name',
   // one failure mode a contract cannot recover from: a second hash function giving this port an
   // id space the other two ports cannot reproduce.
   assert.equal(fa, 'sub:' + P.stableKeyHash('s3\nfas\nزیرنویس فارسی'), 'the id is exactly the shared catalog digest of the documented key');
+  // Task #135, reviewer item 3. The line above fixes the layout; these two say why it is a layout and not only a
+  // digest. Swift has held all three since §70 G2 (`Tests/live-foundation/main.swift:756-767`) and this port stopped
+  // at the first, so a recipe that folded the three fields together, or that let a newline inside one value stand in
+  // for the separator between them, would move every stored caption id on the other two ports while each property
+  // guard above stayed green. Both are stated as inequalities against the same minted value, so neither needs a
+  // transcribed hex string and neither can be satisfied by a second hash function.
+  assert.notEqual(fa, 'sub:' + P.stableKeyHash('s3fasزیرنویس فارسی'), 'withdrawing the separators folds three fields into one run of text, and this port would then mint ids the other two cannot reproduce');
+  assert.notEqual(fa, K.subtitleTrackId('s3', 'fas\nز', 'یرنویس فارسی'), 'a newline inside one value cannot impersonate the separator, so a stated language can never steal the name\'s bytes into the key');
 });
 
 test('a merge carries the caption list the user can see, not only the empty one', function () {
@@ -1842,13 +1850,16 @@ test('the shared caption recipe vectors mint a pure, namespaced digest on this p
     'non-ascii-name': 'sub:5bb3315c13eeb838a3d8b8e66c1c47cc',
     'other-source': 'sub:91b2d6a75fb3f3737a8604ed1289f5b7'
   };
-  // Task #130, must-fix 3. The pin below and the record of it are one statement on purpose: a `pinned.push(...)`
-  // written on its own line would survive the deletion of the assertion next to it and keep the count below at
-  // six, which is the exact way this leg used to be able to go green while pinning nothing.
+  // Task #135, reviewer F2 (supersedes the task #130 must-fix 3 note, which this file's own code did not honour).
+  // The record used to hold only the vector's name, so the post-loop comparison below degenerated into a census: delete
+  // the assertion in the helper and six names were still recorded, six was still six, and the leg stayed green while
+  // pinning nothing. The record now holds the *compared digest*, and the comparison after the loop matches recorded
+  // digests against the table's values, so the witness survives either deletion — the assertion goes and the values are
+  // still compared, the record goes and the count drops.
   const pinnedVectors = [];
   function pinRecipeVector(id, actual, expected, message) {
+    pinnedVectors.push([id, actual]);
     assert.equal(actual, expected, message);
-    pinnedVectors.push(id);
   }
   for (const vector of doc.vectors) {
     const once = K.subtitleTrackId(vector.sourceId, vector.language, vector.name);
@@ -1869,12 +1880,13 @@ test('the shared caption recipe vectors mint a pure, namespaced digest on this p
     t.diagnostic('caption recipe vector ' + vector.id + ' -> ' + once);
   }
   // The size guards above prove the file was read and the table was sized. They cannot see this loop's pin being
-  // deleted, because the digest is still computed, stored in `digests` and printed as a diagnostic either way.
-  // Comparing what the loop actually pinned against the table's own keys turns that deletion into a failure.
+  // deleted, because the digest is still computed, stored in `digests` and printed as a diagnostic either way. So what
+  // is compared below is the pair of names and digests the loop actually minted, matched against the table's own
+  // values: a deleted in-loop assertion still lands here, and it lands with the digests rather than with a count.
   assert.deepEqual(
     pinnedVectors.slice().sort(),
-    Object.keys(recipeVectorPins).slice().sort(),
-    'every table entry was pinned against a vector this loop read, and no vector was pinned that the table does not name'
+    Object.keys(recipeVectorPins).sort().map(function (id) { return [id, recipeVectorPins[id]]; }),
+    'every table entry was pinned against the exact digest this loop minted, and no vector was pinned that the table does not name'
   );
 
   for (const rule of doc.rules) {

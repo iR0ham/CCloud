@@ -623,6 +623,18 @@ void main() {
       // The digest is the catalog's own, not a second one minted for captions: two hash spaces
       // in one port is the failure a contract cannot recover from.
       expect(fa, 'sub:${stableKeyHash('source:s2\nfas\nزیرنویس فارسی')}');
+      // Task #135, reviewer item 3. The expect above fixes the layout; these two say why it is a layout and not only a
+      // digest. Swift has held all three since §70 G2 (`Tests/live-foundation/main.swift:756-767`) and this port stopped
+      // at the first, so a recipe that folded the three fields together, or that let a newline inside one value stand in
+      // for the separator between them, would move every stored caption id on the other two ports while each property
+      // expect above stayed green. Both are stated against the same minted value, so neither needs a transcribed hex
+      // string and neither can be satisfied by a second hash function.
+      expect(fa, isNot('sub:${stableKeyHash('source:s2fasزیرنویس فارسی')}'),
+          reason: 'withdrawing the separators folds three fields into one run of text, and this port would then mint ids '
+              'the other two cannot reproduce');
+      expect(fa, isNot(subtitleTrackId('source:s2', language: 'fas\nز', name: 'یرنویس فارسی')),
+          reason: 'a newline inside one value cannot impersonate the separator, so a stated language can never steal the '
+              'name\'s bytes into the key');
     });
 
     test('a merge carries the caption list, and the re-parented record still spells eighteen fields', () {

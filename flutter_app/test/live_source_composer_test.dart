@@ -576,9 +576,9 @@ void main() {
     // So the guard reads the field set from the component that defines what persistence means — the codec —
     // and requires the copy to cover it exactly. It goes red on both mutations that matter: deleting the
     // `subtitleTracks: source.subtitleTracks,` line drops a carried name out of the set, and keeping the name
-    // but substituting a fresh empty list stops the pair from being a copy of the record. That reasoning is
-    // static, and it is labelled as such in the ledger: no runtime re-parent of a non-empty caption list has
-    // been executed anywhere, on this port or the other two.
+    // but substituting a fresh empty list stops the pair from being a copy of the record. Task #135 executes both
+    // mutations below, on in-memory copies of this file, so the two levers are witnessed rather than argued; what
+    // stays unexecuted is a runtime re-parent of a non-empty caption list, on this port and on the other two.
     //
     // Why this port alone needs it: `webos_app/app/js/live_source_composer.js:224` retargets with
     // `shallowCopy(source)`, which carries every own property whatever the field count, and
@@ -607,6 +607,40 @@ void main() {
               'because a carried name with a fresh value fails exactly as quietly as a dropped one');
     }
 
+    // §74 item 4 (task #135) — the levers the comment above claims are executed here, against in-memory copies of this
+    // port's own composer text. Two mutations matter and both have to be *seen*: deleting the caption pair outright,
+    // and keeping the name while substituting a fresh empty list. The second is the case a field-set guard cannot
+    // notice, which is exactly the objection this round answers. Nothing is written to disk; only the reader's input
+    // is synthetic, so the real pair list compared above still comes from the file on the runner.
+    final String composerText = File(_composerPath).readAsStringSync(encoding: utf8);
+    const String captionPair = 'subtitleTracks: source.subtitleTracks,';
+    expect(composerText.split('\n').where((String line) => line.trim() == captionPair).length, 1,
+        reason: 'the caption pair is stated exactly once in $_composerPath, so each mutation below changes one thing '
+            'rather than a random amount');
+    final Map<String, String> pairDeleted = _carriedFieldsFrom(
+      composerText.replaceFirst('\n      $captionPair', ''),
+      '$_composerPath (caption pair deleted)',
+    );
+    expect(pairDeleted.containsKey('subtitleTracks'), isFalse,
+        reason: 'deleting the copy line removes the carried name, which is what makes the set comparison above a '
+            'lever rather than a description');
+    expect(pairDeleted.length, carried.length - 1,
+        reason: 'and it removes that one field and nothing else, so the guard cannot be passing its own check on a '
+            'parsing accident');
+    expect(persisted.difference(pairDeleted.keys.toSet()), <String>{'subtitleTracks'},
+        reason: 'measured against the codec\'s own field list the gap is exactly the caption list, which is the drift '
+            'a user would experience as a chosen track silently ceasing to exist after a merge');
+    final Map<String, String> pairSubstituted = _carriedFieldsFrom(
+      composerText.replaceFirst(captionPair, 'subtitleTracks: const <SubtitleTrackDescriptor>[],'),
+      '$_composerPath (caption pair substituted)',
+    );
+    expect(pairSubstituted.length, carried.length,
+        reason: 'a fresh empty list keeps every carried name, so the field-set guards above are blind to it and the '
+            'per-pair value rule is the only thing standing between that edit and a green run');
+    expect(pairSubstituted['subtitleTracks'], isNot('source.subtitleTracks'),
+        reason: 'and that rule is the lever: the name is still carried while the value stops being a copy of the '
+            'record it is retargeting');
+
     // The sample the field names came from has to be a real document, not a paper one: encoding and reading it
     // back is the public path that proves a non-empty caption list survives persistence, which is the only
     // half of the brief's claim this port can execute.
@@ -629,11 +663,20 @@ const String _composerPath = 'lib/core/live_source_composer.dart';
 /// read as one `key: value,` pair, so a rewrite that hides a field in a helper, a conditional or a reformat
 /// makes this throw rather than quietly return a shorter list — which is the failure mode a field-completeness
 /// guard must not have.
-Map<String, String> _retargetCarriedFields() {
-  final String text = File(_composerPath).readAsStringSync(encoding: utf8);
+Map<String, String> _retargetCarriedFields() =>
+    _carriedFieldsFrom(File(_composerPath).readAsStringSync(encoding: utf8), _composerPath);
+
+/// The same reader, run over text the runner never wrote.
+///
+/// Task #135 item 4: the field-set and per-pair value rules below were argued in prose as the reason a deleted
+/// `subtitleTracks:` line cannot pass this guard. Splitting the read from the file read lets that argument execute —
+/// a copy of this port's composer text with the pair deleted, and one with the pair replaced by a fresh empty list,
+/// go through the identical rules and must come back visibly different from the real text. Without that, a rewrite of
+/// the reader could make the whole guard vacuous and still report eighteen fields.
+Map<String, String> _carriedFieldsFrom(String text, String label) {
   final int signature = text.indexOf('ChannelSourceRecord _retarget(');
   if (signature < 0) {
-    throw StateError('_retarget no longer exists in $_composerPath, so the carried-field guard has nothing to read');
+    throw StateError('_retarget no longer exists in $label, so the carried-field guard has nothing to read');
   }
   // §72 must-fix 2. The search below started at the signature but had no upper bound, so a
   // `ChannelSourceRecord(` anywhere later in the file — a second builder, a reformat that moved the copy into a
@@ -643,11 +686,11 @@ Map<String, String> _retargetCarriedFields() {
   // which is also where an indented brace-bodied version would end, so the rule survives a reformat.
   final int bodyEnd = _nextTopLevelMember(text, signature);
   if (bodyEnd < 0) {
-    throw StateError('no member follows _retarget in $_composerPath, so its body has no upper bound this guard '
+    throw StateError('no member follows _retarget in $label, so its body has no upper bound this guard '
         'can read and the carried-field list cannot be located');
   }
   final int open = text.indexOf('ChannelSourceRecord(', signature);
-  if (open < 0) throw StateError('_retarget no longer builds a ChannelSourceRecord in $_composerPath');
+  if (open < 0) throw StateError('_retarget no longer builds a ChannelSourceRecord in $label');
   if (open >= bodyEnd) {
     throw StateError('the ChannelSourceRecord( found at offset $open lies past _retarget\'s own body, which ends '
         'at $bodyEnd, so this guard would be reading a different function\'s copy list');
