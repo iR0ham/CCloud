@@ -6379,3 +6379,98 @@ reached the leader. The round therefore does not rest on that narrative: it rest
 independently and that agree, line for line, on every literal above. That is a stronger basis than a member summary, not
 a weaker one, and §66.1 records it in the ledger itself.
 
+## 66. TASK #121 (2026-12-01): task #119's local ledger tail goes to the remote, and this round's authority is two independent reads rather than a member narrative
+
+The leader asked for a docs-only push round with a reconciliation before it: confirm or correct his reconstruction of
+task #119, then carry `a6aed88..<new head>` to `ci/github-first-foundation` as the settled record. §65.3 is that
+reconciliation. In short: **he is right about everything that was pushed and wrong about one thing that was not** — local
+HEAD is `1d6a2ab…` with three unpushed commits (`adf9081`, `c2168c8`, `1d6a2ab`), not `c2168c8` with two, and the cause
+is that the #119 `STATE` line cannot name the commit carrying it. The correction is appended, not written over.
+
+**Scope, kept exactly as briefed.** Only three paths change in this range, all of them ledgers:
+`docs/reports/PENDING_WORK_COMPLETION_PLAN.md`, `EXECUTION_LOG.md`, `docs/reports/OVERNIGHT_EXECUTION_STATE.md`. No
+code of any kind: nothing under `Sources/`, `webos_app/`, `flutter_app/`, `Tests/`, `Tests/fixtures/`, `.github/`,
+`scripts/`, no manifest, no `pubspec`, no CMake. `player.js` is byte-unchanged, `main` does not move, and there is no
+tag, release, signing, install or device operation, no external playlist or provider probing, and no work in the owner's
+authenticated session or the installed Mac app. Because no JavaScript, Swift, Dart, Kotlin or workflow file is in the
+range, **this round runs no local check at all** — there is no edited file to syntax-check, and GitHub Actions remains
+the only record of execution.
+
+**Why a push is still worth making for text.** Under pre-declare-then-read the round is falsifiable in a specific way: I
+predict all six hosted literals repeat at **zero delta**, and a range with no runner input is the cleanest possible
+control for that prediction. If any number moves, the only candidates are this round's own ledger commits — and the
+printed value becomes the finding rather than something to absorb. The push also does the bookkeeping task #119 could
+not do for itself: it puts the #119 settle and standing records on the remote head, so the remote stops lagging the
+local history by three commits.
+
+### §66.0 — predictions for `a6aed88..4f427ec` plus this subsection's commit, written BEFORE any hosted log for the new head is opened
+
+**Range composition.** `git diff --numstat a6aed88..4f427ec` = `EXECUTION_LOG.md` `44/0`,
+`docs/reports/OVERNIGHT_EXECUTION_STATE.md` `49/0`, `docs/reports/PENDING_WORK_COMPLETION_PLAN.md` `163/0`
+(`163 = 71 + 36 + 56`: §65.1, §65.2, §65.3); this subsection's commit adds a further block to that same plan file and
+touches nothing else. Four commits are already in the range — `adf9081`, `c2168c8`, `1d6a2ab`, `4f427ec` — with this
+section's commit as the fifth and the pushed head. Every path in the range is a ledger, so **every hosted number below
+is predicted identical to the numbers §65.1 recorded at `a6aed88`.**
+
+**Zero-deletion expectation, checked locally before the push and restated here so the settle must confirm it on the
+remote range.** Each commit in the range is append-only on the ledger paths: `git show --format="" -U0 <sha> -- EXECUTION_LOG.md docs/reports`
+greps to zero `-` lines. The `1/1` same-line comment replacement in `554bf8b` is **not** in this range, so there is no
+deletion-shaped diff anywhere in it.
+
+**The six literals.** All repeat with delta 0 against §65.1:
+
+1. webOS census: `# tests 264`, `# suites 0`, `# pass 264`, `# fail 0`, `# cancelled 0`, `# skipped 0`, `# todo 0`; and
+   in the TAP stream 264 `# Subtest:` lines, 264 `ok` rows, **zero** `not ok`. Basis is §65.0's exact arithmetic
+   (**253** file-level `test(` sites + **11** runtime cases from the single loop at
+   `Tests/webos/live_source_composer.test.js:313`, `cases.length === 11` pinned at `:296`); no test file is in this
+   range, so the count cannot move.
+2. Swift: `typecheck OK (54 files)` and `==> live foundation assertions: 922 (floor 833)`.
+3. Flutter analyze: `No issues found!` — the `(ran in …)` duration is a non-pin and will differ; I do not treat that as
+   a regression, as §65.1 already recorded.
+4. Flutter tests: `🎉 288 tests passed, 1 skipped.`
+5. Quality: all **six** jobs `completed/success` — Required NOTICE files, Dependency vulnerability scan, Workflow lint,
+   Secret scan, Repository hygiene, Version consistency.
+6. Build: all **eight** jobs `completed/success` — macOS arm64 build, Windows Dart analyze, Windows release build,
+   webOS IPK, Android/TV universal APK + AAB, Windows compatibility package (Skia), Windows installer install + smoke
+   test, Windows runtime smoke test — plus the Android artifact restored for the new head and the installer leg's proof
+   lines present verbatim: `Add/Remove Programs entry: name=[CCloud 2.0.0 (build 22)] version=[2.0.0]`,
+   `Window title: [CCloud]`, `OK: ccloud.exe started, owns a visible window titled CCloud, and stayed alive.`,
+   `OK: setup.exe installed CCloud and the installed binary passed the launch smoke test.`, and
+   `Legal files are SHA-256 byte-equal to the canonical repository copies (14 compared)`. The hosted `Add/Remove` line
+   continues with `location=` and a `HKLM:…\Uninstall\{…}_is1` `key=` suffix and the legal line ends with a runner
+   workspace path; those suffixes are environment text, so I quote the stable prefixes into the ledger and do not copy
+   them.
+
+**Job-count and skip-state prediction.** CI five jobs, Quality six, Build eight — nineteen total — with
+`Live API verification` `skipped` as it was at `a6aed88`, because that leg runs on tags only. Ten artifacts restored.
+These are counts of jobs, not durations; elapsed time is never read as status anywhere in this round.
+
+**Row identity prediction.** The guard case prints as
+`ok 162 - a superseded build cannot drive the live row, and the current build still can` and the switch-channel case as
+`ok 161 - switching channel rebuilds the queue from the new row and drops every address of the old one`, each title
+appearing once as an `ok` row and once as its `# Subtest:` header. The titles are the identity; the indices are
+runner-order artifacts and are not pins.
+
+**The named falsifier.** If any of literals 1-4 differs from §65.1, or if any of the six Quality or eight Build jobs is
+not `completed/success`, then — because the range contains no file any runner consumes except three Markdown ledgers —
+the cause is one of this round's five commits and **the printed value is the finding**. For the census specifically: a
+webOS number other than `264` would mean a ledger file is being globbed or counted as a test input, which would be a
+fact about the harness nobody has yet noticed, and it gets accounted for in a new commit rather than absorbed. Moving a
+`MIN_ASSERTIONS`, an `EXPECTED_FILES` entry, a ceiling `LEDGER` value, an assertion floor, or any fixture to reach green
+is forbidden; weakening, skipping or deleting any assertion is forbidden; and re-pushing to "fix" a red is forbidden,
+because `cancel-in-progress` with the workflow-keyed concurrency group (`ci.yml:39-41`, which omits
+`github.event_name`) means a second push destroys this round's own evidence.
+
+**Where I expect a RED, if any.** Mechanistically nowhere for the suites. The residual risks are the same two §65.0
+named, and I can now be sharper about the second: (a) a transient runner or setup failure, which is infra evidence and
+would be re-read, not re-pushed; (b) a Quality scanning pattern — Secret scan or Repository hygiene — reacting to text
+in the new ledger blocks. This round's text is more likely to trip that than usual because it quotes Windows-path and
+registry-shaped strings, which is exactly why the two suffixes above are summarised instead of copied; if a scan still
+fires on ledger prose, that is a finding about the job's patterns and I will report it as such instead of rewording
+history. **Expectation: three runs, all green, delta 0 on all six literals.**
+
+**What this round's evidence cannot say.** Green hosted numbers certify that the repository's own checks pass on the
+new head and that the ledger diff changed nothing executable. They certify nothing about devices: §C stays
+development-accepted and device-open, the guard counterfactual stays an open method gap (§65.2), and the
+device-matrix's 45 `Not tested` cells are unchanged by this round.
+
