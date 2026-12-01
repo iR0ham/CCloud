@@ -5038,3 +5038,9 @@ behavior, sentence, digit or setting changed - observability only, and the recor
   `docs/reports/OVERNIGHT_EXECUTION_STATE.md` form a docs-only tail committed **locally** on
   `ci/github-first-foundation` and deliberately **not pushed**: any push would cancel the next round's in-flight runs
   (`ci.yml:39-41`), and the settle adds no test-observable bytes. It rides the next round's single authorized push.
+
+- **§72.1 precision addendum (2026-12-01, same settle; qualifies the macOS-leg wording above and §72.1 (f)/(g) in the
+  other two ledgers).** The two times quoted for job `142579776413` are API fields, not observed scheduler states:
+  `started_at` `2026-12-01T10:43:38Z` and `completed_at` `2026-12-01T10:58:38Z`, alongside `steps: []`, zero log bytes and
+  `details: null`. Fifteen minutes elapse between them and the job executed nothing, which is why the wording says it
+  never began; no log or API field at this head prints a queue marker or a cancellation reason, and none is claimed.
