@@ -7091,3 +7091,11 @@ parsed by any gate: `live_multi_source.js:10`'s `main.swift:2234` now resolves `
 `e5d794c`; fixing either would be an unrelated edit, so both are left and recorded. Locally, `node --check` was run on the
 three edited JavaScript files as disclosed LOCAL syntax checking and nothing else — no build, test, analyze, package or
 render workload; GitHub Actions remains the only record of execution and every device-matrix cell stays NOT VERIFIED.
+
+**Range correction, written before the push instead of after the logs.** The table above names two commits, and the pushed
+range is wider by one: `a9015ea`, the §66.3 settle of phase G1, has never been pushed, so it travels with this round as
+§65.3's ledger tail. The full range is `e5d794c..05b3fd2` — three commits, ten paths, of which nine are `5dd41c2`'s source
+files and the tenth is this plan ledger (`a9015ea` `133/0` plus this section's additions, deletions `0` on both). That
+widening changes nothing declared above: a Markdown ledger is not a runner input for any suite whose literal is named here,
+and §66.3's own control was measured on exactly such a docs-only tail. Writing the correction into §67.0 rather than into
+§67 keeps §67.0 the single document the new head's logs are judged against.
