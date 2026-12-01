@@ -8881,3 +8881,62 @@ and no floor, ceiling, fixture byte or assertion is adjusted to chase a number.
 every difference without moving a floor. (3) The independent review of the pushed range. (4) The owner decisions this
 round refuses to make for him: the astral byte model, the composer-row record shape that makes the resolver list
 non-empty, the user-visible halves, and the Windows retry policy.
+
+### §73.1 — settle for `57b2453` (2026-12-01): three of six prediction rows matched exactly, three are owned, and all three failures share one cause that this round wrote itself
+
+Read only after CI `46650601258`, Quality `46650601463` and Build `46650601260` reached terminal state, and only
+from `gh run view --job … --log | sed 's/\x1b\[[0-9;]*m//g'` plus `gh api` for step and artifact fields. §73.0 is
+left exactly as published; this section is the correction, never an edit of it.
+
+| # | §73.0 claim | what the runner printed (job : line) | verdict |
+| --- | --- | --- | --- |
+| 1 | webOS `1..278`, `# tests 278`, `# pass 278`, `# fail 0`, `# skipped 0`, `# suites 0`, `# cancelled 0`, `# todo 0`, 278 `# Subtest:`, 278 `ok`, 0 `not ok` | `142653424745`: `1..278` at 1581, the seven census lines at 1582-1588, counts over the whole log 278/278/0 | **MATCH** |
+| 2 | new webOS row exists by title | `142653424745:1187` = `ok 200 - a rendition document reaches no composed stream list, row list, or attempt order` | **MATCH** (title guard, ordinal not a pin) |
+| 3 | Swift `assertions: 1075`, `==> … (floor 833)`, `live foundation OK` | `142653424964`: 338, 339, 340 | **MATCH**, and 1042+33 executed is the printed delta |
+| 4 | `typecheck OK (54 files)` once in the CI typecheck job | `142653424964:293`, one occurrence in that job | **MATCH**; across the head it prints twice (see the occurrence note below) |
+| 5 | Dart analyzer `No issues found!` ×3 | `142653424679:1110/1112`, `142653425099:1348/1350`, `142653425551:296/298` each print one **info** then `1 issue found.` | **MISMATCH** |
+| 6 | Flutter `🎉 301 tests passed, 1 skipped.` ×2 | string absent in both Dart jobs | **NOT VERIFIED** — both `Test` steps were skipped |
+| 7 | recipe volume 24 lines, six pairs, five values, digests unchanged | 12 lines: `142653424745:540-545`, `142653424964:328-333`; digests identical to §72.1 | **MISMATCH** in volume, **MATCH** in value |
+| 8 | artifacts stated as iff | `release-webOS-2.0.0-22` `15490236312` (1,417,236 B) and `release-macOS-2.0.0-22` `15489853371` (23,237,593 B) present; `release-Android-2.0.0-22` absent (leg red); seven Windows names absent; `OK: setup.exe installed CCloud …` silent; CI 0 / Quality 0 | **MATCH** on every clause |
+
+- **One cause, three red legs, and it is mine.** Row 5 is a single `info` from
+  `prefer_interpolation_to_compose_strings` at `test/playlist_parser_test.dart:175:27` — the dirty-master document
+  §73.0 (e) invented to make defect 2 non-vacuous, written as `'…' + ('filler\n' * playlistMaxLines)`. `flutter
+  analyze` exits 1 on that one info, so CI's `Analyze` (step 7), android's `Analyze` (step 11) and windows'
+  `Dart analyze` (step 6) each failed, and because `Analyze` is sequenced before `Test`, rows 6 and 7 were never
+  reachable: CI step 8 skipped, android steps 12-17 skipped (that set includes the APK identity, version, TV
+  launcher/banner and activity-configuration assertions), and no Android artifact was uploaded. Row 7's shortfall is
+  arithmetic, not behaviour: 24 = 6 × 4 instances (CI typecheck, CI webOS, CI Flutter `Test`, Build android `Test`),
+  two of which did not run; the 12 that printed are the same five values §72.1 recorded.
+- **The occurrence answer §73.0 asked for.** `typecheck OK (54 files)` printed **once per job that runs a printer**
+  — CI `142653424964:293` and Build `142653425422` — i.e. **twice across this head's runs**, versus once at
+  `96cc193` where the Build macOS job recorded `steps: []` and was cancelled. Nothing about the census changed: this
+  round added no `Sources/*.swift`, so the `find Sources -name '*.swift'` count is still 54. §73.0 (j) refused to
+  predict that leg's step count, so the second occurrence is a reservation resolving honestly, not a miss.
+- **Gate facts, recorded as new durable knowledge (they amend §73.0 (l) rather than replacing it).** (a) a **lint
+  info is a build-breaking condition on this repo's Dart legs**; `--fatal-infos` is irrelevant because the analyzer
+  already exits non-zero on one info, and `flutter_app/analysis_options.yaml` includes `package:flutter_lints/flutter.yaml`
+  which carries `prefer_interpolation_to_compose_strings`. (b) Every Dart leg sequences `Analyze` before `Test`, so
+  test-file style is upstream of the census, the APK assertions and artifact distribution. (c) No workflow or script
+  runs `dart format` / `flutter format`, so formatter drift is not a CI risk; long lines in Dart tests are not linted
+  (`lines_longer_than_80_chars` is not in the active set, and lines up to 119 characters already pass in this very file).
+- **Repair committed, not pushed.** `78897e39ed788f5729af57882dd90b7b87027537` changes
+  `flutter_app/test/playlist_parser_test.dart` 3/2: `fillerBlock` holds `'filler\n' * playlistMaxLines` and the
+  document is one interpolated literal. The document bytes are identical, so the pinned
+  `[limitExceeded, unsupportedMediaManifest]` pair at lines `[200000, 1]`, the `truncated` flag and the empty-channel
+  claim are untouched, and no floor, ceiling, fixture byte, `EXPECTED_FILES`, `schemaVersion`, composer case or
+  assertion moved. It is **NOT VERIFIED**: no local `flutter analyze` or test run is permitted and the one-push
+  protocol forbids a second push this round.
+- **State of the branches after this round.** dev `ci/github-first-foundation` = `57b245350c3772cd1074baff360d7cb5ef119feb`
+  (re-checked with `git ls-remote`, never a cached PR/head field), `main` = `6dfd925095b0090b623443f396388fd4d552db63`
+  unmoved and byte-identical. Local HEAD is ahead 2 (`78897e3` + this settle tail), which is the new unpushed tail
+  per §65.3. `57b2453` is **not** a green head; the last green CI head remains `96cc193`, and the Android-installable
+  head remains `96cc193`.
+- **Next actions, in order.** (1) One push of `57b2453..HEAD` in the next round, pre-declaring its literals first:
+  `No issues found!` ×3, `🎉 301 tests passed, 1 skipped.` ×2 with 302 rows and one `⏭️`, webOS `# tests 278`,
+  Swift `assertions: 1075` (unchanged — `78897e3` adds no `check(`), 24 recipe lines, and Android artifact presence
+  iff that leg turns green. (2) The independent read-only review of the pushed range
+  `96cc193..57b2453` (`ce2d1d3`, `e71d088`, `57b2453`), noting that CI is red at that head for the reason above.
+  (3) The owner decisions this round still refuses to make: the astral byte model, the composer record shape that
+  makes the resolver list non-empty, the user-visible halves, subtitle playback, the Windows retry policy, and the
+  device matrix.

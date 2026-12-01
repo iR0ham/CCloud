@@ -5144,3 +5144,89 @@ behavior, sentence, digit or setting changed - observability only, and the recor
   **hosted-verified** until the runs for the new head reach terminal state. The acceptance rule is one push
   (`96cc193..HEAD`, carrying this round plus the §72.1 tail `ce2d1d3` + `e71d088`), no rerun, no second push, and a §73.1
   settle committed locally and left unpushed.
+
+## 2026-12-01 (full-stack engineer, task #133 round §73.1) - §73.1 settle of the `96cc193..57b2453` push: webOS and Swift hit every predicted literal, one info from the round's own Dart test turned three legs red, and the repair rides the next push
+
+- **Head, verified not cached.** `git ls-remote` at settle time answers
+  `57b245350c3772cd1074baff360d7cb5ef119feb` for `ci/github-first-foundation` and
+  `6dfd925095b0090b623443f396388fd4d552db63` for `main`: exactly one fast-forward push happened (`96cc193..57b2453`,
+  carrying `ce2d1d3`, `e71d088`, `57b2453`), `main` never moved, no rerun, no cancel, no second push.
+- **Range shape as committed.** `git show --numstat 57b2453` answers eleven paths: product
+  `Sources/Core/LivePlaylistParser.swift` 25/17, `webos_app/app/js/playlist_parser.js` 24/16,
+  `flutter_app/lib/core/playlist_parser.dart` 29/19; tests `Tests/live-foundation/main.swift` 137/2,
+  `Tests/webos/playlist_parser.test.js` 60/0, `Tests/webos/live_source_composer.test.js` 107/1,
+  `flutter_app/test/playlist_parser_test.dart` 69/0, `flutter_app/test/live_source_composer_test.dart` 89/0;
+  ledgers `EXECUTION_LOG.md` 100/0, `docs/reports/OVERNIGHT_EXECUTION_STATE.md` 80/0,
+  `docs/reports/PENDING_WORK_COMPLETION_PLAN.md` 194/0. Eight code/test paths = 540/55 exactly as §73.0 (c) declared;
+  zero `Tests/fixtures/**` paths, zero new files, zero `.github/`, zero `pubspec`, zero player or screen file.
+- **Append-only proof.** `git show 57b2453 -- <ledger> | grep -c '^-[^-]'` answers 0 for each of the three ledger
+  paths, and the settle commit re-runs the same proof for its own appends.
+- **Runs, at JOB level.** CI `46650601258` = failure; Quality `46650601463` = success (6/6 jobs); Build `46650601260`
+  = failure. CI's red is one job: `Flutter analyze and tests` `142653424679`; `Version and canonical metadata`
+  `142653424330`, `webOS static JS/JSON/service validation` `142653424745` and `macOS arm64 typecheck` `142653424964`
+  succeeded and `Live API verification` `142653427679` stayed skipped. Build: `android / Android/TV universal APK +
+  AAB` `142653425099` failure, `windows / Dart analyze` `142653425551` failure, `windows / Windows release build`
+  `142653425744` failure, three Windows dependents skipped, `macos / macOS arm64 build` `142653425422` success,
+  `webos / webOS IPK` `142653425431` success.
+- **MATCH 1 - webOS census.** `142653424745` printed `1..278`, `# tests 278`, `# suites 0`, `# pass 278`,
+  `# fail 0`, `# cancelled 0`, `# skipped 0`, `# todo 0` (ANSI-stripped lines 1581-1588), with 278 `# Subtest:`
+  lines, 278 `ok` lines and 0 `not ok`. The +1 over §72.1's 277 is exactly the one new top-level `test(`. Identity
+  guard is the printed title, not the ordinal: `ok 200 - a rendition document reaches no composed stream list, row
+  list, or attempt order` (line 1187); the 200 is recorded and is not a pin.
+- **MATCH 2 - Swift harness.** `142653424964` printed `assertions: 1075` (line 338) and
+  `==> live foundation assertions: 1075 (floor 833)` (339), closing with `live foundation OK` (340). The arithmetic
+  declared in §73.0 (i) - 1042 + 33 executed, from 27 new sites of which two sit in four-iteration loops - is the
+  printed delta, and `MIN_ASSERTIONS` is still 833.
+- **MATCH 3 - typecheck census, with the occurrence question answered.** `typecheck OK (54 files)` printed **once**
+  inside the CI job (`142653424964:293`), which is what §73.0 predicted for that job. Across this head's runs it
+  printed **twice in total**: the second printer (`build-macos.yml:108`) fired because the Build macOS leg ran and
+  succeeded at this head (`142653425422`, 1 occurrence), where at `96cc193` that job recorded `steps=[]` and was
+  cancelled. §73.0 (j) explicitly refused to predict that leg's step count, so this is a reservation resolving, not
+  a miss. The census is still 54 because this round added no `Sources/*.swift` and no `Tests/live-foundation/*.swift`.
+- **MISMATCH 4 - the Dart analyzer, and the cause is mine.** §73.0 predicted `No issues found!` on three legs. All
+  three instead printed one info and exited 1: `142653424679:1110`, `142653425099:1348` and `142653425551:296` each
+  read `info • Use interpolation to compose strings and values. … • test/playlist_parser_test.dart:175:27 •
+  prefer_interpolation_to_compose_strings`, followed by `1 issue found. (ran in 15.3s / 13.1s / 18.1s)` and
+  `##[error]Process completed with exit code 1.` The flagged line is the dirty-master document this round invented
+  for §64.4 defect 2. Two of my assumptions were wrong, and both are now durable records: `flutter analyze` returns
+  1 for a single **info** although no workflow passes `--fatal-infos` (`flutter_app/analysis_options.yaml` includes
+  `package:flutter_lints/flutter.yaml`, which carries this rule), and `Analyze` precedes `Test` on every Dart leg
+  (CI step 7/8, Build android step 11/12, Build windows step 6), so one style lint suppressed the entire Dart
+  evidence chain - CI step 8 `Test` skipped, android steps 12-17 skipped including the APK identity, version, TV
+  launcher/banner and activity assertions, and no `release-Android-2.0.0-22`.
+- **MISMATCH 5 - the Flutter test count never printed.** `🎉 301 tests passed, 1 skipped.` cannot be judged either
+  way: `tests passed` appears 0 times in `142653424679` and 0 times in `142653425099`, because both `Test` steps were
+  skipped by the row above. The +1 leaf-test arithmetic is **NOT VERIFIED**, not contradicted; §72.1's `300 tests
+  passed, 1 skipped` stays the last printed figure.
+- **MISMATCH 6 - recipe print volume is a step-presence figure, not an invariant.** 12 digest lines printed, not 24:
+  six at `142653424745:540-545` and six at `142653424964:328-333`, the two Dart `Test` instances contributing nothing.
+  §72.1's 24 = 6 × 4 = CI typecheck + CI webOS + CI Flutter `Test` + Build android `Test`. What did print is
+  value-identical to §72.1: `sub:33d62033d9f8c49fe13b744966e30083` twice,
+  `sub:b8cc4d603d796c1c0f1b1de63bcde650`, `sub:191f926e6f03680aec3355708db84f3e`,
+  `sub:5bb3315c13eeb838a3d8b8e66c1c47cc`, `sub:91b2d6a75fb3f3737a8604ed1289f5b7` - six pairs over five values - so
+  nothing in this round changed caption-recipe behaviour.
+- **MATCH 7 - artifacts, every iff clause held.** Build run `46650601260` carries exactly two artifacts:
+  `release-webOS-2.0.0-22` (id `15490236312`, 1,417,236 bytes) and `release-macOS-2.0.0-22` (id `15489853371`,
+  23,237,593 bytes). The Android name is absent because its leg is red, so the **Android-installable head stays
+  `96cc193`**; the seven Windows-domain names are absent and the `OK: setup.exe installed CCloud …` proof did not
+  print, because `142653425744:395-396` repeats the known upstream
+  `mpv-dev-x86_64-20230924-git-652a1dd.7z` / `Integrity check failed` class that §73.0 (j) predicted would recur and
+  stated this range cannot repair. CI and Quality runs each carry 0 artifacts (not predicted; §73.1 reads them).
+- **Fix, committed locally and left unpushed.** `78897e39ed788f5729af57882dd90b7b87027537` builds that document with
+  `final fillerBlock = 'filler\n' * playlistMaxLines;` and one interpolated literal - 3/2 in
+  `flutter_app/test/playlist_parser_test.dart`, no other path - and the **document bytes are unchanged**: same 74
+  header bytes, same 200,000 filler lines, so the pinned `[limitExceeded, unsupportedMediaManifest]` pair at lines
+  `[200000, 1]` is untouched. No fixture byte, floor, ceiling, `EXPECTED_FILES`, `schemaVersion`, composer case or
+  assertion moved; nothing weakened, skipped or deleted. Local work disclosed: `git diff --numstat`, a grep proving
+  no other string-composing `' + '` survives in the two Dart test files, and confirmation that `fillerBlock` was not
+  already an identifier in that scope. No `flutter analyze`, no test run, no build, no formatter gate exists in any
+  workflow (`grep -rn "dart format\|flutter format" .github/workflows scripts/` answers nothing) - so the repair is
+  **NOT VERIFIED** until it rides the next authorized push, where `No issues found!` ×3, `🎉 301 tests passed,
+  1 skipped.` ×2 and 24 recipe lines are the literals to re-settle.
+- **Verdict label.** Round §73 = **CONTRACT HALF IMPLEMENTED, PUSHED, PARTIALLY HOSTED-VERIFIED, HEAD RED**. §64.4
+  defect 1 and defect 2 are fixed identically on three ports, NB-1 is executed on all three (attempt order webOS
+  only, the two inexpressible targets recorded rather than proxied), NB-2 is now list equality, the astral vector is
+  declined with three file:line citations, and the §67/§68 pointer drift is a dated addendum with no historical line
+  edited. webOS and Swift literals matched every pre-declared figure; the Dart row is red from one lint info in this
+  round's own test and is owned above. Subtitle playback, transport, renderer capability, the device matrix and the
+  six owner-decision groups remain NOT VERIFIED and untouched.
