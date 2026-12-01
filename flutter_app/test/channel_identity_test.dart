@@ -653,6 +653,15 @@ void main() {
           _source(sourceId: 'source:s2', memberId: 'member:m2', playlistId: 'playlist:b', tracks: tracks),
           _source(sourceId: 'source:s3', memberId: 'member:m3', playlistId: 'playlist:b'),
         ],
+        // An explicit map, not the empty default: `associateChannels` refuses a preferred channel
+        // that is not a key of `logicalIdByMemberId`, and the empty default is what the hosted run
+        // for `51ddc65` answered with (`unknownPreferredLogicalChannel`). Every association case in
+        // this file states the map for the same reason.
+        logicalIdByMemberId: const {
+          'member:m1': 'member:m1',
+          'member:m2': 'member:m2',
+          'member:m3': 'member:m3',
+        },
       );
       final merged = associateChannels(
         state: state,
