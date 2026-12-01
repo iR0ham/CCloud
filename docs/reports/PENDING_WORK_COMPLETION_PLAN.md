@@ -6474,3 +6474,134 @@ new head and that the ledger diff changed nothing executable. They certify nothi
 development-accepted and device-open, the guard counterfactual stays an open method gap (§65.2), and the
 device-matrix's 45 `Not tested` cells are unchanged by this round.
 
+### §66.1 — settle: the six literals repeated at zero delta on a docs-only range, and one Build leg came back RED on an upstream download — the finding is real and was not absorbed
+
+Read only after §66 and §66.0 were committed and pushed, so the predictions above are falsifiable rather than
+retrospective. This subsection also carries the statement the leader asked for about task #119's report.
+
+**Pushed head and range.** One push, `a6aed88..2306f8347110bdeb7f86d8c3776f99b47322cdd0`, re-read with `ls-remote`
+immediately after (not `headRefOid`). `main` stayed byte-identical at `6dfd925095b0090b623443f396388fd4d552db63`.
+`git status --porcelain` was empty before the push and is empty now. `total_count` was `0` for `status=in_progress` and
+`0` for `status=queued` before pushing, so nothing of my own or another member's was cancelled.
+
+**Range composition, measured.** `git diff --name-only a6aed88..2306f83` returns exactly three paths —
+`EXECUTION_LOG.md`, `docs/reports/OVERNIGHT_EXECUTION_STATE.md`, `docs/reports/PENDING_WORK_COMPLETION_PLAN.md` — and
+`git diff --name-only a6aed88..2306f83 -- webos_app Sources flutter_app Tests .github scripts` returns **zero** lines, so
+no file any suite or build consumes is in the range. Range numstat `EXECUTION_LOG.md` `44/0`,
+`OVERNIGHT_EXECUTION_STATE.md` `49/0`, `PENDING_WORK_COMPLETION_PLAN.md` `258/0`. Per commit, with the ledger-deletion
+count from `git show --format="" -U0 <sha> -- EXECUTION_LOG.md docs/reports | grep -c '^-[^-]'`:
+
+| Commit | Content | Numstat | Ledger deletions |
+|---|---|---|---|
+| `adf9081` | §65.1 settle (#119) | plan `71/0` | **0** |
+| `c2168c8` | §65.2 carried limits (#119) | plan `36/0` | **0** |
+| `1d6a2ab` | #119 standing records | `EXECUTION_LOG.md` `44/0`, `OVERNIGHT` `49/0` | **0** |
+| `4f427ec` | §65.3 reconciliation addendum | plan `56/0` | **0** |
+| `2306f83` | §66 + §66.0 | plan `95/0` | **0** |
+
+`71 + 36 + 56 + 95 = 258`, which matches the range total, so nothing outside these five commits is on the remote head.
+
+**Runs and terminal states (all attempt 1, read as job status, never as elapsed time).** CI `46563574248`
+`completed/success`; Quality `46563574142` `completed/success`; Build `46563574265` **`completed/failure`**. Job ids:
+CI — `142356851789` macOS arm64 typecheck, `142356851554` Flutter analyze and tests, `142356851594` webOS static
+JS/JSON/service validation, `142356851255` Version and canonical metadata, `142356853171` Live API verification
+(`completed/skipped`, the normal non-tag state, as predicted). Quality — `142356851323` Required NOTICE files,
+`142356851117` Dependency vulnerability scan, `142356850818` Workflow lint, `142356851056` Secret scan,
+`142356851146` Repository hygiene, `142356851182` Version consistency: six for six `completed/success`, so risk (b) of
+§66.0 did not fire — the new ledger prose, including the quoted installer lines, tripped no scanning pattern.
+Build — `142356852751` macOS arm64 build, `142356852325` Windows Dart analyze, `142356852277` Windows release build,
+`142356852426` webOS IPK, `142356851894` **Android/TV universal APK + AAB `completed/failure`**, `142358889363` Windows
+compatibility package (Skia), `142358889389` Windows installer install + smoke test, `142358889296` Windows runtime
+smoke test: **seven of eight green**.
+
+**Predicted vs printed.**
+
+| # | Literal | Predicted (§66.0) | Printed at `2306f83` | Delta |
+|---|---|---|---|---|
+| 1 | webOS census | `264 / 0 / 264 / 0 / 0 / 0 / 0` | `# tests 264`, `# suites 0`, `# pass 264`, `# fail 0`, `# cancelled 0`, `# skipped 0`, `# todo 0`; 264 `# Subtest:` lines, 264 `ok` rows, 0 `not ok` | **0** |
+| 2 | Swift | `typecheck OK (54 files)` + `922 (floor 833)` | `typecheck OK (54 files)`, `==> live foundation assertions: 922 (floor 833)` | **0** |
+| 3 | Flutter analyze | `No issues found!` | `No issues found! (ran in 12.0s)` | **0** |
+| 4 | Flutter tests | `288 passed, 1 skipped` | `🎉 288 tests passed, 1 skipped.` | **0** |
+| 5 | Quality | six jobs green | six jobs `completed/success` | **0** |
+| 6 | Build | **eight** jobs green + installer proof lines | **seven** green, Android leg `completed/failure`; installer lines all present | **−1 job** |
+
+**Prediction 6 is the finding, and it is not a repository finding.** Job `142356851894` died during Gradle configuration
+of the third-party `media_kit` Android libs package, before any of our code was compiled. The printed block is:
+
+```
+Build file '/home/runner/.pub-cache/hosted/pub.dev/media_kit_libs_android_video-1.3.8/android/build.gradle' line: 83
+* What went wrong:
+A problem occurred evaluating project ':media_kit_libs_android_video'.
+> Server returned HTTP response code: 618 for URL: https://release-assets.githubusercontent.com/github-production-release-asset/622638471/…&rscd=attachment;+filename=default-arm64-v8a.jar;…
+BUILD FAILED in 47s
+Gradle task assembleRelease failed with exit code 1
+```
+
+The file it was fetching is upstream's: `Downloading file from:
+https://github.com/media-kit/libmpv-android-video-build/releases/download/v1.1.7/default-arm64-v8a.jar`. Three facts
+separate an environment failure from a code failure, and I checked each against the previous head rather than assuming:
+(i) **the range cannot have caused it** — `pubspec.lock`, `android/`, `.github/` and every Flutter path are
+byte-unchanged between `a6aed88` and `2306f83`, and the range contains only three Markdown ledgers; (ii) **the same
+assets were fetched successfully one head earlier** — job `141649279030` at `a6aed88` printed four `Downloading file
+from:` lines for the same upstream release `media-kit/libmpv-android-video-build/v1.1.7`, including the very
+`default-arm64-v8a.jar` that failed here, and zero `BUILD FAILED`; and the package whose build script performs that
+fetch is pinned identically at both heads (`media_kit_libs_android_video` version `1.3.8`, `pubspec.lock`
+byte-identical, so the pin is a repository fact rather than something the old log had to show); (iii) **the
+runner image did not move either** — both jobs show Flutter `stable-3.47.8-x64`, JDK `17.0.21`, NDK
+`android-ndk-r28c`, so this is not an SDK/toolchain bump. The new head attempted **one** jar and aborted on an
+HTTP **618** returned by GitHub's release-asset CDN inside that URL's own validity window (`skt` 02:43, `ske` 03:43,
+failure 02:50), so it is a server-side rejection on a signed URL, not an expiry and not a rate-limit we can read as our
+bug. Per §66.0's own rule the printed value is the finding: **the Android leg is RED at `2306f83`, and its artifact is
+absent.** Nine artifacts were published for this head — `release-macOS-2.0.0-22` `15447805304`,
+`release-Windows-2.0.0-22` `15446812314`, `release-webOS-2.0.0-22` `15446477759`, `CCloud-windows-x64-setup`
+`15447620936`, `CCloud-windows-x64` `15446318000`, `CCloud-windows-x64-compat` `15446503703`, `windows-smoke-evidence`
+`15447795723`, `windows-installer-smoke-evidence` `15447112680`, `windows-smoke-compat-evidence`
+`15446479470` — and **`release-Android-2.0.0-22` is missing**, which corrects my §66.0 prediction of "ten artifacts
+restored": that prediction was wrong in a way I own, because it assumed the leg would pass. The last head with a
+hosted-green Android leg is therefore `a6aed88`, not this one.
+
+**What I deliberately did not do.** No second push, no re-run of the failed job, no rewording of history, and no
+touching `MIN_ASSERTIONS`, `EXPECTED_FILES`, a ceiling `LEDGER` value, an assertion floor, or any fixture. A re-run would
+overwrite the attempt-1 evidence I am supposed to hand over, and the cheapest honest retry already exists: the next
+round is another docs-only push, so a green Android leg there proves transience and a second consecutive RED promotes it
+to a real dependency-availability problem worth its own slice (vendoring the `libmpv` jars or adding a bounded retry to
+the Android job — both of which touch `.github/` and are therefore owner-authorised work, not something to slip into a
+reconciliation round).
+
+**Installer evidence, which did hold.** Job `142358889389` printed, verbatim, `Add/Remove Programs entry:
+name=[CCloud 2.0.0 (build 22)] version=[2.0.0]`, `Window title: [CCloud]`,
+`OK: ccloud.exe started, owns a visible window titled CCloud, and stayed alive.`,
+`OK: setup.exe installed CCloud and the installed binary passed the launch smoke test.`, and
+`Legal files are SHA-256 byte-equal to the canonical repository copies (14 compared)`. Its printed size is
+`26647312` bytes against `26647658` at `a6aed88` and `26647614` at `3289497` — container byte counts are non-pins, as
+recorded in §65.1, and the version identity `2.0.0 (build 22)` is unchanged because nothing in this round touched it.
+
+**Row identity, third consecutive head.** Job `142356851594` printed both
+```
+ok 161 - switching channel rebuilds the queue from the new row and drops every address of the old one
+ok 162 - a superseded build cannot drive the live row, and the current build still can
+```
+each also present once as its own `# Subtest:` header, with zero `not ok` rows anywhere in the log. §64.1's correction,
+§65.1's confirmation, and this head now agree three times on three different commits: the guard case is `ok 162`.
+
+**On the authority of the settled record, stated plainly as the leader asked.** Task #119's own final member report was
+never delivered — the member turn composed it and the leader never received it, which is why he reconstructed the round
+from git and Actions. The #119 round therefore does **not** rest on a member narrative: it rests on hosted logs that two
+parties read independently and that agree on every literal, numstat, run id and job id listed in §65.1 — with the single
+exception §65.3 records, namely that the local tail was three commits and a HEAD of `1d6a2ab`, not two commits and
+`c2168c8`. Two independent reads that agree are a stronger basis than one summary, and this ledger now says so instead
+of leaving the reader to infer which side of the round is testimony and which is evidence.
+
+**Carried limits, unchanged by this round.** §C stays **development-accepted and device-open** — the green webOS census
+is a fake-DOM result on a Linux runner. §57.4's guard sentence stays superseded with **no guard code written**;
+`player.js` is byte-unchanged across both rounds. The guard counterfactual stays an **open method gap**, not a queued
+task. NB-3's shared-fixture line and the Swift decode-direction round-trip strengthening (NB-2) stay **queued**. The two
+§64.4 parser defects stay **unfixed contract defects** with zero production call sites on all three ports (§65.2 lists
+the sites). All 45 device-matrix cells stay `Not tested`; real subtitle playback, `rendererCapability`, Round D
+round-trip and migration, the Round C2 second-fetch stale/cancellation lifecycle, ASS/SSA, Persian and Arabic shaping,
+and RTL and mixed RTL/LTR rendering all remain **NOT VERIFIED**. The four owner decisions (internal Iran catalogue,
+macOS count-only disclosure copy, activating `automaticFailoverEnabled`, authorising external source probing) are
+unchanged and are owner decisions. **Verdict for this round: the reconciliation record is on the remote and the three
+test suites repeat at delta 0; the Android build leg is RED on an upstream fetch, so `2306f83` is not a
+release-eligible head and the round's verdict is DEVELOPMENT SUITES VERIFIED, ONE BUILD LEG RED — RELEASE BLOCKED.**
+
