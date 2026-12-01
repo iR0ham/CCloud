@@ -172,8 +172,9 @@ void main() {
       // ceiling is the only issue a master can acquire before the refusal — every other code needs an `#EXTINF` row
       // open, and an `#EXTINF` row would make the document a channel list rather than a manifest — so this is the
       // pair the old single-issue return literally could not express.
-      final dirtyMaster = '#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1000\n'
-          'https://master.example/only.m3u8\n' + ('filler\n' * playlistMaxLines);
+      final fillerBlock = 'filler\n' * playlistMaxLines;
+      final dirtyMaster =
+          '#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1000\nhttps://master.example/only.m3u8\n$fillerBlock';
       final refused = parsePlaylist(playlistId: 'playlist:dirty', text: dirtyMaster);
       expect(refused.format, PlaylistFormat.hlsMediaManifest,
           reason: 'the manifest answer still stands, it is just no longer alone');
