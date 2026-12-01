@@ -271,7 +271,9 @@ let additiveV1JSON = #"""
         "failedCooldownSeconds": 30,
         "bufferingThresholdMs": 1500
       },
-      "lastSuccessfulSourceId": null
+      "lastSuccessfulSourceId": null,
+      "subtitlesEnabled": false,
+      "selectedSubtitleTrackId": "s-2:sub:1"
     }
   ],
   "logicalIdByMemberId": {
@@ -503,6 +505,11 @@ check(!firstPreference.hidden, "preference hidden survived")
 check(firstPreference.userOrder == 3, "preference userOrder survived")
 check(firstPreference.automaticFailoverEnabled, "preference failover flag survived")
 check(firstPreference.lastSuccessfulSourceId == "s-1", "preference last successful source survived")
+// Subtitles are the same kind of user intent as failover, so a document that predates them
+// reads as "on" rather than "off": silently muting a user's captions on the next launch
+// would be a behaviour change caused by a storage upgrade.
+check(firstPreference.subtitlesEnabled, "a preference that never mentioned subtitles reads as on")
+check(firstPreference.selectedSubtitleTrackId == nil, "an absent track id stays absent instead of becoming an index")
 let secondPreference = additive.preferences[1]
 check(secondPreference.sourcePolicy.maxAutomaticAttempts == 5, "an explicit sourcePolicy is not replaced")
 check(secondPreference.sourcePolicy.sameSourceRetries == 1, "explicit sameSourceRetries preserved")
@@ -513,6 +520,9 @@ check(secondPreference.sourcePolicy.bufferingThresholdMs == 1500, "explicit buff
 check(secondPreference.category == "News", "explicit preference category preserved")
 check(secondPreference.userOrder == nil, "a null userOrder decodes as absent")
 check(!secondPreference.automaticFailoverEnabled, "a preference can turn automatic failover off")
+check(!secondPreference.subtitlesEnabled, "a preference can turn subtitles off, and the setting survives")
+check(secondPreference.selectedSubtitleTrackId == "s-2:sub:1",
+      "an explicit subtitle track id is kept verbatim, because it is an opaque label rather than a position")
 
 let firstSource = additive.sources[0]
 check(firstSource.rendererCapability == .supported, "an explicit rendererCapability is preserved")
@@ -591,6 +601,26 @@ expectThrows("an unknown source health") {
 expectThrows("a non-object sourcePolicy") {
     try LiveCatalogStateCodec.decode(Data(mistypedPolicyJSON.utf8))
 }
+// The same rule as a mistyped `sourcePolicy`: normalization only fills keys that are absent
+// or null, so a present-but-wrong subtitle value reaches typed decoding and throws. Silently
+// coercing `"yes"` to true, or 7 to a track id, would turn corrupt data into a subtitle
+// setting the user never made.
+expectThrows("a non-boolean subtitlesEnabled") {
+    try LiveCatalogStateCodec.decode(mutated(
+        "non-boolean subtitlesEnabled",
+        from: additiveV1JSON,
+        "\"subtitlesEnabled\": false,",
+        to: "\"subtitlesEnabled\": \"yes\","
+    ))
+}
+expectThrows("a non-string selectedSubtitleTrackId") {
+    try LiveCatalogStateCodec.decode(mutated(
+        "non-string selectedSubtitleTrackId",
+        from: additiveV1JSON,
+        "\"selectedSubtitleTrackId\": \"s-2:sub:1\"",
+        to: "\"selectedSubtitleTrackId\": 7"
+    ))
+}
 expectThrows("a non-list playlists collection") {
     try LiveCatalogStateCodec.decode(Data(mistypedCollectionsJSON.utf8))
 }
@@ -644,6 +674,9 @@ check(minimalPreference.automaticFailoverEnabled, "failover is on unless the use
 check(minimalPreference.category == nil, "an absent category stays absent")
 check(minimalPreference.userOrder == nil, "an absent user order stays absent")
 check(minimalPreference.lastSuccessfulSourceId == nil, "no last source is invented")
+check(minimalPreference.subtitlesEnabled, "subtitles are on unless the user turned them off")
+check(minimalPreference.selectedSubtitleTrackId == nil,
+      "no subtitle track is invented for a document that never chose one")
 let minimalPolicy = minimalPreference.sourcePolicy
 check(minimalPolicy.backoffMs == [100], "the backoff schedule an old document did write is kept")
 check(minimalPolicy.connectTimeoutMs == 8000, "a timeout an old document did write is kept")
@@ -669,6 +702,20 @@ check(
 check(
     minimalText.contains("\"languages\":[]"),
     "a defaulted member list is written as the empty list it decoded to"
+)
+// The subtitle pair is the writer's asymmetry made visible. `subtitlesEnabled` is a plain
+// non-optional Bool, so it is always spelled, and the next save upgrades an old document.
+// `selectedSubtitleTrackId` goes through the synthesized `encodeIfPresent`, so a nil choice
+// leaves no key at all - the documented difference from the Dart writer, which emits an
+// explicit null. This assertion is what makes that difference a recorded contract instead of
+// an unnoticed accident: if the Swift writer ever starts emitting the key, this fails.
+check(
+    minimalText.contains("\"subtitlesEnabled\":true"),
+    "a defaulted subtitle preference is written on the next save, so the upgrade covers it too"
+)
+check(
+    !minimalText.contains("\"selectedSubtitleTrackId\""),
+    "an unmade subtitle choice writes no key here, which is the documented Swift/Dart text asymmetry"
 )
 check(
     decoded(minimalText, "minimal round trip") == minimal,
@@ -701,6 +748,14 @@ check(
 check(
     additiveText.contains("\"rendererCapability\":\"Not Yet Verified\""),
     "a newly written document always includes rendererCapability"
+)
+check(
+    additiveText.contains("\"subtitlesEnabled\":false"),
+    "a subtitle choice the user made is written as the value it holds, not as the default"
+)
+check(
+    additiveText.contains("\"selectedSubtitleTrackId\":\"s-2:sub:1\""),
+    "an opaque track id round-trips through the document as text"
 )
 check(
     !additiveText.contains("\"watchedAt\""),
@@ -1791,7 +1846,9 @@ let idnPreference = ChannelPreference(
     userOrder: 7,
     automaticFailoverEnabled: false,
     sourcePolicy: .standard,
-    lastSuccessfulSourceId: "s3"
+    lastSuccessfulSourceId: "s3",
+    subtitlesEnabled: false,
+    selectedSubtitleTrackId: "s3:sub:1"
 )
 let idnPreferredState = identityState(
     playlists: identityAllPlaylists,
@@ -1962,7 +2019,9 @@ let idnViewState = identityState(
         userOrder: 2,
         automaticFailoverEnabled: false,
         sourcePolicy: .standard,
-        lastSuccessfulSourceId: "u1-second"
+        lastSuccessfulSourceId: "u1-second",
+        subtitlesEnabled: true,
+        selectedSubtitleTrackId: "u1-second:sub:2"
     )]
 )
 let idnChannels = buildUnifiedChannels(idnViewState)

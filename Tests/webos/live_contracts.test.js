@@ -283,7 +283,9 @@ const ADDITIVE_V1 = `{
         "failedCooldownSeconds": 30,
         "bufferingThresholdMs": 1500
       },
-      "lastSuccessfulSourceId": null
+      "lastSuccessfulSourceId": null,
+      "subtitlesEnabled": false,
+      "selectedSubtitleTrackId": "s-2:sub:1"
     }
   ],
   "logicalIdByMemberId": {
@@ -428,6 +430,17 @@ test('the additive document decodes, and only the additive keys are filled', fun
   assert.equal(first.automaticFailoverEnabled, true);
   assert.equal(first.category, null);
   assert.equal(first.lastSuccessfulSourceId, 's-1');
+  // Subtitle keys are the newest additive pair, so the same document proves both halves
+  // of the rule: `ch-1` never mentions them and takes the defaults, `ch-2` says them and
+  // keeps them.
+  assert.equal(first.subtitlesEnabled, true, 'an absent subtitlesEnabled means not yet expressed');
+  assert.equal(first.selectedSubtitleTrackId, null, 'an absent track id is no preference');
+  assert.equal(state.preferences[1].subtitlesEnabled, false, 'an explicit subtitlesEnabled survives');
+  assert.equal(
+    state.preferences[1].selectedSubtitleTrackId,
+    's-2:sub:1',
+    'an explicit track id survives as the opaque string it is'
+  );
   assert.deepEqual(state.preferences[1].sourcePolicy, {
     maxAutomaticAttempts: 5,
     sameSourceRetries: 1,
@@ -474,6 +487,8 @@ test('a minimal document takes every default the contract allows', function () {
   assert.equal(preference.category, null);
   assert.equal(preference.userOrder, null);
   assert.equal(preference.lastSuccessfulSourceId, null);
+  assert.equal(preference.subtitlesEnabled, true, 'a pre-subtitle preference reads as subtitles on');
+  assert.equal(preference.selectedSubtitleTrackId, null, 'and as no chosen track');
   assert.deepEqual(preference.sourcePolicy, {
     maxAutomaticAttempts: 3,
     sameSourceRetries: 2,
@@ -523,6 +538,61 @@ test('a written document always includes the three additive keys', function () {
   }
   assert.ok(!/:[0-9]+\.[0-9]+[,}\]]/.test(encoded), 'no numeric field carries a fraction');
   assert.ok(encoded.startsWith('{"schemaVersion":1'), 'the version is the first key written');
+});
+
+// ---- 3b. the subtitle pair: null is absence, and the writer always states both keys ----
+
+test('an explicit null subtitle field is absence, so the default still applies', function () {
+  const CC = loadContracts();
+  // A v1 document may spell a key with a null value instead of leaving it out. On all three
+  // ports those two writings are the same statement, because a null here means "the user never
+  // chose", exactly like a missing key. Reading null as a mistyped value would refuse a catalog
+  // an older build legitimately saved, and reading it as false would mute someone's captions
+  // during a storage upgrade.
+  const NULLS =
+    '{"schemaVersion":1,"playlists":[],"members":[],"sources":[],"associations":[],' +
+    '"preferences":[{"channelId":"ch-1","subtitlesEnabled":null,"selectedSubtitleTrackId":null}],' +
+    '"recentWatches":[],"logicalIdByMemberId":{}}';
+  const preference = CC.decodeState(NULLS).preferences[0];
+  assert.equal(preference.subtitlesEnabled, true, 'a null subtitle flag reads as the default, not as an error');
+  assert.equal(preference.selectedSubtitleTrackId, null, 'a null track id stays absent instead of becoming index 0');
+  const encoded = CC.encodeState(CC.decodeState(NULLS));
+  assert.ok(
+    encoded.indexOf('"subtitlesEnabled":true') !== -1,
+    'the resolved default is written on the next save, so the document stops being ambiguous'
+  );
+  assert.ok(
+    encoded.indexOf('"selectedSubtitleTrackId":null') !== -1,
+    'and the unmade choice is written as an explicit null, which is this port\'s documented form'
+  );
+});
+
+test('the writer spells both subtitle keys for every preference row', function () {
+  const CC = loadContracts();
+  const state = CC.decodeState(ADDITIVE_V1);
+  const encoded = CC.encodeState(state);
+  const json = JSON.parse(encoded);
+  assert.equal(json.preferences.length, 2, 'both preference rows are written');
+  for (const row of json.preferences) {
+    assert.ok(
+      Object.prototype.hasOwnProperty.call(row, 'subtitlesEnabled'),
+      'no preference is written without its subtitle flag, whatever the document said'
+    );
+    assert.ok(
+      Object.prototype.hasOwnProperty.call(row, 'selectedSubtitleTrackId'),
+      'and none is written without its track id key, so a later reader never has to guess'
+    );
+  }
+  // The row that never mentioned subtitles is upgraded to the default; the row that did is
+  // written back unchanged rather than normalized away.
+  assert.equal(json.preferences[0].subtitlesEnabled, true, 'an absent flag becomes the default on write');
+  assert.equal(json.preferences[0].selectedSubtitleTrackId, null, 'an absent track id stays absent in value');
+  assert.equal(json.preferences[1].subtitlesEnabled, false, 'a flag the user turned off stays off');
+  assert.equal(json.preferences[1].selectedSubtitleTrackId, 's-2:sub:1', 'a chosen track id survives verbatim');
+  // Row-level equality is enough here and carries no date-normalisation question: a
+  // preference holds only strings, numbers, booleans and nulls, so the written row and the
+  // decoded row must be the same object graph.
+  assert.deepEqual(json.preferences, state.preferences, 'both rows survive the read/write cycle unchanged');
 });
 
 // ---- 4. the secret-omission rule --------------------------------------------------
@@ -648,6 +718,8 @@ test('a present-but-invalid field is never replaced by a default', function () {
     ['non-string playlist name', '"name": "CCloud",', '"name": 7,'],
     ['non-object sourcePolicy', '"sourcePolicy": {', '"sourcePolicy": 5, "policyBody": {'],
     ['non-string preference flag', '"favorite": true,', '"favorite": "yes",'],
+    ['non-boolean subtitlesEnabled', '"subtitlesEnabled": false,', '"subtitlesEnabled": "yes",'],
+    ['non-string selectedSubtitleTrackId', '"selectedSubtitleTrackId": "s-2:sub:1"', '"selectedSubtitleTrackId": 7'],
     ['non-integer member ordinal', '"ordinal": 0', '"ordinal": "first"'],
     ['fractional priority', '"priority": 0,', '"priority": 0.5,']
   ];

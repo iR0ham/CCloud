@@ -316,6 +316,16 @@ struct ChannelPreference: Codable, Hashable, Sendable {
     var automaticFailoverEnabled: Bool
     var sourcePolicy: SourcePolicy
     var lastSuccessfulSourceId: String?
+    /// Non-optional and without a struct default on purpose: the typed decode would then
+    /// fail closed on a document that never mentioned subtitles, and the leniency lives in
+    /// exactly one place — `LiveTVCatalogCodec.normalize`, the preference branch — so the
+    /// three ports agree through one mechanism instead of three.
+    var subtitlesEnabled: Bool
+    /// An opaque track identifier, never a track index: an id that cannot be resolved
+    /// reads as "no preference", while index 0 would silently pick the first subtitle
+    /// track of whatever source is playing. Nil is omitted from the document by the
+    /// synthesized `encodeIfPresent`, the documented asymmetry against the Dart writer.
+    var selectedSubtitleTrackId: String?
 }
 
 /// One entry of the live watch history.

@@ -107,13 +107,69 @@ void main() {
 
   test('additive v1 preference defaults to the standard source policy', () {
     final raw = '{"schemaVersion":1,"playlists":[],"members":[],"sources":[],"associations":[],"preferences":[{"channelId":"member:test"}],"logicalIdByMemberId":{}}';
-    final policy = LiveCatalogMigration.migrate(raw).preferences.single.sourcePolicy;
+    final state = LiveCatalogMigration.migrate(raw);
+    final policy = state.preferences.single.sourcePolicy;
     expect(policy.maxAutomaticAttempts, 3);
     expect(policy.sameSourceRetries, 2);
     expect(policy.connectTimeoutMs, 15000);
     expect(policy.backoffMs, [500, 1500, 4000]);
     expect(policy.failedCooldownSeconds, 600);
     expect(policy.bufferingThresholdMs, 30000);
+    // Subtitles join the same tolerance family, for the same reason the policy does: a catalog
+    // saved before this field existed has to stay readable, and reading it as "off" would mute
+    // someone's captions as a side effect of an upgrade. An absent track id is no preference,
+    // never position zero.
+    expect(state.preferences.single.subtitlesEnabled, isTrue);
+    expect(state.preferences.single.selectedSubtitleTrackId, isNull);
+    // And this port's writer states both keys, so the next save resolves the ambiguity in the
+    // document instead of leaving every reader to default it again.
+    final written = LiveCatalogMigration.encode(state);
+    expect(written, contains('"subtitlesEnabled":true'));
+    expect(written, contains('"selectedSubtitleTrackId":null'));
+  });
+
+  test('an explicit null subtitle field is absence, and a real choice survives', () {
+    // JSON null and a missing key are one statement on all three ports; treating null as a
+    // mistyped value would refuse a document an older build legitimately saved.
+    final raw = '{"schemaVersion":1,"playlists":[],"members":[],"sources":[],"associations":[],"preferences":[{"channelId":"member:test","subtitlesEnabled":null,"selectedSubtitleTrackId":null}],"logicalIdByMemberId":{}}';
+    final state = LiveCatalogMigration.migrate(raw);
+    expect(
+      state.preferences.single.subtitlesEnabled,
+      isTrue,
+      reason: 'an explicit null reads as "not yet expressed", which is the default',
+    );
+    expect(state.preferences.single.selectedSubtitleTrackId, isNull);
+    final roundTrip =
+        LiveCatalogMigration.migrate(LiveCatalogMigration.encode(state));
+    expect(roundTrip.preferences.single.subtitlesEnabled, isTrue);
+    expect(roundTrip.preferences.single.selectedSubtitleTrackId, isNull);
+    // A choice the user actually made is written back unchanged, in both directions.
+    final chosen = '{"schemaVersion":1,"playlists":[],"members":[],"sources":[],"associations":[],"preferences":[{"channelId":"member:test","subtitlesEnabled":false,"selectedSubtitleTrackId":"s-1:sub-2"}],"logicalIdByMemberId":{}}';
+    final chosenState = LiveCatalogMigration.migrate(chosen);
+    expect(chosenState.preferences.single.subtitlesEnabled, isFalse);
+    expect(
+      chosenState.preferences.single.selectedSubtitleTrackId,
+      's-1:sub-2',
+      reason: 'the track id is an opaque label, so the codec must not reinterpret it',
+    );
+    final chosenText = LiveCatalogMigration.encode(chosenState);
+    expect(chosenText, contains('"subtitlesEnabled":false'));
+    expect(chosenText, contains('"selectedSubtitleTrackId":"s-1:sub-2"'));
+    // Present but the wrong type is corrupt data, not an unmade choice: defaulting it would
+    // invent a subtitle setting nobody asked for.
+    final Map<String, dynamic> mistyped =
+        jsonDecode(raw) as Map<String, dynamic>;
+    (mistyped['preferences'] as List<dynamic>).first['subtitlesEnabled'] = 'yes';
+    expect(
+      () => LiveCatalogMigration.migrate(jsonEncode(mistyped)),
+      throwsFormatException,
+    );
+    (mistyped['preferences'] as List<dynamic>).first['subtitlesEnabled'] = null;
+    (mistyped['preferences'] as List<dynamic>).first['selectedSubtitleTrackId'] = 7;
+    expect(
+      () => LiveCatalogMigration.migrate(jsonEncode(mistyped)),
+      throwsFormatException,
+    );
   });
 
   test('future and corrupt states fail closed', () {

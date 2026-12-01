@@ -302,6 +302,15 @@ class LiveCatalogStateCodec {
         json['lastSuccessfulSourceId'],
         'preference.lastSuccessfulSourceId',
       ),
+      // Same tolerance as `automaticFailoverEnabled`: an absent key, and an explicit
+      // JSON null, both mean "not yet expressed" and therefore read as on. A present
+      // value of another type still throws, so corrupt data is never defaulted.
+      subtitlesEnabled: _optBool(json['subtitlesEnabled'], 'preference.subtitlesEnabled', true),
+      // An opaque track id, never an index: an unresolvable id means "no preference".
+      selectedSubtitleTrackId: _optString(
+        json['selectedSubtitleTrackId'],
+        'preference.selectedSubtitleTrackId',
+      ),
     );
   }
 
@@ -315,6 +324,11 @@ class LiveCatalogStateCodec {
       'automaticFailoverEnabled': preference.automaticFailoverEnabled,
       'sourcePolicy': _policyJson(preference.sourcePolicy),
       'lastSuccessfulSourceId': preference.lastSuccessfulSourceId,
+      // Both keys are always written, and a null track id is written as an explicit
+      // null rather than dropped: this port's writer states absence in the document,
+      // which is the documented asymmetry against Swift's `encodeIfPresent`.
+      'subtitlesEnabled': preference.subtitlesEnabled,
+      'selectedSubtitleTrackId': preference.selectedSubtitleTrackId,
     };
   }
 

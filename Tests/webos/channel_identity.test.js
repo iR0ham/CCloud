@@ -233,7 +233,13 @@ function preferenceRow(channelId, fields) {
       settings.automaticFailoverEnabled === undefined ? true : settings.automaticFailoverEnabled,
     sourcePolicy: settings.sourcePolicy === undefined ? K.standardSourcePolicy() : settings.sourcePolicy,
     lastSuccessfulSourceId:
-      settings.lastSuccessfulSourceId === undefined ? null : settings.lastSuccessfulSourceId
+      settings.lastSuccessfulSourceId === undefined ? null : settings.lastSuccessfulSourceId,
+    // The row shape follows the contract, not the case: `writePreference` is strict about the
+    // subtitle flag, so a hand-built row that ever reaches `encodeState` has to carry it, and
+    // carrying the defaults here is what keeps this helper a description of a real v1 record.
+    subtitlesEnabled: settings.subtitlesEnabled === undefined ? true : settings.subtitlesEnabled,
+    selectedSubtitleTrackId:
+      settings.selectedSubtitleTrackId === undefined ? null : settings.selectedSubtitleTrackId
   };
 }
 

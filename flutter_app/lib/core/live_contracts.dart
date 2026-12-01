@@ -318,6 +318,8 @@ class ChannelPreference {
     this.automaticFailoverEnabled = true,
     this.sourcePolicy = const SourcePolicy(),
     this.lastSuccessfulSourceId,
+    this.subtitlesEnabled = true,
+    this.selectedSubtitleTrackId,
   });
 
   final String channelId;
@@ -328,6 +330,15 @@ class ChannelPreference {
   final bool automaticFailoverEnabled;
   final SourcePolicy sourcePolicy;
   final String? lastSuccessfulSourceId;
+
+  /// Subtitle rendering preference, defaulted on because an absent key means the
+  /// user has never expressed one, not that they turned subtitles off.
+  final bool subtitlesEnabled;
+
+  /// Opaque identifier of the chosen subtitle track, never a track index: an id
+  /// that cannot be resolved degrades to "no preference", while index 0 would
+  /// silently select the first track of whatever source is playing.
+  final String? selectedSubtitleTrackId;
 }
 
 /// One entry of the live watch history.

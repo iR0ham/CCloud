@@ -42,6 +42,11 @@
  *   as `Not Yet Verified`, while every write includes all three. A value that is
  *   present is never replaced, whatever it holds: silently defaulting a mistyped field
  *   would rewrite user intent into a capability no renderer verified.
+ * * a preference's subtitle fields follow the same rule: an absent key and an explicit
+ *   JSON null both mean "not yet expressed", so `subtitlesEnabled` reads as true and
+ *   `selectedSubtitleTrackId` as null, while every write spells both keys. The track id
+ *   is opaque and never an index, because an unresolvable id must degrade to "no
+ *   preference" rather than to the first subtitle track of whatever source is playing.
  * * a source keeps either an address or a secret reference. `streamUrl` decodes as
  *   empty only when `streamSecretRef` exists, and encoding omits the `streamUrl` key
  *   entirely in that case, so a signed address never reaches device storage.
@@ -419,6 +424,18 @@ window.CC = window.CC || {};
       lastSuccessfulSourceId: optionalString(
         json.lastSuccessfulSourceId,
         'preference.lastSuccessfulSourceId'
+      ),
+      // Additive, and read with the same tolerance as `automaticFailoverEnabled`: an
+      // absent or explicitly null key means the user has never expressed a subtitle
+      // preference, which is "on by default", not "off". A present value that is not a
+      // boolean still throws, so a corrupt field can never be silently defaulted.
+      subtitlesEnabled: optionalBoolean(json.subtitlesEnabled, 'preference.subtitlesEnabled', true),
+      // An opaque track identifier, never an index: an id that cannot be resolved means
+      // "no preference", which is the same value as never having chosen, while index 0
+      // would silently select the first subtitle track on the next source.
+      selectedSubtitleTrackId: optionalString(
+        json.selectedSubtitleTrackId,
+        'preference.selectedSubtitleTrackId'
       )
     };
   }
@@ -535,6 +552,14 @@ window.CC = window.CC || {};
       lastSuccessfulSourceId: optionalString(
         json.lastSuccessfulSourceId,
         'preference.lastSuccessfulSourceId'
+      ),
+      // Always written, strict like its siblings: a record that reached the writer came
+      // through `readPreference`, which cannot leave this field unset, so a missing key
+      // here is a programming error rather than a legacy document.
+      subtitlesEnabled: requireBoolean(json.subtitlesEnabled, 'preference.subtitlesEnabled'),
+      selectedSubtitleTrackId: optionalString(
+        json.selectedSubtitleTrackId,
+        'preference.selectedSubtitleTrackId'
       )
     };
   }
