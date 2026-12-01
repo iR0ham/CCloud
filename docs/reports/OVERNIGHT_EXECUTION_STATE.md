@@ -2391,3 +2391,60 @@ STATE task#119 | branch ci/github-first-foundation | HEAD c2168c8(+ledger commit
 STATE task#121 | branch ci/github-first-foundation | pushed 2306f8347110bdeb7f86d8c3776f99b47322cdd0 | main unmoved 6dfd925 | CI 46563574248 success, Quality 46563574142 success, Build 46563574265 FAILURE (android 142356851894, upstream HTTP 618) | literals delta 0 x5, Build −1 job | artifacts 9, release-Android absent | unpushed after 2306f83: c409dd5 (§66.1) + this entry's commit, which cannot name itself | device NOT VERIFIED x45 cells
 ```
 
+
+## task #123 — one ledger-only push (`2306f83..e1aa723`) as the Android-step retry: Android restored, Windows release build red on the same upstream asset-fetch class (2026-12-01) — FIVE LITERALS AT DELTA 0, ONE BUILD LEG RED
+
+- Pre-push gate, measured not inherited: dev `2306f8347110bdeb7f86d8c3776f99b47322cdd0`, `main`
+  `6dfd925095b0090b623443f396388fd4d552db63`, `git status --porcelain` empty, `total_count` `0` for `in_progress` and for
+  `queued`. §66.2.0 committed before any hosted log for the new head, then exactly one push
+  `2306f83..e1aa7233f4fb8b6e1316e3683216e42f34256422`, verified with `ls-remote`. No `gh run rerun`, no second push.
+- The range is three paths, all ledgers: plan `190/0` (= `131` §66.1 + `59` §66.2.0), `EXECUTION_LOG.md` `54/0`,
+  `OVERNIGHT_EXECUTION_STATE.md` `61/0`; per-commit ledger deletions `0` (`c409dd5`, `252f3c0`, `e1aa723`); zero files
+  under `webos_app/`, `Sources/`, `flutter_app/`, `Tests/`, `.github/`, `scripts/`. The suite is still `899` lines.
+- Numstat correction accepted against my own re-measurement: the #121 tail is **three** files including plan `131/0`,
+  not the «`54/0` + `61/0`» my #121 answer emphasised (that was `252f3c0` alone). Recorded in §66.2 by append; the
+  delivered answer is not rewritten.
+- Hosted terminal states, attempt 1: CI `46566690341` `completed/success`, Quality `46566690397` `completed/success`,
+  Build `46566690485` **`completed/failure`**. Five test-side literals at **delta 0**: webOS
+  `264/0/264/0/0/0/0` (264 `# Subtest:`, 264 `ok`, 0 `not ok`), guard rows `ok 161`/`ok 162` by title, Swift
+  `typecheck OK (54 files)` + `922 (floor 833)`, Flutter `No issues found!` + `🎉 288 tests passed, 1 skipped.`, Quality
+  six green.
+- **Android branch resolved green ⇒ transience proven.** Job `142367317730` downloaded the same four upstream
+  `media-kit/libmpv-android-video-build` `v1.1.7` assets that failed at `2306f83` (including `default-arm64-v8a.jar`,
+  HTTP 618) and printed the full proof set: `applicationId=com.ccloud.ccloud versionName=2.0.0 versionCode=22`,
+  `ok: APK manifest contains android.software.leanback`, `ok: APK badging contains leanback-launchable-activity`,
+  `ok: merged manifest contains @drawable/tv_banner`, `APK/AAB legal assertions passed: 14 files per package`.
+  Artifact **`release-Android-2.0.0-22` id `15449361331`** restored (`126541434` bytes, non-pin).
+- **Windows leg is now the red one, same failure class.** `142367317873` failed at
+  `media_kit_libs_windows_video/windows/CMakeLists.txt:43` from `download_and_verify` (`:77`) with
+  `mpv-dev-x86_64-20230924-git-652a1dd.7z` → `Integrity check failed, please try to re-build project again.` Three
+  downstream legs (`142368092933`, `142368093251`, `142368094681`) are `completed/skipped`, not independent failures, so
+  only three artifacts exist here and **no Windows artifact**. Last head with the complete Windows installer
+  install-and-launch proof remains `2306f83`; last head with both Windows and Android proofs remains `a6aed88`.
+- **Pre-declaration defect I own.** §66.2.0 tied the Build heading to the Android leg alone, so its pre-authorised
+  `DEVELOPMENT BUILDS VERIFIED` heading did not apply and was not used. §66.2 also states that two consecutive red Build
+  runs are **not** proof of non-transience — the same leg never failed twice, and Android recovered on its first retry.
+- Carried forward, unchanged: §C **development-accepted and device-open**; §57.4 superseded with **no guard code
+  written**; `player.js` byte-unchanged; the guard counterfactual an **open method gap**; NB-3 and the Swift
+  decode-direction round-trip strengthening queued; the two §64.4 parser defects restated as **contract** defects with
+  zero production call sites on all three ports.
+- NOT VERIFIED, unchanged: all 45 device-matrix cells `Not tested` (the Android rows are installable-at-this-head again,
+  which is not the same as installed); real subtitle playback on no port; `rendererCapability`; Round D round-trip and
+  migration; Round C2 stale/cancellation lifecycle; ASS/SSA; Persian/Arabic shaping; RTL and mixed RTL/LTR.
+- Owner decisions pending, recorded not acted on: the four standing ones (internal Iran catalogue, macOS count-only
+  disclosure copy, activating `automaticFailoverEnabled`, authorising external source probing) **plus two opened by this
+  round** — (1) vendoring/caching the `media_kit` `libmpv` assets instead of fetching them at build time, (2) a bounded
+  retry on the Android/Windows legs in `.github/`. Both touch workflow files, so both are outside a docs-only round.
+- Boundaries honoured: no code, test, fixture, workflow, manifest, `pubspec` or CMake edit; `main` unmoved; no tag,
+  release, signing, install or device operation; no external provider probing; nothing in the owner's session or the
+  installed app; no local build/test/analyze/package workload and no `node --check` (nothing to check — no source file
+  changed). GitHub Actions remains the only record of execution.
+- Ownership conflicts: none. Porcelain empty before and after; no other member's file entered the checkout; no run was
+  in flight when I pushed.
+- Next action: one push of this round's tail (`e1aa723..` — §66.2 `9c12007` plus these two records), which doubles as a
+  free retry of the Windows leg on an unchanged tree; then Round D as two separate briefs.
+
+```
+STATE task#123 | branch ci/github-first-foundation | pushed e1aa7233f4fb8b6e1316e3683216e42f34256422 | main unmoved 6dfd925 | CI 46566690341 success, Quality 46566690397 success, Build 46566690485 FAILURE (windows 142367317873, upstream 7z integrity check; android 142367317730 RESTORED) | literals delta 0 x5 | artifacts 3 (Android 15449361331 restored, macOS, webOS; no Windows) | unpushed after e1aa723: 9c12007 (§66.2) + this entry's commit, which cannot name itself | device NOT VERIFIED x45 cells
+```
+

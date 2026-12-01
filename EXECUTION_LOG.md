@@ -4368,3 +4368,53 @@ behavior, sentence, digit or setting changed - observability only, and the recor
   records) **primarily as the Android-leg retry**, then Round D as two separate briefs. Verdict:
   **DEVELOPMENT SUITES VERIFIED, ONE BUILD LEG RED — RELEASE BLOCKED.**
 
+
+## 2026-12-01 (full-stack engineer, task #123) - the §66 tail push retried the Android step with zero code change, Android went green, and the same upstream asset-fetch class then failed the Windows leg
+
+- **Gate and push.** Measured before pushing: dev `2306f8347110bdeb7f86d8c3776f99b47322cdd0`, `main`
+  `6dfd925095b0090b623443f396388fd4d552db63`, porcelain empty, `total_count` `0` for `in_progress` and `0` for `queued`.
+  §66.2.0 was committed **before** any hosted log for the new head (`e1aa7233f4fb8b6e1316e3683216e42f34256422`), then
+  exactly one push `2306f83..e1aa723`, verified with `ls-remote`; `main` unmoved. No re-run, no second push.
+- **Numstat correction, confirmed against my own measurement.** The leader is right: the tail
+  `2306f83..252f3c0` is three files — `EXECUTION_LOG.md` `54/0`, `OVERNIGHT_EXECUTION_STATE.md` `61/0`,
+  `PENDING_WORK_COMPLETION_PLAN.md` `131/0` — and my #121 answer's «`54/0` + `61/0`» was a per-commit figure for
+  `252f3c0` that read like a range one. Pushed range for this round `2306f83..e1aa723` = plan `190/0` (`131 + 59`),
+  `EXECUTION_LOG.md` `54/0`, `OVERNIGHT` `61/0`, ledger-deletion count `0` on all three commits, and **zero** code paths.
+- **Branch 1 fired: the Android step is proven transient.** Job `142367317730` re-downloaded the same four upstream
+  `media-kit/libmpv-android-video-build` `v1.1.7` assets — including `default-arm64-v8a.jar`, the file that returned
+  HTTP **618** at `2306f83` an hour earlier — and printed `applicationId=com.ccloud.ccloud versionName=2.0.0
+  versionCode=22`, `ok: APK manifest contains android.software.leanback`,
+  `ok: APK badging contains leanback-launchable-activity`, `ok: merged manifest contains @drawable/tv_banner`,
+  `APK/AAB legal assertions passed: 14 files per package`. Artifact **`release-Android-2.0.0-22` id `15449361331`**
+  restored. Per §66.2.0's rule I record the artifact id only after it printed, never before.
+- **Five test-side literals at delta 0, again.** CI `46566690341` and Quality `46566690397` `completed/success`; webOS
+  `264 / 0 / 264 / 0 / 0 / 0 / 0` with 264 `# Subtest:` lines, 264 `ok` rows and zero `not ok`; guard titles
+  `ok 161 - switching channel rebuilds…` and `ok 162 - a superseded build cannot drive the live row, and the current
+  build still can`; Swift `typecheck OK (54 files)` + `==> live foundation assertions: 922 (floor 833)`; Flutter
+  `No issues found!` + `🎉 288 tests passed, 1 skipped.`; Quality six for six green. Build `46566690485`
+  `completed/failure`.
+- **The finding is a class, not a leg.** Windows release build `142367317873` failed in
+  `media_kit_libs_windows_video/windows/CMakeLists.txt:43` via `download_and_verify` (`:77`):
+  `mpv-dev-x86_64-20230924-git-652a1dd.7z` → **`Integrity check failed, please try to re-build project again.`** Same
+  shape as Android's HTTP 618: a build-time fetch of a GitHub release asset by a third-party `media_kit` package, with
+  no retry and no cache in our path, and `pubspec.lock` byte-identical across `a6aed88`, `2306f83` and `e1aa723`. Three
+  legs downstream of the failed one — runtime smoke, installer install + smoke, compatibility package — are
+  `completed/skipped`, not independent failures, so this head carries **three** artifacts (Android, macOS, webOS) and
+  no Windows artifact. Last head with the full Windows installer install-and-launch proof: `2306f83`.
+- **Where I was wrong, owned in the ledger.** §66.2.0 conditioned the whole Build verdict on the Android leg, so the
+  heading it pre-authorised (`DEVELOPMENT BUILDS VERIFIED — RELEASE BLOCKED`) would have been false as applied and I did
+  not use it. Same error family as §66.0's "ten artifacts": I answered the wrong question about Build. §66.2 states the
+  round as **DEVELOPMENT SUITES VERIFIED, ONE BUILD LEG RED (Windows release build; Android restored) — RELEASE
+  BLOCKED**, and says plainly that two consecutive red Build runs are **not** proof of non-transience — the same leg
+  never failed twice, and Android recovered on its first retry.
+- **Restraint.** No mitigation attempted: no workflow edit, no vendoring, no retry logic, no re-run. Two owner
+  decisions were **opened** by this round and recorded as pending, not acted on: (1) vendor/cache the `media_kit`
+  `libmpv` assets rather than fetching them at build time; (2) add a bounded retry to the Android/Windows legs in
+  `.github/`. Both touch workflow files, so both are outside a docs-only round.
+- **State and next action.** `player.js` untouched; §C development-accepted and device-open; §57.4 superseded with no
+  guard code; guard counterfactual an open method gap; NB-3 and the Swift round-trip strengthening queued; the two
+  parser defects still unfixed contract defects with zero production call sites; 45 device cells NOT VERIFIED. Next:
+  one push of this round's tail (`e1aa723..` — §66.2 plus these two records), which is again a free retry of the Windows
+  leg on an unchanged tree; then Round D as two separate briefs. Verdict: **DEVELOPMENT SUITES VERIFIED, ONE BUILD LEG
+  RED — RELEASE BLOCKED.**
+
