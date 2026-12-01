@@ -8940,3 +8940,245 @@ left exactly as published; this section is the correction, never an edit of it.
   (3) The owner decisions this round still refuses to make: the astral byte model, the composer record shape that
   makes the resolver list non-empty, the user-visible halves, subtitle playback, the Windows retry policy, and the
   device matrix.
+
+### §73.1 addendum (2026-12-01, task #135 phase A) — the eight-row total the heading never states, the android leg classified against the witness strings it does not contain, and §64.4 moved from inference to printed rows
+
+No line of §72.1 or §73.1 is edited below. Every statement cites a `job : line` address in the three terminal runs at
+head `57b245350c3772cd1074baff360d7cb5ef119feb` (CI `46650601258`, Quality `46650601463`, Build `46650601260`), read
+with `gh run view --job … --log` and `gh api`; artifact rows come from `…/actions/runs/<id>/artifacts`, and the one
+cancelled-leg record comes from the check-run annotations endpoint. Nothing was pushed, rerun, cancelled or retried to
+produce them.
+
+**(a) The row-level total §73.1 owed and did not give.** Its settle table enumerates **eight** rows and never totals
+them. Row verdicts as printed there: **MATCH** = rows 1, 2, 3, 4, 8 → **five**; **MISMATCH** = rows 5 and 7 → **two**;
+**NOT VERIFIED** = row 6 → **one**. `5 + 2 + 1 = 8` ✓, so the row-level statement is **FIVE OF EIGHT**. The heading's
+"three of six" counts a different table: §73.0's prediction table (`:8804`-area, the `| port | baseline | this diff |
+prediction |` block) has **six** rows — webOS census, Swift harness, Flutter, Swift file census, Dart analyzer, recipe
+print volume — and those six map onto the eight settle rows as 1←webOS, 3←Swift, 6←Flutter, 4←census, 5←analyzer,
+7←recipe volume, while rows 2 and 8 settle §73.0's prose claims (b) and (j) rather than table rows. On that grouping
+three MATCH, two MISMATCH, one NOT VERIFIED, which is what the heading meant. Two defects, owned: the heading never
+said which table it counted, and "three are owned" lumps a genuine mismatch (row 5) with an unreachable claim (row 6)
+and with a value-matching volume shortfall (row 7) whose digests were identical to §72.1's. Correct statement, both
+denominators in one line: **five of eight settle-table rows MATCH, two MISMATCH, one NOT VERIFIED; of §73.0's six
+prediction-table rows, three MATCH, two MISMATCH, one NOT VERIFIED.** This is the third occurrence of the same class of
+defect this plan has had to own (§72.1(c): "five of eight" against a 4/1/3 job list, "thirteen of fifteen" against
+fourteen rows), so the rule is now stated rather than re-discovered: **a heading number must name the table it counts,
+and a settle table must print its own total.**
+
+**(b) Android `142653425099` is the lint class, not the upstream media_kit download class.** The candidate witness set
+was searched case-insensitively across the whole job log: `failed to download`, `http 618`, `pub get failed`,
+`connection closed`, `SocketException` — **zero matching lines**. The `2306f83` family cannot be named here because no
+string of it appears. Positive identification instead: `:1287` and `:1343` print `Got dependencies!`, so `pub`
+resolution completed; `:1347` prints `Analyzing flutter_app...`; `:1348` prints
+`info • Use interpolation to compose strings and values. Try using string interpolation to build the composite string • test/playlist_parser_test.dart:175:27 • prefer_interpolation_to_compose_strings`;
+`:1350` prints `1 issue found. (ran in 13.1s)`; `:1351` prints `##[error]Process completed with exit code 1.`. The
+android leg is therefore **the same single-info lint gate §73.1 row 5 already names**, reached through the `Analyze`
+step that precedes `Test`, and **not** a new red class. Consequence, unchanged from row 5: android steps 12-17 were
+skipped, so the APK/AAB identity assertions never ran and no `release-Android-2.0.0-22` artifact exists for this head.
+
+**(c) `142653425551` (windows / Dart analyze) fails on the same single issue — confirmed by its own line.** `:296`
+prints the same literal, including the same address `test/playlist_parser_test.dart:175:27` and the same rule name
+`prefer_interpolation_to_compose_strings`; `:298` prints `1 issue found. (ran in 18.1s)`; `:299` prints
+`##[error]Process completed with exit code 1.`. Three legs, one file, one line, one rule. No second issue exists in
+any of the three logs, and each printed `1 issue found.` rather than a count above one, which is what makes the repair
+in `78897e3` sufficient rather than partial.
+
+**(d) The windows release failure, transcribed rather than paraphrased.** Job `142653425744`:
+
+```
+CMake Error at flutter/ephemeral/.plugin_symlinks/media_kit_libs_windows_video/windows/CMakeLists.txt:43 (message):
+  mpv-dev-x86_64-20230924-git-652a1dd.7z
+  Integrity check failed, please try to re-build project again.
+Unable to generate build files
+```
+
+at `:393`, `:395`, `:396` and `:402` respectively (`:395` states the asset inside the runner's own build directory,
+which is not reproduced here beyond the file name). This is §66.2/§68.1's upstream-availability class, printed again at
+this head exactly as §73.0 (j) predicted it would be; nothing in `57b2453` or in the round-74 tail can affect it — no
+`pubspec`, no lockfile, no workflow path — and the retry policy stays an owner decision.
+
+**(e) The Dart suite never ran at this head, so no Dart figure at this head is a product statement.** `No issues
+found!` appears zero times in `142653424679`, `142653425099` and `142653425551`; `🎉 301 tests passed, 1 skipped.`
+appears zero times anywhere in the head's logs, because CI step 8 and android steps 12-17 were skipped by the gate at
+row 5. Any predicted Flutter census for `57b2453` is therefore a **MISMATCH caused by a lint gate upstream of the
+suite, not by product logic**: the assertions did not fail, they did not exist as events. The same boundary applies to
+the Dart half of §64.4 and to the Dart halves of NB-1/NB-2 — see (g).
+
+**(f) The `typecheck OK (54 files)` occurrence count is settled by call sites and by the logs, and it is two.** The
+literal is printed by `scripts/typecheck.sh:13` from exactly two call sites, `ci.yml:145` and `build-macos.yml:108`.
+At this head both ran: CI `142653424964:293` and Build `142653425422:593`. So the count is **once per printing job,
+twice across the head**, versus once at `96cc193` where the Build macOS job recorded `steps: []` and was cancelled —
+which is the reservation §73.0 (j) declined to predict, resolving rather than missing. The `(54 files)` figure is
+unchanged because `57b2453` added no `Sources/*.swift`: the census is a `find Sources -name '*.swift'` count, and the
+harness membership rule (new `Tests/live-foundation/*.swift` must join `run.sh`'s compile list) is about test files,
+not product files. Build webOS `142653425431` prints the literal zero times, confirming there is no third printer.
+
+**(g) §64.4's two parser defects are now settled as executed evidence, per port, with the printed line that proves
+each.** The defects are (1) header-gate ordering — a document spelling `#EXT-X-STREAM-INF` without ever spelling
+`#EXTM3U` must answer `invalid`, not `hlsMediaManifest`; and (2) collected-issues preservation — the manifest refusal
+must be appended to the issues the scan already collected instead of replacing them.
+- **webOS — executed, one printed row carries both blocks.** `142653424745:1252` = `ok 213 - hls-master.m3u8 is
+  refused as a media manifest`. The test that row reports
+  (`Tests/webos/playlist_parser.test.js:317`-`:365`) pins defect 1 through an inline headerless master (`format`
+  `invalid`, codes `['malformedEntry']`, lines `[1]`, zero channels, zero rendition count) and defect 2 through an
+  inline line-ceiling master (codes `['limitExceeded', 'unsupportedMediaManifest']` in that order, lines
+  `[maxLines, 1]`, `truncated: true`, zero channels). Both blocks are inline literals, so no byte under
+  `Tests/fixtures/**` moved. Neighbouring rows settle the collateral claims: `:1222` = `ok 207 - byte counting is
+  UTF-8, so the ceiling matches what a download actually costs`, `:1257` = `ok 214 - malformed.m3u reports each defect
+  once, at its own line`, `:1262` = `ok 215 - a playlist with no \#EXTM3U header is not treated as a channel list` —
+  the pre-existing header behaviour the reorder must not disturb. `0 not ok` rows in the job.
+- **Swift — executed, proven by census arithmetic plus a green exit, because the harness prints aggregates only.**
+  The two blocks live at `Tests/live-foundation/main.swift:1554`-`:1568` (defect 1) and `:1570`-`:1588` (defect 2).
+  The printed evidence is `142653424964:338` `assertions: 1075`, `:339` `==> live foundation assertions: 1075 (floor
+  833)`, `:340` `live foundation OK`, with the step exiting success — a failing `check` cannot produce that triple.
+  The arithmetic closes independently: `git diff 96cc193 57b2453 -- Tests/live-foundation/main.swift` adds **28** lines
+  containing a `check(` call and removes **1**, i.e. 27 net single-execution sites, of which exactly **2** sit inside
+  the new `for token in renditionSentinels` loops at `:3197` and `:3228` (`renditionSentinels` has four entries at
+  `:1725`), so each contributes 4 executions instead of 1: `27 + 2 × 3 = 33`, and `1042 + 33 = 1075` = the printed
+  figure. The new checks are therefore counted, not merely present.
+- **Dart — NOT VERIFIED at this head.** The same two blocks exist in
+  `flutter_app/test/playlist_parser_test.dart` (defect 1 at the headerless-master expectations, defect 2 behind
+  `fillerBlock`/`dirtyMaster`), but the suite never ran (e). The Dart half of §64.4 is committed source, not hosted
+  evidence; §74.0 below is what converts it, and until a runner prints the row no Dart §64.4 claim may be quoted as
+  verified.
+
+**(h) Two census traps found while re-reading these logs, recorded so a later round does not miscount.** (1) A naive
+`grep -c "caption recipe vector"` over `142653424745.log` returns **8**, not 6, because the substring also occurs
+inside two TAP row titles (`# Subtest: the shared caption recipe vectors mint a pure, namespaced digest on this port`
+and its `ok 71 - …` row). The diagnostic census must use the exact prefix `# caption recipe vector `, which gives **6**
+in `142653424745` and **6** in `142653424964` and **0** in every other job at this head — 12, as row 7 states. (2) The
+`142653424964` Swift job prints `golden stableKeyHash("") = …` and `live foundation fixtures: …Tests/fixtures/migration`
+at `:335`-`:337`-area, and no per-claim row: Swift evidence is census arithmetic and exit status by construction, so any
+future round that wants per-claim Swift evidence must add a printer, not assume one.
+
+**(i) Line-drift disclosure, taken from the hunks rather than estimated.** `78897e3` changes
+`flutter_app/test/playlist_parser_test.dart` 3/2, so every later line in that file shifts **+1**; the repaired
+interpolation now occupies `:175`-`:177` and the `:175:27` address in (b)/(c) belongs to the pre-repair blob at
+`57b2453`, not to the current file. The round-74 test tail's own `git diff -U0` hunk heads are:
+`Tests/webos/channel_identity.test.js` inserts 8 lines after `:764` (later hunks `1845→1853`, `1849→1861`, `1851`
+deleted, `1872→1883`, `1876→1888`; 20 added / 8 removed, net **+12**); `flutter_app/test/channel_identity_test.dart`
+inserts 12 lines beginning at `:626` (net **+12**); `flutter_app/test/live_contracts_test.dart` hunks `360→360,7`,
+`364→368`, `366` deleted, `392→395`, `398→402`, `400→405` (16 added / 9 removed, net **+7**);
+`flutter_app/test/live_source_composer_test.dart` hunks `579→579` (line-neutral comment rewrite), `609→610,34`,
+`632→666,11`, then three 1:1 message rewrites at `636→679`, `646→689`, `650→693` (51 added / 8 removed, net **+43**).
+Consequently the §72.1 cites `live_source_composer_test.dart:500/:547/:555/:557/:561/:563/:580/:582/:595/:611` are
+historical addresses for the `96cc193` blob and are restated at (c) of the §72.1 addenda below rather than edited in
+place.
+
+### §72.1 dated addenda (2026-12-01, task #135 phase B item 5) — three accuracy corrections and two reviewer premises, zero deleted lines
+
+**(a) F1 — §72.1(g)'s cancelled-macos-leg sentence is wrong about the evidence being unavailable, and the verdict is
+strengthened rather than changed.** The committed sentence at `:8665`-`:8668` reads: "the macOS cancellation is a
+separate scheduling-side event: 15 minutes queued, 0 steps, no log at all, and the API's `details` field is `null`, so
+**its cause is not printed anywhere at this head and this ledger does not name one**". Executed reading of job
+`142579776413` (head `96cc193`, run `46629443656`): the record's timing and shape are exactly as stated
+(`created_at` = `started_at` = `2026-12-01T10:43:38Z`, `completed_at` = `2026-12-01T10:58:38Z`, i.e. fifteen minutes;
+`steps: []`; `conclusion: cancelled`), and `runner_id: 0` with `runner_name: ""` confirm no runner was ever bound —
+those two are the leader's values, transcribed as the API returns them. Two corrections: (1) the job object has **no
+`details` key at all** (`has("details")` is `false`), so reading `.details` yields `null` by absence, which is not the
+same statement as "the field is `null`"; (2) the cause **is** printed — at the check-run annotations endpoint for the
+same job id, which returns two entries whose raw field names and values are `path: ".github"`, `start_line: 1`,
+`end_line: 1`, `title: ""`, `raw_details: ""`, and
+
+```
+annotation_level: failure — The job was not acquired by Runner of type hosted even after multiple attempts
+annotation_level: notice  — Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times.
+```
+
+So the honest sentence is: the job record carries no cause, the annotation record carries two, and both name the
+scheduling side rather than anything in this repository. **The §72.1(g) verdict is strengthened, unchanged:** the
+scheduling-side reading no longer rests on the absence of evidence, and the cancellation still says nothing about the
+census, the file count, or the Swift suite. Historical lines stay byte-identical; this paragraph is the correction, and
+the endpoint is now the documented first stop for any cancelled job in this ledger.
+
+**(b) F3 — the `eleven of eleven` group contained twelve items and one of them was never a prediction.** §72.1's
+prediction-vs-printed paragraph (`EXECUTION_LOG.md:4965`-`:4967`) enumerates `# tests 277`, `# pass 277`, `# fail 0`,
+`# skipped 0`, `# suites 0`, `# cancelled 0`, `# todo 0`, `# duration_ms 1089.028862`, `1..277`, 277 `# Subtest:`, 277
+`ok`, 0 `not ok` and calls it "eleven of eleven". Two defects: the enumeration has **twelve** items, and
+`# duration_ms 1089.028862` **was never pre-declared** — `duration_ms` appears nowhere in §72.0 (it occurs exactly once
+in all three ledgers, in that sentence), and a wall-clock float is not a pin: it cannot be reproduced, and treating it
+as a matched prediction invents a commitment after the fact. Restated honestly: the group is **eleven pre-declared
+count/identity literals, all eleven matched, plus one observed duration that was neither predicted nor pinned and is
+dropped from the list.** The historical line stays byte-identical; the drop is performed here rather than by editing
+`EXECUTION_LOG.md:4966`, and the same rule is carried into §74.0 (row 22).
+
+**(c) F4 — the reader has seven `StateError` refusals, not six.** §72.1's must-fix-2 paragraph states "all six
+`StateError` refusals (`:547`, `:557`, `:561`, `:563`, `:580`, `:582`) stayed silent" at `:8624`-`:8625`.
+`git show 96cc193:flutter_app/test/live_source_composer_test.dart | grep -n "throw StateError"` in that helper returns
+**seven**: `:547`, `:557`, `:561`, `:563`, `:580`, `:582`, and the omitted `:595` —
+`throw StateError('the copy list has a line this guard cannot read as a field pair: "$line"')`. The correction does not
+weaken the inference; it strengthens it. The seven refusals cover the signature lookup, the body bound, the constructor
+lookup, the bound ordering, the unbalanced call, the call running past the body, and the strict per-line pair rule, so
+"all seven stayed silent" is the statement that the reader located `_retarget`'s copy list and parsed **every** line of
+it as a `key: value` pair while returning eighteen fields. The eighth `throw StateError` in that file (`:286`) belongs to
+a different helper (`no composed row named …`) and is not one of the reader's refusals. Current working-tree addresses
+for the seven, after this round's edits: `:679`, `:689`, `:693`, `:695`, `:712`, `:714`, `:727`.
+
+**(d) Reviewer item 3's premise is refuted for Swift by the artifact, and the real gap was webOS and Dart.** The brief
+cites `Sources/Core/LiveTVContracts.swift:92-94` as an unpinned `sub:` layout. That file's `:92`-`:94` are
+`providerNamespace` / `providerChannelId` / `displayName` inside `ChannelMember`; the recipe is `subtitleTrackId` at
+`Sources/Core/LiveTVContracts.swift:189`. The layout **is** pinned, on the Swift side, by three checks added in §70 G2:
+`Tests/live-foundation/main.swift:756`-`:758` (equality against the derived `"sub:" + StableKeyHash.hash("s-tracks\nfas\n…")`,
+i.e. field order and separator both load-bearing), `:760`-`:762` (withdrawing the separators folds three fields into one
+run), and `:764`-`:766` (a newline inside one value cannot impersonate the separator). `main.swift:721`-`:725` adds the
+order-swap inequality, and `:703`-`:720` holds the namespace, purity and source-scoping properties. So the review's
+"swapping `language`/`name` or the `"\n"` separator stays green on all ports" is false for Swift and was true for the
+other two ports, which held only the equality form: `Tests/webos/channel_identity.test.js:764` and
+`flutter_app/test/channel_identity_test.dart:626` each re-derived the digest layout and neither denied the folded key nor
+the impersonating newline. That asymmetry is closed this round, test-side only, in the two ports that lacked it, and
+because the brief's stated gap did not exist on the port it named, **no Swift edit was made and `run.sh`'s compile list
+was not touched** — adding a duplicate pin there would move no coverage and would have required a census move, which this
+round's rules forbid.
+
+**(e) Reviewer item 4's premise is partly stale: the deletion lever existed, but it was argued rather than executed.**
+`live_source_composer_test.dart:592`-`:608` (post-edit numbering) already compares `carried.keys` against the codec's
+`persisted` set, requires `carried.containsKey('subtitleTracks')`, and applies a per-pair rule
+`entry.value == 'source.${entry.key}'` which is precisely the lever that makes `subtitleTracks: const []` fail while the
+name is still carried. What was missing is stated in the same file's own comment, which §72.1 wrote: "That reasoning is
+static". This round executes it in memory (the reader is split so text the runner never wrote can go through the same
+rules) and the comment now says what is executed and what is not. Runtime re-parenting of a **non-empty** caption list
+remains unexecuted on all three ports, and stays an owner decision about the composer record shape — see §73.1's
+next-actions item (3).
+
+### §74.0 — pre-declaration for the round-74 head (2026-12-01, task #135 phase B), written and committed BEFORE any hosted log for that head is opened
+
+This section is the commitment, not the reading. It is authored against `57b2453` plus the two local commits that will
+be pushed with it (`78897e3` lint repair, `0700146` §73.1 tail) and the round-74 test tail described in §73.1 addendum
+(i) and §72.1 addenda (d)/(e) — the code lands in the commit *after* this one, which is the point of pre-declaring.
+Twenty-two rows follow; fifteen are unconditional, seven are iff-clauses, and each row is written so that a later settle
+can answer it with one printed line. **§74.1 will total these rows by enumerating them, and its headline will state this
+row count.** Nothing else is predicted: `# duration_ms` (per F3), artifact byte sizes, step durations, TAP ordinals
+beyond their counts, and runner reservation timing are explicitly outside this list.
+
+| # | claim | predicted literal | basis |
+| --- | --- | --- | --- |
+| 1 | CI `Flutter analyze and tests` / step `Analyze` is clean | `No issues found!` once in that job | `78897e3` removes the only `+`-composed string; no touched Dart file contains `' + '` or `+ '` (grep-verified across all four) |
+| 2 | Build android / Analyze is clean | `No issues found!` once | same file, same rule, gate was at `142653425099:1348` |
+| 3 | Build windows / Dart analyze is clean | `No issues found!` once | gate was at `142653425551:296`; this row turning green is the analyzer's only job here, the leg still fails later at row 20 |
+| 4 | CI Flutter Test prints the census | `🎉 301 tests passed, 1 skipped.` | 300 printed at `96cc193` `+1` leaf test added at `57b2453`; this round adds zero `test(` lines (verified `git diff -U0 \| grep -c "test("` = 0) |
+| 5 | Build android Test prints the same census | `🎉 301 tests passed, 1 skipped.` | same suite, same head; iff android steps 12+ run, which requires rows 1-2 |
+| 6 | Row shapes inside each Dart job | 301 `✅` rows + 1 `⏭️` row = 302 rows, 0 `❌` | arithmetic from row 4; a `group` is not a leaf |
+| 7 | The single skip is unchanged | the `platform_identity` macOS-host skip row, spelled as §72.1 recorded it | no edit touches that file |
+| 8 | The reworked composer guard's row prints green | `✅ …/flutter_app/test/live_source_composer_test.dart: the re-parenting copy carries every persisted field, including the caption list` in both Dart jobs | this is the ONLY hosted signal for §74 item 4's mutation witness; it fails if the pair line is deleted or substituted, so a green row is the witness |
+| 9 | webOS census unchanged by this round | `1..278`, `# tests 278`, `# pass 278`, `# fail 0`, `# skipped 0`, `# suites 0`, `# cancelled 0`, `# todo 0` | `57b2453` printed all eight; this round adds 0 `test(` and deletes 0 |
+| 10 | webOS row counts | 278 `# Subtest:` lines, 278 `^ok ` rows, 0 `not ok`, using the exact-prefix census per §73.1 addendum (h) | guards against the row-title substring collision |
+| 11 | the two reworked webOS tests stay green | `ok N - a caption track id is derived from its source, its language and its name` and `ok N - the shared caption recipe vectors mint a pure, namespaced digest on this port` | §74 items 2 and 3 land inside these two existing rows; the F2 pair comparison and the two new `assert.notEqual` calls can only show up as a `not ok` here |
+| 12 | Swift harness numbers unchanged | `assertions: 1075`, `==> live foundation assertions: 1075 (floor 833)`, `live foundation OK` | no `Sources/**` and no `Tests/live-foundation/**` edit this round; floor literal stays printed, which is not a floor move |
+| 13 | Swift file census | `typecheck OK (54 files)` once in the CI typecheck job | `scripts/typecheck.sh:13` via `ci.yml:145`; no new product file |
+| 14 | recipe digests unmoved | the five values and the shared pair, byte-identical to §72.1/§73.1 (`sub:33d62033d9f8c49fe13b744966e30083` twice, `sub:b8cc4d603d796c1c0f1b1de63bcde650`, `sub:191f926e6f03680aec3355708db84f3e`, `sub:5bb3315c13eeb838a3d8b8e66c1c47cc`, `sub:91b2d6a75fb3f3737a8604ed1289f5b7`) | no recipe, hash, or fixture byte moved; the new pins assert inequalities against derived values, not new digests |
+| 15 | recipe volume, iff form | 6 `# caption recipe vector ` lines each in the CI typecheck job, the CI webOS job, the CI Flutter Test job and the Build android Test job = **24 iff rows 4 and 5 run**, else 12 | printer census is four instances at a fully green head; the two Dart jobs print none if their `Test` steps are skipped |
+| 16 | android build assertions resume iff rows 1-2 hold | `APK/AAB legal assertions passed: 14 files per package` | §72.1 printed it at a green android leg; it was skipped at `57b2453` per (b) |
+| 17 | version identity is not moved by this round | artifacts and logs carry `2.0.0-22` (and the version job's own success), no tag, no release, no bump | this round changes no version field |
+| 18 | webOS artifact | `release-webOS-2.0.0-22` present | the webOS leg is green at `57b2453` and nothing this round touches `webos_app/**` or its job |
+| 19 | Build macOS artifact — iff clause | `release-macOS-2.0.0-22` present iff that leg is acquired again; its reservation is scheduling-side and is NOT predicted, per §72.1 addenda (a) | row 12's literal only prints if the job runs |
+| 20 | Build windows — iff clause | the release leg stays red on `mpv-dev-x86_64-20230924-git-652a1dd.7z` / `Integrity check failed, please try to re-build project again.` / `Unable to generate build files`; consequently the seven Windows artifact names are absent, `OK: setup.exe installed CCloud …` is silent, and Skia + installer + runtime-smoke are skipped | upstream availability, no `pubspec`/lockfile/workflow path in this range; a green outcome here would be the surprise and must be reported as such |
+| 21 | Android artifact — iff clause | `release-Android-2.0.0-22` present iff rows 2 and 16 hold; its byte size is transcribed, never predicted | absence at `57b2453` came from the lint gate, which `78897e3` removes |
+| 22 | Quality run and CI tails | Quality six jobs success; the CI `Live API` job remains skipped; CI run conclusion success iff no other step regresses | Quality was 6/6 success at `57b2453` and this round changes only test sources; the Live API job is off-push by configuration |
+
+**Method commitments carried into §74.1.** Logs are read only after all three runs are terminal; each row above is
+answered by one printed line or by an explicit NOT VERIFIED with the reason; the append-only proofs for this push are
+computed with `git diff -U0 57b2453..HEAD -- <file> | grep -c '^-[^-]'` per ledger file and printed into the ledger;
+`git ls-remote` (never a cached PR or head field) settles the pushed head, and `main` must still read
+`6dfd925095b0090b623443f396388fd4d552db63`. Everything not printed by a runner — including the four edited test files'
+behaviour — stays **NOT VERIFIED** until §74.1, and the only local check performed was syntax parsing, disclosed in
+`EXECUTION_LOG.md`.

@@ -5230,3 +5230,68 @@ behavior, sentence, digit or setting changed - observability only, and the recor
   edited. webOS and Swift literals matched every pre-declared figure; the Dart row is red from one lint info in this
   round's own test and is owned above. Subtitle playback, transport, renderer capability, the device matrix and the
   six owner-decision groups remain NOT VERIFIED and untouched.
+
+## 2026-12-01 (full-stack engineer, task #135 round §74) - §73.1 addendum plus three §72.1 corrections, then the round-74 tail that gives the pin witness a value, arms the caption layout on the two ports that lacked it, and turns a static argument into an executed mutation witness — all pre-declared at §74.0 before any log for the new head exists
+
+- **Mandate and boundary.** One assignment, two phases, one push. Phase A settled §73.1 against the terminal logs of
+  CI `46650601258`, Quality `46650601463` and Build `46650601260` at `57b245350c3772cd1074baff360d7cb5ef119feb`, which
+  the leader supplied as prerequisites; the only hosted reads performed here were `gh run view --job … --log`, `gh api`
+  for step and artifact fields, and the check-run annotations endpoint for the cancelled leg. Phase B made five changes.
+  Nothing was built, run, packaged, signed, installed or operated locally: the single local check was `node --check` on
+  `Tests/webos/channel_identity.test.js`, which is **syntax parsing only** and proves nothing about behaviour; every
+  runtime claim in this entry is NOT VERIFIED until a runner prints it.
+- **The five changes, all test-side.** (1) Lint repair `78897e3` (already on the unpushed tail) removes the one
+  `prefer_interpolation_to_compose_strings` info; a scan of the four Dart files this round and last round touched for
+  `' + '` / `+ '` finds only `open + 'ChannelSourceRecord('.length`, which is integer arithmetic, so no second info is
+  waiting behind the first. (2) Reviewer F2: `Tests/webos/channel_identity.test.js:1853`-`:1862` and
+  `flutter_app/test/live_contracts_test.dart:360`-`:369` (comment, then the record at `:366`-`:369`) now record the
+  **compared digest** beside each vector name inside the pinning loop, and the post-loop comparison matches recorded names
+  *and* recorded digests against the table, so deleting the in-loop assertion or deleting the record is seen; the previous
+  name-only record could only ever be a census. (3) Reviewer item 3: the caption **layout** is pinned on both ports that
+  lacked it — `Tests/webos/channel_identity.test.js:771`-`:772` and
+  `flutter_app/test/channel_identity_test.dart:626`-`:637` add the
+  folded-key denial and the impersonating-newline denial next to the equality each file already held; Swift already held
+  all three (`Tests/live-foundation/main.swift:756`-`:766`), so no Swift file, no `Sources/**` file and no `run.sh`
+  compile-list entry moved. (4) Reviewer item 4: `flutter_app/test/live_source_composer_test.dart:666`-`:681` splits the
+  carried-field reader so text the runner never wrote can go through the identical rules, and `:610`-`:643` executes the
+  two mutations the §72.1 comment only argued — deleting `subtitleTracks: source.subtitleTracks,` must remove exactly one
+  carried name and leave exactly `subtitleTracks` as the gap against the codec's own field list, while substituting a
+  fresh empty list must keep eighteen names and break the per-pair value rule. (5) Three §72.1 accuracy corrections and
+  two reviewer premises, written as dated addenda in `docs/reports/PENDING_WORK_COMPLETION_PLAN.md`.
+- **Ledger work, appended not edited.** §73.1 addendum (a)-(i): the eight-row total the §73.1 heading never states
+  (five MATCH, two MISMATCH, one NOT VERIFIED, plus the six-row §73.0 grouping that produced the "three of six" headline
+  — both denominators now written down); the android classification; the windows/Dart-analyze same-issue confirmation;
+  the windows release literal transcribed at four line addresses; the "the Dart suite never ran, so this is a lint gate
+  and not product logic" statement; the typecheck occurrence answer of two with both call sites and both printed lines;
+  §64.4 settled as executed evidence with the printed row per port and the `1042 + 33 = 1075` Swift decomposition (28
+  added `check(` lines, 1 removed, two of the additions inside four-iteration sentinel loops); the recipe-grep substring
+  trap (8 naive matches, 6 with the exact `# caption recipe vector ` prefix); and the hunk-level line-drift disclosure.
+  §72.1 dated addenda (a)-(e): the cancelled macOS leg's cause **is** printed (two annotations quoted verbatim,
+  `runner_id: 0`, `runner_name: ""`, and the job object has **no `details` key** rather than a null one — scheduling-side
+  verdict strengthened, unchanged); `# duration_ms 1089.028862` dropped from the eleven-of-eleven list as never
+  pre-declared and not a pin; the reader's refusals restated as **seven** with the omitted `:595` named; reviewer item 3's
+  premise refuted for Swift and relocated to webOS/Dart; reviewer item 4's premise corrected from "no lever exists" to
+  "a lever existed and was argued". §74.0 pre-declares **twenty-two** rows — fifteen unconditional, seven iff-clauses —
+  and is committed before any hosted log for the new head is opened.
+- **Append-only proof, with the self-reference named rather than hidden.** Run before this commit, on the staged index:
+  `git diff --cached -U0 57b2453 -- EXECUTION_LOG.md | grep -c '^-[^-]'` → **0**; the same command for
+  `docs/reports/OVERNIGHT_EXECUTION_STATE.md` → **0**; the same command for
+  `docs/reports/PENDING_WORK_COMPLETION_PLAN.md` → **0**; `DEVICE_VALIDATION_MATRIX.md` has **no diff at all** in this
+  range. A commit cannot quote its own insertion count without a second commit, so what is proved here is the property
+  the rule actually states — **zero deleted lines in every ledger file** — and §74.1 transcribes the insertion counts
+  from the pushed range with the commands printed verbatim.
+- **Untouched, by design and by check.** `Sources/**`, `flutter_app/lib/**`, `webos_app/app/**`, `Tests/fixtures/**`,
+  `.github/**`, `Tests/live-foundation/**`, `run.sh`, `pubspec*`: zero lines in this round's diff. No assertion floor,
+  pin, digest, fixture byte, version field or tag moved; no `subtitlesEnabled` / `selectedSubtitleTrackId` activation, no
+  player call site, no UI or focus wiring, no `store.save(` production caller, no shared-parser wiring into the live path,
+  no third-party probing, no device operation.
+- **What this round deliberately does not do.** It does not spend a second push on the CI Flutter root cause, does not
+  edit §72.1's or `e71d088`'s historical lines, does not add a duplicate Swift layout pin the review asked for on the
+  evidence that it is already there, and does not fake a runtime re-parent witness for the composer — a non-empty caption
+  list re-parented through the real store path stays unexecuted on all three ports because it needs the composer record
+  shape the owner has not chosen.
+- **Handed to acceptance.** Rows 1-22 of §74.0 are the acceptance checklist. Row 8
+  (`the re-parenting copy carries every persisted field, including the caption list` printing `✅` in both Dart jobs) is
+  the only hosted signal for change (4), and row 11's two titles are the only hosted signal for change (2). Rows 19-21
+  are iff-clauses whose real cause is runner scheduling or upstream asset availability, not this diff. §74.1 stays
+  unpushed as the natural tail for the next round.
