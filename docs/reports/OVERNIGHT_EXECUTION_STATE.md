@@ -2713,3 +2713,51 @@ STATE task#126-s70.1 | branch ci/github-first-foundation | pushed 06b5818..24c04
 ```
 STATE task#127-s71 | branch ci/github-first-foundation | starts at 249df8d (§70.1 unpushed tail), remote dev 24c04de, main 6dfd925 | one commit, one fast-forward push 24c04de..HEAD carrying 249df8d | deliverable A: live_source_composer_test.dart:568 slice origin open+1 → open + 'ChannelSourceRecord('.length, reader strictness untouched, four throw sites kept, no product path in range | deliverable B: six transcribed sub: pins inside existing loops at main.swift:852, channel_identity.test.js:1859, live_contracts_test.dart:379; fixture inputs-only and byte-unchanged; prints kept | measured 36/7, 27/4, 24/4, 4/1 (16 deletions, fifteen comments + one code line) | §71.0 literals: webOS 274 (274+0), swift 1007 floor 833 (1001+6 executed) + typecheck 54 files x2, flutter 297 passed 1 skipped (296+1 from §70.1's printed red) x2 + No issues found x3, 24 print lines = six pairs/five values, Build artifacts CONDITIONAL (release-Android-2.0.0-22 iff android green, nine non-Android, CI 0, Quality 0) | corrections carried: never "eighteen distinct", never a flat artifact count over a red leg | premises fixed: pins live in channel_identity.test.js and live_contracts_test.dart, not the composer-named files | drift: main.swift +29 above :769, live_contracts :321→:323 :362→:382, channel_identity :1815→:1817 :1838→:1861 | G1 runtime drive still needs @visibleForTesting (owner) | interop I-2/I-3, §54.4 parser round, Round C2 NOT in this round | falsifiability INFERRED/STATIC, no mutation run | device NOT VERIFIED x45 cells | §71.1 settle will be the new unpushed tail per §65.3
 ```
+
+
+## task #127 round §71 — §71.1 settle: one fast-forward push of `24c04de..e6b69a7` landed, both Dart legs turned green on the repaired reader, webOS 274 / Swift 1007 / Flutter 297+1 hit exactly, the six caption pins passed on four runner instances, and the Windows release leg is the round's only red — upstream asset fetch, not this tree (2026-12-01)
+
+- **Heads and shape.** Round commit `e6b69a776b1be007c9d4dfa2120d3c6d2ca14ded`, pushed alone as a fast-forward of
+  `24c04de..e6b69a7` and carrying the `249df8d` §70.1 tail; `git ls-remote` after: dev `e6b69a7…`,
+  `main` `6dfd925095b0090b623443f396388fd4d552db63` unmoved. Seven paths, 399/16: code 36/7 + 27/4 + 24/4 + 4/1,
+  ledgers 201/0 + 54/0 + 53/0. §71.0 (e)'s path/deletion prediction held exactly, so append-only stands.
+- **Runs (all `head_sha = e6b69a7`).** CI `46610537146` success — webOS `142514338047`, Swift `142514337596`,
+  Flutter `142514338055`, Version `142514337890`, Live API verification `142514340264` skipped. Quality `46610537163`
+  success 6/6. Build `46610537213` failure — Android `142514339147` **success**, webOS IPK `142514338749`,
+  macOS `142514339089`, Windows Dart analyze `142514339061` green; Windows release `142514339157` **failure**;
+  `142515453289` / `142515453399` / `142515453862` skipped.
+- **MATCHES.** Reader test green on both Dart legs (`142514338055:1177`, `142514339147:1409`) — the §70 MISMATCH is closed;
+  webOS `1..274`, `# tests 274`, `# pass 274`, `# fail 0` (`142514338047:1561`-`1565`) + 274 `ok` / 0 `not ok`;
+  Swift `assertions: 1007` and `==> live foundation assertions: 1007 (floor 833)` (`142514337596:331`, `:332`) = 1001+6
+  executed pins; `typecheck OK (54 files)` ×2 (`142514337596:293`, `142514339089:593`); `🎉 297 tests passed, 1 skipped.`
+  ×2 (`142514338055:1467`, `142514339147:1699`), total 298 unchanged from §70's `296+1+1`; `No issues found!` ×3
+  (`142514338055:1107`, `142514339147:1327`, `142514339061:297`); 24/24 pinned vector print lines
+  (`142514338047:540`-`545`, `142514337596:321`-`326`, `142514338055:1270`-`1275`, `142514339147:1502`-`1507`);
+  Android iff branch true → `release-Android-2.0.0-22` present, Android-installable head advances `06b5818` → `e6b69a7`;
+  CI artifacts 0, Quality artifacts 0.
+- **MISMATCHES (both in §71.0 (j)).** Three artifacts printed, not the predicted nine-plus-one:
+  `release-Android-2.0.0-22` 126534943, `release-webOS-2.0.0-22` 1417211, `release-macOS-2.0.0-22` 23237552; the seven
+  Windows-domain names are absent and the `OK: setup.exe installed CCloud …` proof did not print, because
+  `142514339157:393`-`403` failed at `media_kit_libs_windows_video` `download_and_verify` on
+  `mpv-dev-x86_64-20230924-git-652a1dd.7z` (`Integrity check failed`, `Unable to generate build files`) — §66.2/§68.1's
+  upstream-availability class, no Windows path in this range. My error was structural: only Android was conditioned while §71.0
+  (k) states the red-leg-removes-artifacts rule two paragraphs later, and the asset-fetch clause was aimed at Android but
+  hit Windows. Incidental: macOS −3 bytes and webOS +19 bytes versus §70.1 with no `Sources/**`/`webos_app/**` change, so
+  containers are not bit-reproducible — §66.2's byte-count rule is now measurement-backed.
+- **G1 state.** Field guard **delivered and hosted-green**: the carried-field comparison and the eighteen-key assertion
+  executed and passed on both Dart legs, replacing §70.1's "never executed" verdict. Still open: no **mutation** witness was
+  run, and the **runtime** drive needs the owner-level `@visibleForTesting` seam; caption playback is absent on all three
+  ports, so green G1 ≠ rendering a subtitle.
+- **Still open after this round.** **I-2** catalog-document decode/re-encode/deep-equal and **I-3** re-save survival are NOT
+  in this round and remain unstarted; the §54.4 parser round / TASK #107 wiring and Round C2 master support are out of
+  scope; the Windows install-and-launch proof needs a bounded upstream retry (owner decision) before it can be tracked per
+  head. `MIN_ASSERTIONS=833`, `EXPECTED_FILES`, `schemaVersion` `1`, eighteen source fields, eleven composer cases unmoved;
+  no existing `Tests/fixtures/**` byte changed; `rendererCapability`, ASS/SSA, shaping, RTL **NOT VERIFIED**; 45 device
+  cells `Not tested`; owner decisions unchanged (Iran catalogue, macOS disclosure copy, `automaticFailoverEnabled`,
+  external source probing, `@visibleForTesting`, caption-menu wiring, persisted keys, `libmpv` vendoring, retry policy).
+  Local work stayed `node --check` (LOCAL syntax checking), `git diff --check`, numstat, line census — no build, test,
+  analyze, format, mutation or render workload.
+
+```
+STATE task#127-s71.1 | branch ci/github-first-foundation | pushed 24c04de..e6b69a7 as one commit (carrying 249df8d), dev now e6b69a776b1be007c9d4dfa2120d3c6d2ca14ded, main still 6dfd925 (byte-identical) | range shape 7 paths 399/16, ledgers 0 deletions | CI 46610537146 success (webOS 142514338047, swift 142514337596, flutter 142514338055, Live API skipped), Quality 46610537163 success 6/6, Build 46610537213 failure 5/8 (android 142514339147 GREEN, windows release 142514339157 RED, three dependents skipped) | MATCHES: reader test ✅ both Dart legs (8055:1177, 9147:1409) so the §70 red is closed; webOS 1..274 / 274 / 274 / 0 fail; swift 1007 = 1001+6 executed pins (7596:331-332); typecheck 54 files ×2; flutter 🎉 297 passed 1 skipped ×2 with total 298 unmoved; No issues found ×3; 24/24 pinned caption vector lines byte-equal; android iff true → release-Android-2.0.0-22 present, Android-installable head 06b5818 → e6b69a7; CI/Quality artifacts 0/0 | MISMATCHES: Build artifacts 3 not 9+1 (release-Windows-2.0.0-22, CCloud-windows-x64, -setup, -compat, windows-smoke-evidence, windows-smoke-compat-evidence, windows-installer-smoke-evidence all absent) and the setup.exe install proof never printed — cause is the known upstream mpv-dev `Integrity check failed` at 142514339157:393-403, not this range; the unconditional-nine shape and the Android-aimed asset clause were my structural errors | G1 field guard DELIVERED hosted-green, mutation witness still unwitnessed, runtime drive still needs @visibleForTesting (owner) | incidental: macOS −3 / webOS +19 bytes at identical inputs ⇒ artifacts not bit-reproducible | floors/pins/schemaVersion/cases unmoved, no fixture byte changed | I-2/I-3 interop, §54.4 parser round, Round C2 NOT VERIFIED / unstarted, falsifiability of the field guard DECLARED not witnessed, device 45 cells Not tested | next: §54.4 parser round, then I-2 catalog-document round-trip, then Windows retry policy as an owner decision | this settle is the new unpushed tail per §65.3
+```

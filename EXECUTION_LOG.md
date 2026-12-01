@@ -4732,3 +4732,61 @@ behavior, sentence, digit or setting changed - observability only, and the recor
   TASK #107 wiring and Round C2 stay out of scope and open. `schemaVersion` `1`, eighteen source fields, eleven composer
   cases, `MIN_ASSERTIONS=833`, `EXPECTED_FILES`, every pre-existing `Tests/fixtures/**` byte: unmoved. Device matrix:
   45 cells `Not tested`. **ONE COMMIT, ONE FAST-FORWARD PUSH OF `24c04de..HEAD`, NO PRODUCT BEHAVIOR CHANGED.**
+
+## 2026-12-01 (full-stack engineer, task #127 round §71) - §71.1 settle: one push of `24c04de..e6b69a7` landed, both Dart legs turned green on the repaired reader, webOS 274 / Swift 1007 / Flutter 297+1 all hit exactly, the six pins passed on four runner instances, and the Windows release leg is the round's only red — on an upstream asset fetch
+
+- **Heads.** `e6b69a776b1be007c9d4dfa2120d3c6d2ca14ded` is the round's commit, pushed as the only fast-forward of
+  `24c04de..e6b69a7` and carrying `249df8d`; `git ls-remote` after the push gives dev = `e6b69a7…`,
+  `main` = `6dfd925095b0090b623443f396388fd4d552db63` (byte-identical). Range shape: seven paths, 399 insertions,
+  16 deletions — code 36/7, 27/4, 24/4, 4/1; ledgers `201/0`, `54/0`, `53/0`. §71.0 (e)'s "seven paths, sixteen
+  deletions, every deletion in code" holds exactly, so the append-only claim survives the range. No second push, no
+  rerun, no force, no tag, no `.github/**` edit.
+- **Verdicts at job level, all at `head_sha = e6b69a7`.** CI `46610537146` success (webOS `142514338047`, Swift typecheck
+  `142514337596`, Flutter `142514338055`, Version `142514337890`; Live API verification `142514340264` skipped).
+  Quality `46610537163` success 6/6. Build `46610537213` failure, five of eight green: Android `142514339147` **success**,
+  webOS IPK `142514338749`, macOS arm64 `142514339089`, Windows Dart analyze `142514339061`; Windows release
+  `142514339157` **failure**, with `142515453289` runtime smoke, `142515453399` installer install + smoke and
+  `142515453862` Skia compatibility **skipped**.
+- **Deliverable A closed on evidence.** `the re-parenting copy carries every persisted field, including the caption list`
+  printed `✅` at `142514338055:1177` and `142514339147:1409` — the row §70.1 printed as `❌ … (failed)` with
+  `Bad state: … "hannelSourceRecord("`. The one-line slice origin was the whole defect; the reader's four `throw StateError`
+  sites, the empty/comment skip and the pair rule were not loosened, no value-shape rule was added, and no product path was
+  touched. Flutter's totals prove the shape: `296 passed, 1 failed, 1 skipped` (§70) → `297 passed, 1 skipped`
+  (`142514338055:1467`, `142514339147:1699`) — same 298 total, one verdict moved.
+- **Deliverable B is now a contract.** All twenty-four `caption recipe vector …` lines (`142514338047:540`-`545`,
+  `142514337596:321`-`326`, `142514338055:1270`-`1275`, `142514339147:1502`-`1507`) carry the pinned strings, and each is
+  now behind an assertion. The censuses prove execution rather than presence: Swift printed `assertions: 1007` and
+  `==> live foundation assertions: 1007 (floor 833)` (`142514337596:331`, `:332`), which is `1001 + 6` and can only arise
+  from six run, six accepted `check` calls; webOS held `1..274`, `# tests 274`, `# pass 274`, `# fail 0`
+  (`142514338047:1561`-`1565`) with 274 `# Subtest:`/274 `ok`/0 `not ok`; `typecheck OK (54 files)` twice
+  (`142514337596:293`, `142514339089:593`); `No issues found!` three times (`142514338055:1107`, `142514339147:1327`,
+  `142514339061:297`). `absent-optionals` and `empty-spelling` stay two pins sharing one value, and `non-ascii-name`
+  stays the UTF-8-byte proof.
+- **G1: field guard delivered, runtime guard still not.** The carried-field comparison and the eighteen-key assertion now
+  have a hosted verdict on both Dart legs, which upgrades §70.1's "static reading with no hosted verdict" to executed. Still
+  open and unchanged in kind: no **mutation** witness was run (nothing deleted a field from `_retarget`'s list to show the
+  leg redden), and the **runtime** drive still needs the owner-level `@visibleForTesting` seam. Caption playback remains
+  absent on all three ports, so a green G1 says nothing about rendering a subtitle.
+- **The two MISMATCHes, both in §71.0 (j).** Build printed **three** artifacts, not nine-plus-Android:
+  `release-Android-2.0.0-22` 126534943 (the iff branch resolved true — the Android-installable head advances `06b5818` →
+  `e6b69a7`), `release-webOS-2.0.0-22` 1417211, `release-macOS-2.0.0-22` 23237552; all seven Windows-domain names are
+  absent and the install-and-launch proof did not print, because `142514339157:393`-`403` died at
+  `media_kit_libs_windows_video`'s `download_and_verify` on `mpv-dev-x86_64-20230924-git-652a1dd.7z`
+  (`Integrity check failed … Unable to generate build files`), which is §66.2/§68.1's upstream-availability class rather
+  than a defect in this range. My structural error: I conditioned only Android and wrote the other nine as certain, two
+  paragraphs before stating the rule that forbids that; and I aimed the asset-fetch clause at Android while it hit Windows.
+  CI `0` and Quality `0` artifacts matched. Incidental finding: macOS moved by 3 bytes and webOS by 19 with no
+  `Sources/**`/`webos_app/**` path in the range, so the containers are not bit-reproducible — §66.2's "a byte count is
+  never a pin" is now measurement-backed, not just policy.
+- **Unchanged and still open.** `main` byte-identical; `MIN_ASSERTIONS=833`, `EXPECTED_FILES`, `schemaVersion` `1`,
+  eighteen source fields, eleven composer cases all unmoved; no existing `Tests/fixtures/**` byte changed and
+  `recipe_vectors.json` was not rewritten. **I-2** catalog-document decode/re-encode/deep-equal and **I-3** re-save
+  survival are NOT in this round and remain unstarted, as do the §54.4 parser round / TASK #107 wiring and Round C2;
+  `rendererCapability`, ASS/SSA, shaping and RTL remain NOT VERIFIED; 45 device cells remain `Not tested`; no device,
+  installed app or upstream IPTV endpoint was touched. Local work was `node --check` (LOCAL syntax checking),
+  `git diff --check`, numstat and line census — no build, test, analyze, format, mutation or render workload.
+- **Tail state.** This entry, §71.1 in the plan and the task #127 §71.1 section in the state report are one local commit
+  that is **the new unpushed tail per §65.3**; the round's single authorized push was spent on `24c04de..e6b69a7`.
+  Verdict: **SETTLED — ONE PUSH, THIRTEEN OF FIFTEEN LITERALS MATCH, TWO OWNED AS MISMATCH BOTH IN THE ARTIFACT ROWS,
+  THE §70 DART RED CLOSED ON EVIDENCE, THE CAPTION RECIPE PINNED ACROSS THREE PORTS, G1'S FIELD GUARD HOSTED-GREEN,
+  ZERO PRODUCT BEHAVIOR CHANGED.**

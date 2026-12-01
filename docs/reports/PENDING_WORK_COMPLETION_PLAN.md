@@ -8253,3 +8253,133 @@ moved to this commit and `main` is still `6dfd925095b0090b623443f396388fd4d552db
 runs whose `head_sha` equals the new head, at job level, never from run-level state or elapsed time. §71.1 then
 transcribes every literal above as MATCH or MISMATCH with the real printed value, job id and line, states whether G1 is
 delivered, and stays unpushed per §65.3.
+
+### §71.1 — settle (2026-12-01): the reader repair held, both Dart legs turned green, every census literal hit its predicted number exactly, the six pins passed on four runner instances, and the Windows release leg is this round's only red — on an upstream asset fetch, not on this tree
+
+**What happened to the push.** One commit was made, `e6b69a776b1be007c9d4dfa2120d3c6d2ca14ded`
+(`test(contracts): task #127 round 71 - the reader repair and phase 2 of the caption-recipe pin`), on top of the
+`249df8d` §70.1 tail, and exactly one fast-forward push of `24c04de..e6b69a7` went to `ci/github-first-foundation`.
+`git ls-remote` afterwards returns dev = `e6b69a776b1be007c9d4dfa2120d3c6d2ca14ded` and
+`main` = `6dfd925095b0090b623443f396388fd4d552db63`, so `main` is byte-identical and untouched. The commit carries seven
+paths, `399` insertions and `16` deletions: `Tests/live-foundation/main.swift` 36/7, `Tests/webos/channel_identity.test.js`
+27/4, `flutter_app/test/live_contracts_test.dart` 24/4, `flutter_app/test/live_source_composer_test.dart` 4/1, and the three
+ledgers at `201/0`, `54/0`, `53/0`. §71.0 (e) predicted seven paths and sixteen deletions with every deletion inside the
+four code paths — that holds exactly, which is what keeps the append-only claim true for this range. No second push, no
+rerun, no force, no tag, no release, no `.github/**` edit was made. All three runs report
+`head_sha = e6b69a776b1be007c9d4dfa2120d3c6d2ca14ded`, which is the attribution proof; elapsed time and run-level state
+were not used.
+
+**Job-level terminal states.**
+
+- CI `46610537146` **completed/success**: `142514338047` webOS static JS/JSON/service validation, `142514337596` macOS arm64
+  typecheck, `142514338055` Flutter analyze and tests, `142514337890` Version and canonical metadata — all success;
+  `142514340264` Live API verification skipped, as in every round since the gate was added.
+- Quality `46610537163` **completed/success**, six of six: `142514338447` Workflow lint, `142514338480` Repository hygiene,
+  `142514338505` Secret scan, `142514338112` Dependency vulnerability scan, `142514338518` Version consistency,
+  `142514338632` Required NOTICE files.
+- Build `46610537213` **completed/failure**, **five of eight** green: `142514339147` android / Android/TV universal APK + AAB
+  success, `142514338749` webos / webOS IPK success, `142514339089` macos / macOS arm64 build success, `142514339061`
+  windows / Dart analyze success; `142514339157` windows / Windows release build **failure**, and its three dependents
+  `142515453289` Windows runtime smoke test, `142515453399` Windows installer install + smoke test, `142515453862` Windows
+  compatibility package (Skia) **skipped**.
+
+**Score against §71.0, with the values as printed.**
+
+| §71.0 item | predicted | printed on the runner | verdict |
+| --- | --- | --- | --- |
+| (b) reader repair is a slice origin only | `substring(open + 'ChannelSourceRecord('.length, close)`, strictness untouched | the test that §70.1 printed as `❌ … (failed)` printed `✅ /home/runner/work/CCloud/CCloud/flutter_app/test/live_source_composer_test.dart: the re-parenting copy carries every persisted field, including the caption list` at `142514338055:1177` and `142514339147:1409`; no other row of either job failed | **MATCH** |
+| (c) eighteen pairs resolve | static read: 18 pairs + 3 comment lines, and the eighteen names are the codec's key set | the same run reached and passed the `persisted.length == 18` and set-equality assertions, i.e. the reader returned 18 usable pairs on a real runner | **MATCH**, and this upgrades (c) from a read to a hosted observation |
+| (f) webOS census | `1..274`, `# tests 274`, `# suites 0`, `# pass 274`, `# fail 0`, `# cancelled 0`, `# skipped 0`, `# todo 0`, 274 `# Subtest:` rows, 274 `ok`, 0 `not ok` | `142514338047:1561`-`1568` print those eight lines exactly; the job holds 274 `# Subtest:` rows, 274 `ok` rows, zero `not ok` rows | **MATCH** |
+| (g) Swift harness | `assertions: 1007` and `==> live foundation assertions: 1007 (floor 833)` | `142514337596:331` `assertions: 1007`, `142514337596:332` `==> live foundation assertions: 1007 (floor 833)` | **MATCH** |
+| (g) typecheck census | `typecheck OK (54 files)`, twice | `142514337596:293` and `142514339089:593`, both `typecheck OK (54 files)` | **MATCH** |
+| (h) Flutter test summary | `🎉 297 tests passed, 1 skipped.` in both jobs | `142514338055:1467` and `142514339147:1699`, both `🎉 297 tests passed, 1 skipped.` | **MATCH** — §70's only failing prediction is repaired on evidence |
+| (h) Flutter skip row | skip count unmoved | one `⏭️` row per job: `142514338055:1457` `… platform_identity_test.dart: this macOS host produces the macOS label through the real path (skipped)` | **MATCH** |
+| (h) analyze sites | `No issues found!` × 3 | `142514338055:1107`, `142514339147:1327`, `142514339061:297` | **MATCH** |
+| (i) print volume | six lines per instance × four instances = 24 lines, six pairs over five values | six at `142514338047:540`-`545`, six at `142514337596:321`-`326`, six at `142514338055:1270`-`1275`, six at `142514339147:1502`-`1507` = 24 lines, and every one of the 24 carries the pinned string | **MATCH** |
+| (j) Android iff | `release-Android-2.0.0-22` lands iff the Android `Test` step passes | the Android leg is green (`142514339147:1699`) and `release-Android-2.0.0-22` is present, 126534943 bytes | **MATCH**, branch resolved true |
+| (j) nine non-Android names | predicted **unconditionally** | **three** artifacts exist on run `46610537213`: `release-Android-2.0.0-22`, `release-webOS-2.0.0-22` 1417211, `release-macOS-2.0.0-22` 23237552. All seven Windows-domain names are absent (`release-Windows-2.0.0-22`, `CCloud-windows-x64`, `CCloud-windows-x64-setup`, `CCloud-windows-x64-compat`, `windows-smoke-evidence`, `windows-smoke-compat-evidence`, `windows-installer-smoke-evidence`) | **MISMATCH** |
+| (j) CI / Quality artifacts | `0` and `0` | `0` and `0` | **MATCH** |
+| (j) Windows install-and-launch proof | "expected to repeat, because nothing in the Windows leg changed" | did not print: `142514339157` died before any upload step and `142515453399` was skipped, so there is no `OK: setup.exe installed CCloud …` line at this head | **MISMATCH** |
+| (j) failure-class clause | a leg that "falls to the upstream asset-fetch class of §66.2 and §68.1" is reported as that class, not as this round's defect | the clause applies, to the leg §71.0 did not point it at: `142514339157:393`-`398` print the `mpv-dev` integrity failure verbatim | **MATCH** as a rule, **MISMATCH** as aimed |
+
+**The Windows RED, in full.** One leg failed, before any of this round's tests:
+
+```
+CMake Error at flutter/ephemeral/.plugin_symlinks/media_kit_libs_windows_video/windows/CMakeLists.txt:43 (message):
+  D:/a/CCloud/CCloud/flutter_app/build/windows/x64/mpv-dev-x86_64-20230924-git-652a1dd.7z
+  Integrity check failed, please try to re-build project again.
+Call Stack (most recent call first):
+  flutter/ephemeral/.plugin_symlinks/media_kit_libs_windows_video/windows/CMakeLists.txt:77 (download_and_verify)
+Building Windows application...                                    15.8s
+Unable to generate build files
+##[error]Process completed with exit code 1.
+```
+
+(`142514339157:393`-`403`.) The file, the CMake site, the `download_and_verify` frame, the archived asset name and the
+message are the ones §66.2 and §68.1 already recorded, so this is another witness of the same upstream-availability class
+on a tree that touches no Windows path — `git show --stat e6b69a7` lists no `flutter_app/windows/**`, no `.github/**`, no
+product file. No Dart or C++ compile error of ours appears in that log, and the same workflow's `windows / Dart analyze`
+leg is green at `142514339061:297`. It is not folded into this round's success, and it is not claimed as fixed.
+
+**The artifact observation that §71.0 did not make.** `release-macOS-2.0.0-22` is 23237552 bytes here against 23237555 at
+§70.1, and `release-webOS-2.0.0-22` is 1417211 against 1417192 — although this range touches no `Sources/**` and no
+`webos_app/**` path. Same version, same build number `22`, same inputs, different container size. That is direct evidence
+that these artifacts are not bit-reproducible, which is the reason §66.2's "a byte count is never a pin" is policy rather
+than preference; it is now backed by a measurement instead of only by rule.
+
+**What the three numbers prove about execution, which is the point of phase 2.** Each census moved by exactly the predicted
+amount and no more, so the pins demonstrably *ran* rather than sat unreached: Swift printed `1007 = 1001 + 6`, and since
+`check` (`Tests/live-foundation/main.swift:28`) increments before evaluating and `fail` exits the process, a green leg at
+`1007` can only mean six executed and six accepted pins. webOS kept `# tests 274` and `# pass 274` with `# fail 0`, and
+printed six `caption recipe vector …` lines, which is the Node shape for "six assertions inside one existing test". Flutter
+printed `297 passed, 1 skipped` where §70.1 printed `296 passed, 1 failed, 1 skipped` — the same total, `298`, with one
+verdict moved from failed to passed, which is the arithmetic form of "the repair fixed the test and added no test". The
+six pinned strings are now a **fixed contract** on all three ports, not a cross-port agreement: any future port that mints
+a different id for the same bytes reddens its own leg, and the `absent-optionals`/`empty-spelling` equality and the
+`non-ascii-name` UTF-8 property are individually guarded.
+
+**Is G1 delivered?** Partly, and the split matters. **Yes, delivered and hosted-green:** the carried-field guard now
+executes. §70.1's finding was that `_retarget`'s argument list had never run on any runner, so the eighteen-key assertion
+and the set-equality against the codec's own emitted keys were a static reading; at `e6b69a7` both printed green on both
+Dart legs, so `docs`-level claim "if a carried field is dropped from the re-parenting constructor list, this test reddens"
+is now backed by an executed guard rather than by my reading of the code. **No, still open, and unchanged in kind:**
+(i) the *mutation* witness was not run — no push deleted a field from that list to show the leg turn red, so the guard's
+falsifiability stays **declared, not witnessed** (§69.1 (e) keeps that rule); (ii) the *runtime* form of G1, driving a real
+merge that carries captions through the live store, still needs the owner-level `@visibleForTesting` seam, so what is
+hosted-proven is field completeness of one call site, not a live re-parent; and (iii) the caption **playback** path remains
+absent on all three ports, so G1's existence says nothing about rendering a subtitle.
+
+**Corrections carried forward, unsoftened.** The nine-unconditional-names prediction in §71.0 (j) is this round's own
+structural error: I conditioned only Android, then wrote the other nine as certain while §71.0 (k) two paragraphs later
+stated the rule that forbids exactly that — a red leg removes its own artifacts. The correct shape was two iff rows (Android
+and Windows) plus unconditional webOS/macOS, which would have printed three and matched. Relatedly, I aimed the
+upstream-asset clause at the Android leg and it hit Windows; the mechanism I pre-declared was right, the leg I attached it
+to was not, and the row above is scored as MISMATCH rather than rewritten as a hit. Neither error touched the code, and no
+floor, pin, `EXPECTED_FILES`, `schemaVersion` or fixture byte was moved to absorb either.
+
+**Unchanged scope facts.** CI is green on the dev branch again, so the branch every later verification push reuses is
+reusable at this head. `main` is byte-identical. `MIN_ASSERTIONS=833` (`Tests/live-foundation/run.sh:85`) is untouched and
+the harness printed `1007` above it; `EXPECTED_FILES` (`Tests/webos/language_ceiling.test.js:197`) is untouched;
+`schemaVersion` is still `1`; a source record still spells eighteen fields; `composer_cases.json` still carries eleven cases;
+no existing byte under `Tests/fixtures/**` changed and `recipe_vectors.json` was not rewritten. The repair stayed in the
+test file — no `lib/**`, `Sources/**`, `webos_app/**` product path is in this range. Interop of a document written by one
+port and read by another stays **NOT VERIFIED**: **I-2** (catalog-document decode/re-encode/deep-equal) and **I-3**
+(re-save survival) are still unstarted, as are the §54.4 parser round / TASK #107 wiring and Round C2 master-playlist
+support. `rendererCapability`, ASS/SSA, shaping and RTL remain **NOT VERIFIED**, and the 45 device-matrix cells remain
+`Not tested`. Local work was `node --check` on the edited webOS suite, `git diff --check`, numstat and line-census
+measurement — disclosed as local syntax and arithmetic checks, none of them behavioral evidence.
+
+**Next action, in order.** (1) §54.4's parser round / TASK #107 wiring remains the largest open item and needs a round of its
+own. (2) I-2 is now the natural next interop step: the recipe is pinned, so a shared catalog document round-tripped between
+Swift, Dart and webOS is the next thing that can be guarded, and it is the first step that would actually exercise
+decode/re-encode/deep-equal. (3) The Windows leg needs a bounded upstream retry (§70.0 (g) lists it as an owner decision)
+before its install-and-launch proof can be relied on as a per-head fact; until then a Windows-red build at a test-only
+commit should be read as this class, and the proof should be tracked by head rather than assumed. (4) The `@visibleForTesting`
+seam, macOS caption-menu wiring, disclosure copy, persisted key naming, `libmpv` vendoring, Iran catalogue source,
+`automaticFailoverEnabled` behavior and external-source probing stay owner decisions and were not answered here.
+
+**Tail state.** This section, the matching `EXECUTION_LOG.md` entry and the task #127 §71.1 section in the state report are
+one local commit, and that commit is the **new unpushed tail per §65.3**; the round's single authorized push was spent on
+`24c04de..e6b69a7`. Verdict: **SETTLED — ONE PUSH, THIRTEEN OF FIFTEEN LITERALS MATCH, TWO OWNED AS MISMATCH BOTH IN THE
+ARTIFACT ROWS, THE §70 DART RED IS CLOSED ON EVIDENCE, THE CAPTION RECIPE IS NOW A PINNED CROSS-PORT CONTRACT, G1'S FIELD
+GUARD IS HOSTED-GREEN, AND ZERO PRODUCT BEHAVIOR CHANGED.**
