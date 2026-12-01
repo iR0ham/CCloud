@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:ccloud/core/builtin_catalog_adapter.dart';
 import 'package:ccloud/core/channel_identity.dart';
 import 'package:ccloud/core/identity_hash.dart';
@@ -67,6 +69,7 @@ ChannelSourceRecord _source({
   int priority = 0,
   bool enabled = true,
   SourceHealth health = SourceHealth.unverified,
+  List<SubtitleTrackDescriptor> tracks = const [],
 }) => ChannelSourceRecord(
   sourceId: sourceId,
   channelId: channelId ?? memberId,
@@ -80,6 +83,7 @@ ChannelSourceRecord _source({
   enabled: enabled,
   health: health,
   streamUrl: url,
+  subtitleTracks: tracks,
 );
 
 /// Builds a state whose collections reject in-place mutation.
@@ -593,6 +597,123 @@ void main() {
       expect(moved.memberId, after.members.single.memberId);
       expect(moved.channelId, moved.memberId, reason: 'a new logical channel uses its member ID');
       expect(kept.sourceId == moved.sourceId, isFalse);
+    });
+
+    // ---- caption tracks: derivation, carry and resolution ----
+    //
+    // §54.4's third key, guarded on the port that owns the recipe. Nothing here plays a
+    // caption: `resolveSubtitleTrack` is a pure contract function with no production call site
+    // until a parser round mints a track and a player round reads one.
+
+    test('a caption track id is derived from its source, its language and its name', () {
+      final fa = subtitleTrackId('source:s2', language: 'fas', name: 'زیرنویس فارسی');
+      expect(fa.startsWith('sub:'), isTrue,
+          reason: 'the id is namespaced, so it can never be read as a source or member id');
+      expect(RegExp(r'^[0-9a-f]{32}$').hasMatch(fa.substring(4)), isTrue,
+          reason: 'and the rest is the thirty-two lowercase hex digits the shared digest emits');
+      expect(fa, subtitleTrackId('source:s2', language: 'fas', name: 'زیرنویس فارسی'),
+          reason: 'the derivation is pure, so a refresh can rebuild an id and still find the stored preference');
+      expect(subtitleTrackId('source:s2'), subtitleTrackId('source:s2', language: '', name: ''),
+          reason: 'an unstated language or name contributes the empty string, so null and the empty string cannot mint two ids');
+      expect(fa, isNot(subtitleTrackId('source:s3', language: 'fas', name: 'زیرنویس فارسی')),
+          reason: 'the same words under another source id make another id, which is what lets a stored id resolve in one list only');
+      expect(subtitleTrackId('source:s2', language: 'fas', name: 'eng'),
+          isNot(subtitleTrackId('source:s2', language: 'eng', name: 'fas')),
+          reason: 'and the two fields are hashed in order, so a language and a name cannot trade places into one id');
+      // The digest is the catalog's own, not a second one minted for captions: two hash spaces
+      // in one port is the failure a contract cannot recover from.
+      expect(fa, 'sub:${stableKeyHash('source:s2\nfas\nزیرنویس فارسی')}');
+    });
+
+    test('a merge carries the caption list, and the re-parented record still spells eighteen fields', () {
+      final tracks = <SubtitleTrackDescriptor>[
+        SubtitleTrackDescriptor(
+          trackId: subtitleTrackId('source:s2', language: 'fas', name: 'زیرنویس فارسی'),
+          groupId: 'g1',
+          language: 'fas',
+          name: 'زیرنویس فارسی',
+          autoSelect: true,
+          defaultOn: true,
+        ),
+        SubtitleTrackDescriptor(
+          trackId: subtitleTrackId('source:s2', language: 'ara', name: 'زیرنویس عربی'),
+          language: 'ara',
+          name: 'زیرنویس عربی',
+        ),
+      ];
+      final state = _state(
+        playlists: [_playlist('playlist:a'), _playlist('playlist:b', name: 'My list')],
+        members: [
+          _member(memberId: 'member:m1', playlistId: 'playlist:a', name: 'IRIB 1'),
+          _member(memberId: 'member:m2', playlistId: 'playlist:b', name: 'IRIB One'),
+          _member(memberId: 'member:m3', playlistId: 'playlist:b', name: 'IRIB Two'),
+        ],
+        sources: [
+          _source(sourceId: 'source:s1', memberId: 'member:m1'),
+          _source(sourceId: 'source:s2', memberId: 'member:m2', playlistId: 'playlist:b', tracks: tracks),
+          _source(sourceId: 'source:s3', memberId: 'member:m3', playlistId: 'playlist:b'),
+        ],
+      );
+      final merged = associateChannels(
+        state: state,
+        memberIds: const ['member:m2', 'member:m3'],
+        preferredLogicalId: 'member:m1',
+      );
+      final moved = merged.sources.firstWhere(
+        (ChannelSourceRecord s) => s.sourceId == 'source:s2',
+      );
+      expect(moved.channelId, 'member:m1', reason: 'the row this merge re-parents is the tracked one');
+      expect(moved.subtitleTracks, tracks,
+          reason: 'the list the user chose from is carried verbatim, because a caption belongs to the address and not to the association');
+      expect(resolveSubtitleTrack(moved, tracks.first.trackId), tracks.first,
+          reason: 'the stored choice still resolves after the merge, which is the whole reason the list is carried');
+      // The count pin this port was missing: `Tests/webos/channel_identity.test.js` counts the
+      // keys of a re-parented row, and Dart had no equivalent, so a field added to the record
+      // could have been left out of the writer silently. Counting the written document rather
+      // than the object is deliberate — it is the document the other two ports read.
+      final written = jsonDecode(LiveCatalogMigration.encode(merged)) as Map<String, dynamic>;
+      final row = (written['sources'] as List<dynamic>)
+          .cast<Map<String, dynamic>>()
+          .firstWhere((Map<String, dynamic> s) => s['sourceId'] == 'source:s2');
+      expect(row.keys.length, 18,
+          reason: 'every field of the contract is spelled for a re-parented source, so a new key cannot skip this port');
+      expect(row['subtitleTracks'], isNotNull,
+          reason: 'the caption list is written even when the merged row has one, never dropped as an absence');
+      expect(row['subtitleTracks'], hasLength(2));
+    });
+
+    test('a stored caption choice resolves inside one source list and never falls back to the first track', () {
+      final first = SubtitleTrackDescriptor(
+        trackId: subtitleTrackId('source:s2', language: 'fas', name: 'زیرنویس فارسی'),
+        groupId: 'g1',
+        language: 'fas',
+        name: 'زیرنویس فارسی',
+        autoSelect: true,
+        defaultOn: true,
+      );
+      final second = SubtitleTrackDescriptor(
+        trackId: subtitleTrackId('source:s2', language: 'ara', name: 'زیرنویس عربی'),
+        language: 'ara',
+        name: 'زیرنویس عربی',
+      );
+      final listed = _source(
+        sourceId: 'source:s2',
+        memberId: 'member:m2',
+        tracks: <SubtitleTrackDescriptor>[first, second],
+      );
+      final bare = _source(sourceId: 'source:s1', memberId: 'member:m1');
+      expect(resolveSubtitleTrack(listed, second.trackId), second,
+          reason: '(i) an id this source’s own list carries resolves to that track, not to the first one');
+      expect(resolveSubtitleTrack(listed, subtitleTrackId('source:s9', language: 'fas', name: 'زیرنویس فارسی')), isNull,
+          reason: '(ii) the same words minted for another source do not resolve here, without the function having to know whose id it was handed');
+      expect(resolveSubtitleTrack(listed, null), isNull,
+          reason: '(iii) a choice the user never made resolves to nothing');
+      expect(resolveSubtitleTrack(bare, first.trackId), isNull,
+          reason: '(iv) a source with no caption list resolves nothing, so an empty list is a miss rather than an error');
+      expect(resolveSubtitleTrack(listed, 'sub:not-an-id'), isNull,
+          reason: '(v) a miss is never index zero: the provider’s order is not the user’s choice');
+      expect(identical(resolveSubtitleTrack(listed, second.trackId), second), isTrue,
+          reason: 'the resolver hands back the record it was given, so a caller cannot mistake a copy for a decision');
     });
   });
 

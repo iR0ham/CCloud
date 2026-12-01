@@ -103,6 +103,109 @@ struct ChannelMember: Codable, Hashable, Sendable {
     var ordinal: Int
 }
 
+/// One caption track a source states it offers.
+///
+/// The Dart half is `SubtitleTrackDescriptor` in `live_contracts.dart` and the JavaScript
+/// half is the descriptor `CC.playlistContracts` accepts; all three carry the same seven
+/// keys with the same defaults. `trackId` is opaque and derived per source (see
+/// `subtitleTrackId(sourceId:language:name:)`), never an index and never a position in a
+/// provider's list. `groupId` is carried because a manifest names the group a track belongs
+/// to, but it is not hashed into the id and the resolver never reads it: matching on a
+/// provider's group label is guessing. There is no URI member — a caption location is a
+/// secret-bearing address like a stream URL, and no transport path opens in this slice.
+struct SubtitleTrackDescriptor: Codable, Hashable, Sendable {
+    var trackId: String
+    var groupId: String?
+    var language: String?
+    var name: String?
+    /// The manifest's `AUTOSELECT=YES`: a preference for this track when nothing else was
+    /// chosen, never an instruction to ignore what the user did choose.
+    var autoSelect: Bool = false
+    /// `DEFAULT=YES` — the track to start with among the candidates.
+    var defaultOn: Bool = false
+    /// `FORCED=YES` — burned-in captions the viewer cannot turn off.
+    var forced: Bool = false
+}
+
+// Hand-written rather than synthesized, for two reasons. The decoder treats an absent key and
+// an explicit JSON null as the same statement, which is what makes an older document and a
+// document that said "no" load alike; and the encoder keeps the asymmetry the rest of this
+// file has — an optional member that was never stated is omitted, while the three flags are
+// always spelled, because a stored descriptor must not leave "did the provider say NO" open.
+//
+// The pair lives in an extension for the same reason `ChannelSourceRecord`'s does above: an
+// `init(from:)` declared in the type's own body would remove the synthesized memberwise
+// initializer that every producer of a descriptor uses, and the compiler decides synthesis
+// from the members in the type's declaration file, so the extension stays in this file.
+extension SubtitleTrackDescriptor {
+    enum CodingKeys: String, CodingKey {
+        case trackId
+        case groupId
+        case language
+        case name
+        case autoSelect
+        case defaultOn
+        case forced
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            trackId: try container.decode(String.self, forKey: .trackId),
+            groupId: try container.decodeIfPresent(String.self, forKey: .groupId),
+            language: try container.decodeIfPresent(String.self, forKey: .language),
+            name: try container.decodeIfPresent(String.self, forKey: .name),
+            autoSelect: try container.decodeIfPresent(Bool.self, forKey: .autoSelect) ?? false,
+            defaultOn: try container.decodeIfPresent(Bool.self, forKey: .defaultOn) ?? false,
+            forced: try container.decodeIfPresent(Bool.self, forKey: .forced) ?? false
+        )
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(trackId, forKey: .trackId)
+        try container.encodeIfPresent(groupId, forKey: .groupId)
+        try container.encodeIfPresent(language, forKey: .language)
+        try container.encodeIfPresent(name, forKey: .name)
+        try container.encode(autoSelect, forKey: .autoSelect)
+        try container.encode(defaultOn, forKey: .defaultOn)
+        try container.encode(forced, forKey: .forced)
+    }
+}
+
+/// Derives the stable id of one caption track of one source.
+///
+/// `"sub:"` plus the shared `StableKeyHash` digest of the owning source id, the language and
+/// the name, newline-separated — the same recipe on all three ports, spelled per port because
+/// each port already has the digest and a second one would give one catalog two incompatible
+/// id spaces. `sourceId` rather than `playlistId` because a track is resolved inside one
+/// source's own list, so a per-source key is the claim the resolver can actually keep. A nil
+/// language or name contributes the empty string, not a placeholder, so `nil` and `""` mint
+/// the same id.
+///
+/// Consequence, stated once: `(language, name)` *is* the track identity within one source, so
+/// a producer must deduplicate and a later rename of either value orphans the stored
+/// preference — which then reads as "no preference", never as a different track.
+func subtitleTrackId(sourceId: String, language: String? = nil, name: String? = nil) -> String {
+    "sub:" + StableKeyHash.hash("\(sourceId)\n\(language ?? "")\n\(name ?? "")")
+}
+
+/// Resolves a stored `selectedSubtitleTrackId` against one source's track list.
+///
+/// Returns nil for every miss — absent id, empty or absent list, an id minted for another
+/// source, an id orphaned by a language or name change — so playback continues without
+/// captions instead of handing the viewer the list's first entry. Index zero is never a
+/// fallback: the first track a provider emitted is not the track the user asked for. A miss
+/// for a foreign id is structural, not a rule this function enforces: the digest is taken
+/// over the owning `sourceId`, so an id made elsewhere cannot appear in this list.
+func resolveSubtitleTrack(
+    _ source: ChannelSourceRecord,
+    _ selectedTrackId: String?
+) -> SubtitleTrackDescriptor? {
+    guard let selectedTrackId else { return nil }
+    return source.subtitleTracks.first { $0.trackId == selectedTrackId }
+}
+
 /// A playable endpoint. `streamUrl` and `streamSecretRef` are mutually
 /// authoritative: an address held in a secret reference is never persisted.
 struct ChannelSourceRecord: Codable, Hashable, Sendable {
@@ -123,6 +226,13 @@ struct ChannelSourceRecord: Codable, Hashable, Sendable {
     var lastSuccessfulPlaybackAt: Date?
     var lastFailedPlaybackAt: Date?
     var lastErrorCode: String?
+    /// Caption tracks this source states it offers, in provider order. Empty is the normal
+    /// value today — no producer mints a track yet, and the parser still drops
+    /// `#EXT-X-MEDIA` — so the field exists to be filled by a later round without a schema
+    /// version change. Unlike `ChannelPreference.subtitlesEnabled`, whose default lives only
+    /// in the codec's normalization so a producer must state it, an empty list is the honest
+    /// value for every producer that exists today, which is why the type carries it.
+    var subtitleTracks: [SubtitleTrackDescriptor] = []
 }
 
 // The only coding surface that knows the secret-omission rule. This lives in the
@@ -151,6 +261,7 @@ extension ChannelSourceRecord {
         case lastSuccessfulPlaybackAt
         case lastFailedPlaybackAt
         case lastErrorCode
+        case subtitleTracks
     }
 
     init(from decoder: Decoder) throws {
@@ -199,7 +310,13 @@ extension ChannelSourceRecord {
                 Date.self,
                 forKey: .lastFailedPlaybackAt
             ),
-            lastErrorCode: try container.decodeIfPresent(String.self, forKey: .lastErrorCode)
+            lastErrorCode: try container.decodeIfPresent(String.self, forKey: .lastErrorCode),
+            // Absent key, JSON null and an empty list are the same statement here, exactly as
+            // on the other two ports, so a document written before the key existed still loads.
+            subtitleTracks: try container.decodeIfPresent(
+                [SubtitleTrackDescriptor].self,
+                forKey: .subtitleTracks
+            ) ?? []
         )
     }
 
@@ -227,6 +344,9 @@ extension ChannelSourceRecord {
         try container.encodeIfPresent(lastSuccessfulPlaybackAt, forKey: .lastSuccessfulPlaybackAt)
         try container.encodeIfPresent(lastFailedPlaybackAt, forKey: .lastFailedPlaybackAt)
         try container.encodeIfPresent(lastErrorCode, forKey: .lastErrorCode)
+        // Always spelled, empty as `[]`: the write side states the absence rather than leaving
+        // a later reader to guess whether an omitted key meant "no captions" or "not written".
+        try container.encode(subtitleTracks, forKey: .subtitleTracks)
     }
 }
 

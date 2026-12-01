@@ -330,6 +330,10 @@ ChannelSourceRecord _retarget(ChannelSourceRecord source, String memberId) =>
       lastSuccessfulPlaybackAt: source.lastSuccessfulPlaybackAt,
       lastFailedPlaybackAt: source.lastFailedPlaybackAt,
       lastErrorCode: source.lastErrorCode,
+      // Same rule as `channel_identity.dart`'s re-parent: a field left out here is a track
+      // list silently dropped while the address keeps playing, and nothing downstream can
+      // tell the difference.
+      subtitleTracks: source.subtitleTracks,
     );
 
 /// The anchor row, plus only the addresses it does not already list, in catalog priority order.

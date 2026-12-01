@@ -303,6 +303,53 @@ let mistypedCollectionsJSON = #"""
 {"schemaVersion":1,"playlists":7,"members":[],"sources":[],"associations":[],"preferences":[],"recentWatches":[],"logicalIdByMemberId":{}}
 """#
 
+/// Both subtitle keys present and spelled as JSON null — the document a build writes when it
+/// knows the keys but the user has expressed nothing. `LiveTVCatalogCodec.isMissing`'s
+/// `value is NSNull` clause is the only thing between this document and a decoding failure,
+/// and until this round nothing tested it: every other `: null` in these fixtures sits on an
+/// Optional field read by `decodeIfPresent`, where Foundation already treats null as absent,
+/// so only a non-optional field with a normalization default can prove the clause exists.
+let nullSubtitleFieldsJSON = #"""
+{"schemaVersion":1,"playlists":[],"members":[],"sources":[],"associations":[],"preferences":[{"channelId":"ch-1","favorite":true,"hidden":false,"category":null,"userOrder":null,"automaticFailoverEnabled":true,"lastSuccessfulSourceId":null,"subtitlesEnabled":null,"selectedSubtitleTrackId":null}],"recentWatches":[],"logicalIdByMemberId":{}}
+"""#
+
+/// A source that states two caption tracks: one with every member spelled, one with only an
+/// id. Those are the two shapes a manifest line can legitimately produce, and the second is
+/// what makes the descriptor's own defaults observable rather than assumed.
+let subtitleTrackSourceJSON = #"""
+{"schemaVersion":1,"playlists":[],"members":[],"sources":[{"sourceId":"s-tracks","channelId":"ch-1","memberId":"m-1","playlistId":"pl-1","providerNamespace":"fixture:provider","label":"Tracks","streamUrl":"https://stream.example/tracks.m3u8","protocolHint":"hls","origin":"playlist","priority":0,"enabled":true,"health":"unverified","subtitleTracks":[{"trackId":"sub:fa-one","groupId":"grp","language":"fas","name":"زیرنویس فارسی","autoSelect":true,"defaultOn":true,"forced":false},{"trackId":"sub:ar-two"}]}],"associations":[],"preferences":[],"recentWatches":[],"logicalIdByMemberId":{}}
+"""#
+
+/// The same source with the list spelled as null instead of omitted, so the two spellings of
+/// "no captions" are tested against each other rather than assumed equivalent.
+let nullTrackListJSON = #"""
+{"schemaVersion":1,"playlists":[],"members":[],"sources":[{"sourceId":"s-null","channelId":"ch-1","memberId":"m-1","playlistId":"pl-1","providerNamespace":"fixture:provider","label":"Null list","streamUrl":"https://stream.example/null.m3u8","protocolHint":"hls","origin":"playlist","priority":0,"enabled":true,"health":"unverified","subtitleTracks":null}],"associations":[],"preferences":[],"recentWatches":[],"logicalIdByMemberId":{}}
+"""#
+
+/// Two halves of one source record, split around the `subtitleTracks` value so a malformed
+/// list can be written without repeating the twelve fields a valid record needs. Neither half
+/// is a document on its own; only the `malformedTrackLists` rows below, each of which is a
+/// complete document once the two halves close around it.
+let trackRefusalHead = #"""
+{"schemaVersion":1,"playlists":[],"members":[],"sources":[{"sourceId":"s-refuse","channelId":"ch-1","memberId":"m-1","playlistId":"pl-1","providerNamespace":"fixture:provider","label":"Refused","streamUrl":"https://stream.example/refuse.m3u8","protocolHint":"hls","origin":"playlist","priority":0,"enabled":true,"health":"unverified","subtitleTracks":
+"""#
+
+let trackRefusalTail = #"""
+}],"associations":[],"preferences":[],"recentWatches":[],"logicalIdByMemberId":{}}
+"""#
+
+/// Four ways a caption list can be malformed. Every one is valid JSON whose only defect sits
+/// inside the list, so the refusal comes from the track contract and nothing else: a list that
+/// is not a list, an entry that is not an object, an entry with no id, and a flag spelled as
+/// text. Accepting any of them would put a caption menu on screen that no manifest stated, or
+/// invent an id for a track that never had one.
+let malformedTrackLists: [(value: String, label: String)] = [
+    ("\"sub:one\"", "a caption list that is not a list"),
+    ("[\"sub:one\"]", "a caption track that is not an object"),
+    ("[{\"language\":\"fas\"}]", "a caption track with no id"),
+    ("[{\"trackId\":\"sub:one\",\"autoSelect\":\"yes\"}]", "a non-boolean caption flag")
+]
+
 /// The shortest document the contract accepts: every field the Dart reader defaults is
 /// left out, and the one `sourcePolicy` that is present carries only the two keys an
 /// early build wrote. Task B1-J feeds the webOS port the identical text, so this is the
@@ -524,6 +571,21 @@ check(!secondPreference.subtitlesEnabled, "a preference can turn subtitles off, 
 check(secondPreference.selectedSubtitleTrackId == "s-2:sub:1",
       "an explicit subtitle track id is kept verbatim, because it is an opaque label rather than a position")
 
+// The `isMissing` clause that reads an explicit JSON null as "not stated" is load-bearing for
+// `subtitlesEnabled` in a way it is not for any other field in these fixtures: every other
+// `: null` sits on an Optional that `decodeIfPresent` already treats as absent, so removing
+// `|| value is NSNull` from `isMissing` changes nothing observable anywhere else in this
+// harness. A non-optional field with a normalization default is the only place the clause can
+// be seen, and `subtitlesEnabled` is the first one this suite had. Without these two checks the
+// clause was untested code that a refactor could delete silently.
+let nullSubtitlePreference = decoded(
+    nullSubtitleFieldsJSON, "a document whose subtitle keys are explicit nulls"
+).preferences[0]
+check(nullSubtitlePreference.subtitlesEnabled,
+      "an explicit JSON null on the non-optional subtitle flag reaches the default true, not false")
+check(nullSubtitlePreference.selectedSubtitleTrackId == nil,
+      "and the nullable sibling of the same document reads as absent, so a null is never a track id")
+
 let firstSource = additive.sources[0]
 check(firstSource.rendererCapability == .supported, "an explicit rendererCapability is preserved")
 check(firstSource.streamUrl == "https://stream.example/irib1.m3u8", "a plain source keeps its address")
@@ -562,6 +624,123 @@ check(secondSource.streamSecretRef == "secret:ccloud-live-s-2", "the secret refe
 check(secondSource.origin == .user, "user-origin source decoded")
 check(secondSource.health == .unverified, "unverified health decoded")
 check(secondSource.priority == 1, "source priority decoded")
+// §54.4's third key follows the same additive rule as the preference pair above: a document
+// written before `subtitleTracks` existed has to read as "this source states no captions".
+// Both sources in this fixture omit the key, so this is the shape every catalog in the field
+// actually has today — the parser still drops `#EXT-X-MEDIA` and mints no track.
+check(firstSource.subtitleTracks.isEmpty, "a source that never listed captions decodes with no caption tracks")
+check(secondSource.subtitleTracks.isEmpty, "the same omission reads empty on a secret-backed source too")
+
+// MARK: - 4a. A source's caption track list
+
+let trackSource = decoded(
+    subtitleTrackSourceJSON, "a source that lists caption tracks"
+).sources[0]
+check(trackSource.subtitleTracks.count == 2, "both caption tracks a source states are read, not just the first")
+check(trackSource.subtitleTracks[0].trackId == "sub:fa-one", "the first track keeps its opaque id verbatim")
+check(trackSource.subtitleTracks[0].groupId == "grp", "a stated group id is carried, so the later parser round does not have to reopen this record shape")
+check(trackSource.subtitleTracks[0].language == "fas", "a stated language is carried")
+check(trackSource.subtitleTracks[0].name == "زیرنویس فارسی", "a stated display name is carried")
+check(trackSource.subtitleTracks[0].autoSelect, "auto-select survives as the boolean it is")
+check(trackSource.subtitleTracks[0].defaultOn, "default survives as the boolean it is")
+check(!trackSource.subtitleTracks[0].forced, "a spelled false reads false rather than becoming absent")
+check(
+    trackSource.subtitleTracks[1].groupId == nil && trackSource.subtitleTracks[1].language == nil
+        && trackSource.subtitleTracks[1].name == nil,
+    "a descriptor that states only an id leaves the three optional members absent rather than empty strings"
+)
+check(
+    !trackSource.subtitleTracks[1].autoSelect && !trackSource.subtitleTracks[1].defaultOn
+        && !trackSource.subtitleTracks[1].forced,
+    "and its three flags read as false, so silence is never a default or a forced track"
+)
+let nullListSource = decoded(nullTrackListJSON, "a source whose caption list is spelled null").sources[0]
+check(
+    nullListSource.subtitleTracks.isEmpty,
+    "an explicit JSON null list reads as the empty list, the same answer the absent key gives"
+)
+// Four malformed lists, each a complete document whose only defect is inside the list. The
+// labels are the contract: no port may turn a corrupt entry into a caption the user can pick.
+for defect in malformedTrackLists {
+    expectThrows(defect.label) {
+        try LiveCatalogStateCodec.decode(Data((trackRefusalHead + defect.value + trackRefusalTail).utf8))
+    }
+}
+// The writer's half of the same rule, stated as text because that is what the other ports
+// read back: `subtitleTracks` is always spelled, and an empty list is written as `[]` rather
+// than omitted — which keeps "this source states no captions" a positive statement instead of
+// an absence a later reader has to guess about.
+let emptyTrackText = encodedText(additive, "additive state re-encoded")
+check(
+    emptyTrackText.contains("\"subtitleTracks\":[]"),
+    "a source that states no captions still writes the key, so the empty list is a statement rather than an omission"
+)
+let trackText = encodedText(
+    decoded(subtitleTrackSourceJSON, "caption track re-decode"), "state with a caption list"
+)
+// Key order is `JSONEncoder`'s `.sortedKeys`, which is why this pin lists the members
+// alphabetically instead of in declaration order: the pin is about which keys exist, and a
+// re-run must not depend on the encoder's dictionary iteration order.
+check(
+    trackText.contains("{\"autoSelect\":false,\"defaultOn\":false,\"forced\":false,\"trackId\":\"sub:ar-two\"}"),
+    "a sparse descriptor omits its three absent members but always spells its three flags, so a re-read cannot lose a NO"
+)
+check(
+    decoded(trackText, "caption list round trip").sources[0].subtitleTracks
+        == trackSource.subtitleTracks,
+    "a caption list survives a write/read cycle on this port"
+)
+
+// The id recipe, checked structurally rather than against one pinned digest: this port already
+// owns `StableKeyHash`, and freezing a hex string here would turn a deliberate change to the
+// shared digest into a subtitle-suite failure. What must not change is the *shape* — a `sub:`
+// namespace over thirty-two lowercase hex digits — and the two properties the resolver's
+// guarantee rests on: identical inputs give identical ids, and the owning source id is part of
+// the input, so two sources saying the same thing mint two different ids.
+let builtTrackId = subtitleTrackId(sourceId: "s-tracks", language: "fas", name: "زیرنویس فارسی")
+check(builtTrackId.hasPrefix("sub:"), "a caption id is namespaced, so it cannot be read as a source or member id")
+check(
+    builtTrackId.count == 36 && builtTrackId.dropFirst(4).allSatisfy({ $0.isHexDigit && !$0.isUppercase }),
+    "and the rest of it is the thirty-two lowercase hex digits the shared digest produces"
+)
+check(
+    builtTrackId == subtitleTrackId(sourceId: "s-tracks", language: "fas", name: "زیرنویس فارسی"),
+    "the derivation is pure, so a refresh can rebuild an id and still find the stored preference"
+)
+check(
+    subtitleTrackId(sourceId: "s-tracks") == subtitleTrackId(sourceId: "s-tracks", language: "", name: ""),
+    "an unstated language or name contributes the empty string, so nil and \"\" cannot make two ids for one track"
+)
+check(
+    builtTrackId != subtitleTrackId(sourceId: "s-sibling", language: "fas", name: "زیرنویس فارسی"),
+    "the same words under another source id make another id, which is what makes a stored id resolve in one list only"
+)
+check(
+    subtitleTrackId(sourceId: "s-tracks", language: "fas", name: "eng")
+        != subtitleTrackId(sourceId: "s-tracks", language: "eng", name: "fas"),
+    "and the two fields are hashed in order, so a language and a name cannot trade places into one id"
+)
+// The resolver's five cases, stated against ids this port's own builder mints rather than
+// against the fixture's literal strings, so none of the negative cases can pass by accident.
+var derivedSource = trackSource
+derivedSource.subtitleTracks[0].trackId = builtTrackId
+check(
+    resolveSubtitleTrack(derivedSource, builtTrackId)?.name == "زیرنویس فارسی",
+    "(i) an id the owning source's own list carries resolves to that track"
+)
+check(
+    resolveSubtitleTrack(derivedSource, subtitleTrackId(sourceId: "s-sibling", language: "fas", name: "زیرنویس فارسی")) == nil,
+    "(ii) the same language and name minted for another source does not resolve here, without the function having to check whose id it is"
+)
+check(resolveSubtitleTrack(derivedSource, nil) == nil, "(iii) a choice the user never made resolves to nothing")
+check(
+    resolveSubtitleTrack(firstSource, builtTrackId) == nil,
+    "(iv) a source with no caption list resolves nothing, so an empty list is a miss rather than an error"
+)
+check(
+    resolveSubtitleTrack(derivedSource, "sub:unknown-id") != derivedSource.subtitleTracks.first,
+    "(v) a miss is never the first entry, because the provider's order is not the user's choice"
+)
 
 // The capability vocabulary is closed. An unknown label or a non-string value must
 // throw rather than default to Not Yet Verified: silently downgrading a capability is
@@ -1662,7 +1841,8 @@ func identitySource(
     namespace: String = "famelack",
     priority: Int = 0,
     url: String? = nil,
-    enabled: Bool = true
+    enabled: Bool = true,
+    tracks: [SubtitleTrackDescriptor] = []
 ) -> ChannelSourceRecord {
     ChannelSourceRecord(
         sourceId: id,
@@ -1681,7 +1861,8 @@ func identitySource(
         health: .unverified,
         lastSuccessfulPlaybackAt: nil,
         lastFailedPlaybackAt: nil,
-        lastErrorCode: nil
+        lastErrorCode: nil,
+        subtitleTracks: tracks
     )
 }
 
@@ -1837,6 +2018,45 @@ check(idnMerged.associations.count == 1 && idnMerged.members == idnAssocState.me
 check(idnMerged.logicalIdByMemberId == [
     "member:k1": "member:k1", "member:k2": "member:k1", "member:k3": "member:k1",
 ], "the mapping covers every combined member, which is the only place the merge is recorded")
+
+// The field half of the pin the webOS suite states in JS as `no field is dropped when a
+// source is re-parented` (`Tests/webos/channel_identity.test.js`, its association section), and
+// Swift cannot lose a field through `moveSource` because it copies the struct — that is exactly
+// why nothing here proved it either: the row-count pin above covers how many sources survive,
+// not what each of them still holds. Both halves now stay pinned, so a later refactor from a
+// value copy to a field-by-field rebuild fails here instead of orphaning a user's caption list
+// on the first accidental merge.
+let idnTrackedSource = identitySource(
+    "s3", channelId: "member:k2", memberId: "member:k2", playlistId: "playlist:b",
+    tracks: [
+        SubtitleTrackDescriptor(
+            trackId: subtitleTrackId(sourceId: "s3", language: "fas", name: "زیرنویس فارسی"),
+            language: "fas", name: "زیرنویس فارسی", defaultOn: true
+        )
+    ]
+)
+let idnTrackState = identityState(
+    playlists: identityAllPlaylists,
+    members: idnAssocMembers,
+    sources: [
+        identitySource("s1", channelId: "member:k1", memberId: "member:k1"),
+        idnTrackedSource,
+        identitySource("s4", channelId: "member:k3", memberId: "member:k3", playlistId: "playlist:c"),
+    ]
+)
+let idnTrackedMerged = must("merging a channel whose source lists captions") {
+    try associateChannels(idnTrackState, memberIds: ["member:k2", "member:k3"], preferredLogicalId: "member:k1")
+}
+let idnMovedTrack = idnTrackedMerged.sources.first { $0.sourceId == "s3" }
+check(
+    idnMovedTrack?.subtitleTracks == idnTrackedSource.subtitleTracks
+        && idnMovedTrack?.subtitleTracks.first?.defaultOn == true,
+    "a merge carries the source's caption list with the address, because the tracks belong to the endpoint and not to the association"
+)
+check(
+    idnMovedTrack.map { Mirror(reflecting: $0).children.count } == 18,
+    "and the re-parented record still holds eighteen fields, so a field added to the contract cannot fall out of a rebuild-style re-parent unnoticed"
+)
 
 let idnPreference = ChannelPreference(
     channelId: "member:k2",

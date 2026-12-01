@@ -242,6 +242,10 @@ class LiveCatalogStateCodec {
         'source.lastFailedPlaybackAt',
       ),
       lastErrorCode: _optString(json['lastErrorCode'], 'source.lastErrorCode'),
+      subtitleTracks: _optTrackList(
+        json['subtitleTracks'],
+        'source.subtitleTracks',
+      ),
     );
   }
 
@@ -266,6 +270,7 @@ class LiveCatalogStateCodec {
       'lastSuccessfulPlaybackAt': _optDateText(source.lastSuccessfulPlaybackAt),
       'lastFailedPlaybackAt': _optDateText(source.lastFailedPlaybackAt),
       'lastErrorCode': source.lastErrorCode,
+      'subtitleTracks': _trackListJson(source.subtitleTracks),
     };
   }
 
@@ -481,6 +486,51 @@ class LiveCatalogStateCodec {
 
   static List<int> _optIntList(Object? value, String field, List<int> fallback) {
     return value == null ? fallback : _intList(value, field);
+  }
+
+  /// A source's caption list. Absent key, JSON null and an empty list all state "no
+  /// captions", exactly as the preference-side subtitle rule does; a list that exists is
+  /// validated item by item, because a half-spelled descriptor is a bug in its producer and
+  /// defaulting it would invent a track the provider never named.
+  static List<SubtitleTrackDescriptor> _optTrackList(Object? value, String field) {
+    if (value == null) return const <SubtitleTrackDescriptor>[];
+    return _array(value, field)
+        .map((Object? item) => _track(item, field))
+        .toList(growable: false);
+  }
+
+  static SubtitleTrackDescriptor _track(Object? value, String field) {
+    final Map<String, Object?> json = _object(value, field);
+    return SubtitleTrackDescriptor(
+      trackId: _string(json['trackId'], '$field.trackId'),
+      groupId: _optString(json['groupId'], '$field.groupId'),
+      language: _optString(json['language'], '$field.language'),
+      name: _optString(json['name'], '$field.name'),
+      // The three flags read leniently, because a manifest line that never said AUTOSELECT,
+      // DEFAULT or FORCED means the same document as one that said NO.
+      autoSelect: _optBool(json['autoSelect'], '$field.autoSelect', false),
+      defaultOn: _optBool(json['defaultOn'], '$field.defaultOn', false),
+      forced: _optBool(json['forced'], '$field.forced', false),
+    );
+  }
+
+  /// Every descriptor is written with all seven keys, `null` spelled explicitly for the
+  /// three optional strings — the same shape `CC.playlistContracts` emits, and the reason a
+  /// document survives a round trip through the other two ports.
+  static List<Map<String, Object?>> _trackListJson(
+    List<SubtitleTrackDescriptor> tracks,
+  ) {
+    return tracks
+        .map((SubtitleTrackDescriptor track) => <String, Object?>{
+              'trackId': track.trackId,
+              'groupId': track.groupId,
+              'language': track.language,
+              'name': track.name,
+              'autoSelect': track.autoSelect,
+              'defaultOn': track.defaultOn,
+              'forced': track.forced,
+            })
+        .toList(growable: false);
   }
 
   static DateTime _date(Object? value, String field) {

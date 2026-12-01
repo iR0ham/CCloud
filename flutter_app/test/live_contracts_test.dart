@@ -172,6 +172,97 @@ void main() {
     );
   });
 
+  // ---- the source's caption track list: §54.4's third key ----
+
+  test('a source reads the caption tracks it states, and the ones it does not', () {
+    const raw = '{"schemaVersion":1,"playlists":[],"members":[],"sources":[{"sourceId":"s-1","channelId":"member:test","memberId":"m-1","playlistId":"pl-1","providerNamespace":"fixture","label":"Tracks","streamUrl":"https://stream.example/tracks.m3u8","protocolHint":"hls","origin":"playlist","priority":0,"enabled":true,"health":"unverified","subtitleTracks":[{"trackId":"sub:one","groupId":"g1","language":"fas","name":"زیرنویس فارسی","autoSelect":true,"defaultOn":true,"forced":false},{"trackId":"sub:two"}]}],"associations":[],"preferences":[],"logicalIdByMemberId":{}}';
+    final source = LiveCatalogMigration.migrate(raw).sources.single;
+    final tracks = source.subtitleTracks;
+    expect(tracks, hasLength(2), reason: 'both tracks the source states are read, not just the first');
+    expect(tracks[0].trackId, 'sub:one', reason: 'the id is kept verbatim, because it is opaque');
+    expect(tracks[0].groupId, 'g1', reason: 'a stated group is carried, so the parser round need not reopen this shape');
+    expect(tracks[0].language, 'fas');
+    expect(tracks[0].name, 'زیرنویس فارسی');
+    expect(tracks[0].autoSelect, isTrue, reason: 'auto-select survives as the boolean it is');
+    expect(tracks[0].defaultOn, isTrue);
+    expect(tracks[0].forced, isFalse, reason: 'a spelled false reads false rather than becoming absent');
+    // The sparse descriptor is the whole point of reading the list leniently: a manifest that
+    // says nothing about flags must not arrive as a forced or default caption the viewer
+    // cannot turn off, and it must not fail the document either.
+    expect(tracks[1].groupId, isNull, reason: 'a descriptor that states no group reads as absent, not as an empty string');
+    expect(tracks[1].language, isNull);
+    expect(tracks[1].name, isNull);
+    expect(tracks[1].autoSelect, isFalse, reason: 'while the three flags read as false, which is the only honest answer to silence');
+    expect(tracks[1].defaultOn, isFalse, reason: 'a track nobody asked for is not the default track');
+    expect(tracks[1].forced, isFalse, reason: 'and it is not burned in either');
+    final text = LiveCatalogMigration.encode(LiveCatalogMigration.migrate(raw));
+    expect(
+      text,
+      contains('"trackId":"sub:two","groupId":null,"language":null,"name":null,"autoSelect":false,"defaultOn":false,"forced":false'),
+      reason: 'the writer spells all seven keys of a sparse descriptor, which is this port\'s documented form and the shape the other two ports read back',
+    );
+    final again = LiveCatalogMigration.migrate(text).sources.single.subtitleTracks;
+    expect(again[1].trackId, 'sub:two', reason: 'the list survives a write/read cycle on this port');
+    expect(again[0].name, 'زیرنویس فارسی');
+    expect(again[0].defaultOn, isTrue);
+  });
+
+  test('an absent caption list and a null one are the same empty list, and the writer always states it', () {
+    // The document predates the key entirely. Refusing it would make every catalog on this port
+    // unreadable after an update, which is the one thing an additive v1 key may never do.
+    const bare = '{"schemaVersion":1,"playlists":[],"members":[],"sources":[{"sourceId":"s-1","channelId":"member:test","memberId":"m-1","playlistId":"pl-1","providerNamespace":"fixture","label":"Bare","streamUrl":"https://stream.example/bare.m3u8","protocolHint":"hls","origin":"playlist","priority":0,"enabled":true,"health":"unverified"}],"associations":[],"preferences":[],"logicalIdByMemberId":{}}';
+    final state = LiveCatalogMigration.migrate(bare);
+    expect(state.sources.single.subtitleTracks, isEmpty,
+        reason: 'a source that never listed captions reads as the empty list');
+    // Same answer from the other spelling, so a reader never has to tell "said no" from "said nothing".
+    final Map<String, dynamic> nulled = jsonDecode(bare) as Map<String, dynamic>;
+    (nulled['sources'] as List<dynamic>).first['subtitleTracks'] = null;
+    expect(
+      LiveCatalogMigration.migrate(jsonEncode(nulled)).sources.single.subtitleTracks,
+      isEmpty,
+      reason: 'an explicit JSON null list reads as the same empty list the absent key gives',
+    );
+    final written = jsonDecode(LiveCatalogMigration.encode(state)) as Map<String, dynamic>;
+    final row = (written['sources'] as List<dynamic>).first as Map<String, dynamic>;
+    expect(row.containsKey('subtitleTracks'), isTrue,
+        reason: 'no source is written without its caption list, whatever the document said');
+    expect(row['subtitleTracks'], <dynamic>[],
+        reason: 'and the empty list is written as an empty list, not as null and not omitted');
+    expect(row.keys.length, 18,
+        reason: 'the whole field set survives the upgrade, so the new key joined a complete record rather than replacing one');
+  });
+
+  test('a malformed caption list is refused rather than repaired', () {
+    // Each document is valid JSON whose only defect sits inside the list, so the refusal comes
+    // from the track contract and nothing else. Accepting any of them would put a caption on
+    // screen that no manifest stated, or invent an id for a track that never had one - the same
+    // fail-closed rule `sourcePolicy` follows above.
+    const head = '{"schemaVersion":1,"playlists":[],"members":[],"sources":[{"sourceId":"s-1","channelId":"member:test","memberId":"m-1","playlistId":"pl-1","providerNamespace":"fixture","label":"Refused","streamUrl":"https://stream.example/refuse.m3u8","protocolHint":"hls","origin":"playlist","priority":0,"enabled":true,"health":"unverified","subtitleTracks":';
+    const tail = '}],"associations":[],"preferences":[],"logicalIdByMemberId":{}}';
+    const refusals = <String, String>{
+      'a caption list that is not a list': '"sub:one"',
+      'a caption track that is not an object': '["sub:one"]',
+      'a caption track with no id': '[{"language":"fas"}]',
+      'a non-boolean caption flag': '[{"trackId":"sub:one","autoSelect":"yes"}]',
+      'a caption id that is not a string': '[{"trackId":7}]',
+    };
+    refusals.forEach((String label, String value) {
+      expect(
+        () => LiveCatalogMigration.migrate('$head$value$tail'),
+        throwsFormatException,
+        reason: label,
+      );
+    });
+    // The webOS writer refuses a descriptor whose flags were never stated; this port cannot
+    // express that mistake, because `SubtitleTrackDescriptor` gives the three flags a default in
+    // its constructor and a required `trackId`, so every instance a producer can build already
+    // answers all three. The consequence is recorded rather than tested: the Dart guard for that
+    // mutation is the type system, and `flutter analyze` is what would notice if it weakened.
+    final read = LiveCatalogMigration.migrate('$head[{"trackId":"sub:one"}]$tail');
+    expect(read.sources.single.subtitleTracks.single.autoSelect, isFalse,
+        reason: 'a flagless descriptor reads as false here exactly as it does on the other two ports');
+  });
+
   test('future and corrupt states fail closed', () {
     expect(
       () => LiveCatalogMigration.migrate('{"schemaVersion":2}'),

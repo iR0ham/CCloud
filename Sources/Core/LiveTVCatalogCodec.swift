@@ -16,9 +16,9 @@ import Foundation
 //   source `rendererCapability` gain their canonical defaults on read, while every
 //   write includes all three. So does each field the Dart reader already defaults —
 //   a playlist's `refreshStatus`, `channelCount` and `parsingVersion`, a member's
-//   `languages`, and a preference's `favorite`, `hidden`,
-//   `automaticFailoverEnabled` and `subtitlesEnabled` — because the tolerance belongs
-//   to the contract, not to whichever port happens to type the field loosely;
+//   `languages`, a source's `subtitleTracks`, and a preference's `favorite`, `hidden`,
+//   `automaticFailoverEnabled` and `subtitlesEnabled` — because the tolerance belongs to
+//   the contract, not to whichever port happens to type the field loosely;
 // * a source keeps either an address or a secret reference, never both, and a
 //   secret-backed source's address is omitted from the document entirely.
 //
@@ -280,6 +280,12 @@ enum LiveCatalogStateCodec {
                 var copy = source
                 if isMissing(copy["rendererCapability"]) {
                     copy["rendererCapability"] = RendererSupport.notYetVerified.rawValue
+                }
+                // An absent key and an explicit JSON null both mean "this source states no
+                // captions", so an older document needs no migration pass. A present value of
+                // another type is left alone so the typed decode below refuses it.
+                if isMissing(copy["subtitleTracks"]) {
+                    copy["subtitleTracks"] = [Any]()
                 }
                 return copy
             }

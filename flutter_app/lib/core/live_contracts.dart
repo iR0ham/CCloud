@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import 'identity_hash.dart';
 import 'live_catalog_codec.dart';
 
 /// Canonical multi-source live TV contracts for the Flutter client.
@@ -121,6 +122,81 @@ class ChannelMember {
   final String? tvgId;
 }
 
+/// One caption track a source states it offers.
+///
+/// Mirrors `SubtitleTrackDescriptor` in `Sources/Core/LiveTVContracts.swift` and the
+/// descriptor shape `CC.playlistContracts` accepts in `playlist_contracts.js`: seven keys,
+/// the same names, the same defaults. `trackId` is opaque and derived per source (see
+/// [subtitleTrackId]), never an index and never a position in a provider's list.
+///
+/// `groupId` is carried because a manifest names the group a track belongs to, and a
+/// contract that omitted it would have to break a field count again the way the source
+/// record did. It is deliberately not part of the id and not read by
+/// [resolveSubtitleTrack]: matching on a provider's group label is guessing. There is no
+/// URI member — a caption location is a secret-bearing address like a stream URL, and this
+/// round opens no transport path for one.
+@immutable
+class SubtitleTrackDescriptor {
+  const SubtitleTrackDescriptor({
+    required this.trackId,
+    this.groupId,
+    this.language,
+    this.name,
+    this.autoSelect = false,
+    this.defaultOn = false,
+    this.forced = false,
+  });
+
+  final String trackId;
+  final String? groupId;
+  final String? language;
+  final String? name;
+
+  /// The provider's own `AUTOSELECT=YES`: a preference for this track when nothing else
+  /// was chosen, never an instruction to ignore what the user did choose.
+  final bool autoSelect;
+
+  /// `DEFAULT=YES` — the track to start with among the candidates.
+  final bool defaultOn;
+
+  /// `FORCED=YES` — burned-in captions the viewer cannot turn off.
+  final bool forced;
+}
+
+/// Derives the stable id of one caption track of one source.
+///
+/// `sub:` plus the shared [stableKeyHash] digest of the owning source id, the language and
+/// the name, newline-separated: the same recipe on all three ports, spelled per port because
+/// each one already has the digest and minting a second would give one catalog two
+/// incompatible id spaces. `sourceId` rather than `playlistId` because a track is resolved
+/// inside one source's own list, so a per-source key is the claim the resolver can actually
+/// keep. A null language or name contributes the empty string, not a placeholder, so `null`
+/// and `''` mint the same id.
+///
+/// Consequence, stated once: `(language, name)` *is* the track identity within one source. A
+/// producer that emits the same pair twice mints the same id, so producers must deduplicate;
+/// a later rename of either value orphans the stored preference, which then reads as "no
+/// preference" rather than as a different track.
+String subtitleTrackId(String sourceId, {String? language, String? name}) =>
+    'sub:${stableKeyHash('$sourceId\n${language ?? ''}\n${name ?? ''}')}';
+
+/// Resolves a stored `selectedSubtitleTrackId` against one source's track list.
+///
+/// Returns null for every miss — absent id, empty or absent list, an id minted for another
+/// source, an id orphaned by a language or name change — so the caller plays without
+/// captions instead of being handed the list's first entry. Index zero is never a fallback:
+/// the first track a provider emitted is not the track the user asked for.
+SubtitleTrackDescriptor? resolveSubtitleTrack(
+  ChannelSourceRecord source,
+  String? selectedTrackId,
+) {
+  if (selectedTrackId == null) return null;
+  for (final SubtitleTrackDescriptor track in source.subtitleTracks) {
+    if (track.trackId == selectedTrackId) return track;
+  }
+  return null;
+}
+
 /// One playable stream belonging to a member.
 ///
 /// `streamUrl` is a runtime value only: when `streamSecretRef` is present the
@@ -147,6 +223,7 @@ class ChannelSourceRecord {
     this.lastSuccessfulPlaybackAt,
     this.lastFailedPlaybackAt,
     this.lastErrorCode,
+    this.subtitleTracks = const [],
   });
 
   final String sourceId;
@@ -173,6 +250,13 @@ class ChannelSourceRecord {
   final DateTime? lastSuccessfulPlaybackAt;
   final DateTime? lastFailedPlaybackAt;
   final String? lastErrorCode;
+
+  /// Caption tracks this source states it offers, in provider order. Empty is the normal
+  /// value today: no producer mints a track yet, and the parser still drops `#EXT-X-MEDIA`,
+  /// so the field exists so a later round can fill it without a schema version change.
+  /// A re-parenting path must carry it — see [subtitleTrackId] for why an id never means
+  /// anything outside this list.
+  final List<SubtitleTrackDescriptor> subtitleTracks;
 }
 
 /// Bounded recovery settings for one logical channel.

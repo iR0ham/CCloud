@@ -595,6 +595,141 @@ test('the writer spells both subtitle keys for every preference row', function (
   assert.deepEqual(json.preferences, state.preferences, 'both rows survive the read/write cycle unchanged');
 });
 
+// ---- 3c. the source's caption track list -----------------------------------------
+
+// One document holds the whole read-side shape: a first track with all seven keys spelled and
+// a second that states only an id. Those are the two forms a manifest line can legitimately
+// produce, and the second is what makes the descriptor's defaults observable instead of
+// assumed. The suite's contract loader evaluates a single module in a sealed scope, so no
+// `subtitleTrackId` call appears here - the ids are the opaque strings a reader would find in
+// storage, and the derivation itself is guarded in `channel_identity.test.js`.
+const TRACK_SOURCE_DOC =
+  '{"schemaVersion":1,"playlists":[],"members":[],"sources":[' +
+  '{"sourceId":"s-tracks","channelId":"ch-1","memberId":"m-1","playlistId":"pl-1","providerNamespace":"fixture","label":"Tracks","streamUrl":"https://stream.example/tracks.m3u8","protocolHint":"hls","origin":"playlist","priority":0,"enabled":true,"health":"unverified",' +
+  '"subtitleTracks":[{"trackId":"sub:one","groupId":"g1","language":"fas","name":"زیرنویس فارسی","autoSelect":true,"defaultOn":true,"forced":false},' +
+  '{"trackId":"sub:two"}]}],' +
+  '"associations":[],"preferences":[],"recentWatches":[],"logicalIdByMemberId":{}}';
+
+// Two halves of a source record split around the `subtitleTracks` value, so a malformed list
+// can be written without repeating the twelve fields a valid record needs. Neither half is a
+// document on its own; only the four rows below, once the halves close around them.
+const TRACK_REFUSAL_HEAD =
+  '{"schemaVersion":1,"playlists":[],"members":[],"sources":[{"sourceId":"s-refuse","channelId":"ch-1","memberId":"m-1","playlistId":"pl-1","providerNamespace":"fixture","label":"Refused","streamUrl":"https://stream.example/refuse.m3u8","protocolHint":"hls","origin":"playlist","priority":0,"enabled":true,"health":"unverified","subtitleTracks":';
+const TRACK_REFUSAL_TAIL = '}],"associations":[],"preferences":[],"recentWatches":[],"logicalIdByMemberId":{}}';
+
+test('a source reads the caption tracks it states, and the ones it does not', function () {
+  const CC = loadContracts();
+  const source = CC.decodeState(TRACK_SOURCE_DOC).sources[0];
+  assert.equal(source.subtitleTracks.length, 2, 'both tracks the source states are read, not just the first');
+  assert.equal(source.subtitleTracks[0].trackId, 'sub:one', 'the first id is kept verbatim, because it is opaque');
+  assert.equal(source.subtitleTracks[0].groupId, 'g1', 'a stated group is carried, so the parser round need not reopen this shape');
+  assert.equal(source.subtitleTracks[0].language, 'fas', 'a stated language is carried');
+  assert.equal(source.subtitleTracks[0].name, 'زیرنویس فارسی', 'a stated name is carried');
+  assert.equal(source.subtitleTracks[0].autoSelect, true, 'auto-select survives as the boolean it is');
+  assert.equal(source.subtitleTracks[0].defaultOn, true, 'default survives as the boolean it is');
+  assert.equal(source.subtitleTracks[0].forced, false, 'a spelled false reads false rather than becoming absent');
+  // The sparse descriptor is the whole point of reading the list leniently: a manifest that
+  // says nothing about flags must not arrive as a forced or default caption the viewer cannot
+  // turn off, and it must not fail the document either.
+  assert.equal(source.subtitleTracks[1].groupId, null, 'a descriptor that states no group reads as absent, not as an empty string');
+  assert.equal(source.subtitleTracks[1].language, null, 'and so does its language');
+  assert.equal(source.subtitleTracks[1].name, null, 'and its name');
+  assert.equal(source.subtitleTracks[1].autoSelect, false, 'while the three flags read as false, which is the only honest answer to silence');
+  assert.equal(source.subtitleTracks[1].defaultOn, false, 'a track nobody asked for is not the default track');
+  assert.equal(source.subtitleTracks[1].forced, false, 'and it is not burned in either');
+  const written = JSON.parse(CC.encodeState(CC.decodeState(TRACK_SOURCE_DOC)));
+  assert.deepEqual(
+    written.sources[0].subtitleTracks,
+    source.subtitleTracks,
+    'every key a descriptor reads is written back, so the list survives a save on this port alone'
+  );
+  assert.equal(
+    Object.keys(written.sources[0].subtitleTracks[1]).length,
+    7,
+    'the writer spells all seven keys of a sparse descriptor, including the three flags it just resolved'
+  );
+});
+
+test('an absent caption list and a null one are the same empty list, and the writer always states it', function () {
+  const CC = loadContracts();
+  // The document predates the key entirely. Refusing it would make every catalog on this port
+  // unreadable after an update, which is the one thing an additive v1 key may never do.
+  const state = CC.decodeState(ADDITIVE_V1);
+  assert.equal(state.sources.length, 2, 'both pre-key source rows decode');
+  for (const row of state.sources) {
+    assert.deepEqual(row.subtitleTracks, [], 'a source that never listed captions reads as the empty list');
+  }
+  // Same answer from the other spelling, so a reader never has to tell "said no" from "said nothing".
+  const nulled = ADDITIVE_V1.replace('"sourceId": "s-1"', '"sourceId": "s-1", "subtitleTracks": null');
+  assert.notEqual(nulled, ADDITIVE_V1, 'the null-caption mutation found its source row');
+  assert.deepEqual(
+    CC.decodeState(nulled).sources[0].subtitleTracks,
+    [],
+    'an explicit JSON null list reads as the same empty list the absent key gives'
+  );
+  const written = JSON.parse(CC.encodeState(state));
+  for (const row of written.sources) {
+    assert.ok(
+      Object.prototype.hasOwnProperty.call(row, 'subtitleTracks'),
+      'no source is written without its caption list, whatever the document said'
+    );
+    assert.deepEqual(row.subtitleTracks, [], 'and the empty list is written as an empty list, not as null');
+  }
+  // Only the plain row is compared whole: the secret-backed sibling loses `streamUrl` on write
+  // under another rule of this codec, which section 4 guards on its own.
+  assert.deepEqual(
+    written.sources[0],
+    state.sources[0],
+    'the pre-key row round-trips as the same object graph, so reading the empty list costs nothing on write-back'
+  );
+});
+
+test('a malformed caption list is refused rather than repaired', function () {
+  const CC = loadContracts();
+  // Each document is valid JSON whose only defect sits inside the list, so the refusal below
+  // comes from the track contract and nothing else. Accepting any of these would put a caption
+  // on screen that no manifest stated, or invent an id for a track that never had one - the
+  // same fail-closed rule `sourcePolicy` follows one test above.
+  const refusals = [
+    ['a caption list that is not a list', '"sub:one"'],
+    ['a caption track that is not an object', '["sub:one"]'],
+    ['a caption track with no id', '[{"language":"fas"}]'],
+    ['a non-boolean caption flag', '[{"trackId":"sub:one","autoSelect":"yes"}]'],
+    ['a caption id that is not a string', '[{"trackId":7}]']
+  ];
+  for (const row of refusals) {
+    throwsMessage('live catalog', (function (value) {
+      return function () {
+        CC.decodeState(TRACK_REFUSAL_HEAD + value + TRACK_REFUSAL_TAIL);
+      };
+    })(row[1]), row[0]);
+  }
+});
+
+test('the writer refuses a descriptor whose flags were never stated', function () {
+  const CC = loadContracts();
+  // The read side defaults a flag; the write side may not, because on this port a producer that
+  // leaves one out is a bug rather than an old document. Without this pair the writer's
+  // `requireBoolean` calls are mutation-blind: everything that reaches `encodeState` through
+  // `decodeState` already has its flags filled, so relaxing them would keep every round-trip
+  // green while a future parser round wrote a track whose FORCED answer was never computed.
+  const state = CC.decodeState(TRACK_SOURCE_DOC);
+  state.sources[0].subtitleTracks = [{ trackId: 'sub:stated' }];
+  throwsMessage('live catalog', function () {
+    CC.encodeState(state);
+  }, 'a descriptor with no flags at all');
+  state.sources[0].subtitleTracks = [{ trackId: 'sub:stated', autoSelect: true, defaultOn: false }];
+  throwsMessage('live catalog', function () {
+    CC.encodeState(state);
+  }, 'a descriptor that states only two of its three flags');
+  state.sources[0].subtitleTracks = [{ trackId: 'sub:stated', autoSelect: true, defaultOn: false, forced: false }];
+  assert.deepEqual(
+    JSON.parse(CC.encodeState(state)).sources[0].subtitleTracks,
+    [{ trackId: 'sub:stated', groupId: null, language: null, name: null, autoSelect: true, defaultOn: false, forced: false }],
+    'a fully stated descriptor writes all seven keys in order, which is what the refusal above is protecting'
+  );
+});
+
 // ---- 4. the secret-omission rule --------------------------------------------------
 
 test('encoding omits streamUrl for a secret-backed source and keeps the reference', function () {

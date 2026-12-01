@@ -191,13 +191,18 @@ function sourceRow(device, id, memberId, channelId) {
     health: 'unverified',
     lastSuccessfulPlaybackAt: null,
     lastFailedPlaybackAt: null,
-    lastErrorCode: null
+    lastErrorCode: null,
+    // Spelled because the round trip below compares this fixture with what `decodeState` hands
+    // back, and the codec always answers a source row with a caption list - `[]` when the
+    // document said nothing. `playlist_parser.js` still mints rows without the key; this is the
+    // shape one read back through the contract, which is what a store round trip actually is.
+    subtitleTracks: []
   };
 }
 
 // A registered-but-unassociated catalog: playlists, members and sources exist, `logicalIdByMemberId` does
-// not. This is the exact shape `registerParsedPlaylist` produces, and the shape that made the first merge
-// fail before task B4-1.
+// not. This is the shape that made the first merge fail before task B4-1, in the field spelling the
+// persistence codec reads back.
 function catalog(device) {
   const members = [
     memberRow(device, 'member:c1', 'IRIB 1'),

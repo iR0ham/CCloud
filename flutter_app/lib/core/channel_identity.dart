@@ -347,5 +347,9 @@ ChannelSourceRecord _moveSource(ChannelSourceRecord source, String channelId) {
     lastSuccessfulPlaybackAt: source.lastSuccessfulPlaybackAt,
     lastFailedPlaybackAt: source.lastFailedPlaybackAt,
     lastErrorCode: source.lastErrorCode,
+    // Carried, not re-read: an association moves ownership of the address, and the caption
+    // list belongs to the address. Dropping this line would orphan the user's chosen track
+    // on the first merge, which is what the field-count pin in the suite guards.
+    subtitleTracks: source.subtitleTracks,
   );
 }

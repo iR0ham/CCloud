@@ -151,7 +151,11 @@ window.CC = window.CC || {};
           health: 'unverified',
           lastSuccessfulPlaybackAt: null,
           lastFailedPlaybackAt: null,
-          lastErrorCode: null
+          lastErrorCode: null,
+          // A built-in row states no captions, and says so with the empty list rather than
+          // an absent key: this is the shape `playlist_contracts.js` reads back, so the
+          // adapter's output stays a valid catalog document without a normalization pass.
+          subtitleTracks: []
         });
         priority += 1;
       }

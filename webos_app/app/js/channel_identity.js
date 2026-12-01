@@ -196,7 +196,11 @@ window.CC = window.CC || {};
       health: source.health,
       lastSuccessfulPlaybackAt: source.lastSuccessfulPlaybackAt,
       lastFailedPlaybackAt: source.lastFailedPlaybackAt,
-      lastErrorCode: source.lastErrorCode
+      lastErrorCode: source.lastErrorCode,
+      // Copied, not re-read: a caption list belongs to the address, and an association moves
+      // ownership of the address. Dropping this line would silently orphan the user's chosen
+      // track on the first merge, which is why the suite counts the keys of a re-parented row.
+      subtitleTracks: copyList(source.subtitleTracks)
     };
   }
 

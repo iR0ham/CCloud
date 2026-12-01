@@ -195,7 +195,7 @@ function memberRow(id, name, fields) {
   return row;
 }
 
-// `identitySource` in Swift: 17 fields, same names and same order the ports persist.
+// `identitySource` in Swift: 18 fields, same names and same order the ports persist.
 function sourceRow(id, fields) {
   const settings = fields || {};
   const priority = settings.priority === undefined ? 0 : settings.priority;
@@ -216,7 +216,13 @@ function sourceRow(id, fields) {
     health: 'unverified',
     lastSuccessfulPlaybackAt: null,
     lastFailedPlaybackAt: null,
-    lastErrorCode: null
+    lastErrorCode: null,
+    // The row shape follows the contract, not the case: `readSource` always returns the key, so
+    // a hand-built row that omitted it would compare unequal to anything the codec round-tripped
+    // (the adapter's own rows are the precedent at the bottom of this file). Swift's
+    // `identitySource` leaves it out and gets `[]` from the stored default, which is the same
+    // value; here the fixture spells it because this port's rows are plain objects.
+    subtitleTracks: settings.subtitleTracks === undefined ? [] : settings.subtitleTracks
   };
   return row;
 }
@@ -691,7 +697,7 @@ test('an association moves ownership and nothing else', function () {
 test('the merge preserves identity, ordering and history fields it has no business touching', function () {
   const merged = ID.associate(assocState, ['member:k2', 'member:k3'], 'member:k1');
   const moved = merged.sources[2];
-  assert.equal(Object.keys(moved).length, 17, 'no field is dropped when a source is re-parented');
+  assert.equal(Object.keys(moved).length, 18, 'no field is dropped when a source is re-parented');
   assert.deepEqual(
     moved,
     Object.assign({}, assocState.sources[2], { channelId: 'member:k1' }),
@@ -722,6 +728,85 @@ test('a merge never rewrites the user’s own preference rows', function () {
   assert.equal(merged.preferences[0], preference, 'the preference keeps being keyed on the member’s own ID');
   assert.equal(merged.preferences[0].favorite, true);
   assert.equal(merged.preferences[0].userOrder, 7);
+});
+
+// ---- caption tracks: derivation, carry and resolution --------------------------------
+//
+// `Tests/webos/live_contracts.test.js` guards the codec half of `subtitleTracks` with its own
+// single-module loader; the three cases below need the parser's `stableKeyHash` in the same
+// scope as the contracts, which is what this file's loader builds. Nothing here plays a
+// caption: the resolver is a pure contract function with no production call site until a
+// parser round mints a track and a player round reads one.
+
+test('a caption track id is derived from its source, its language and its name', function () {
+  const fa = K.subtitleTrackId('s3', 'fas', 'زیرنویس فارسی');
+  assert.equal(fa.indexOf('sub:'), 0, 'the id is namespaced, so it can never be read as a source or member id');
+  assert.equal(/^[0-9a-f]{32}$/.test(fa.slice(4)), true, 'and the rest is the thirty-two lowercase hex digits the shared digest emits');
+  assert.equal(fa, K.subtitleTrackId('s3', 'fas', 'زیرنویس فارسی'), 'the derivation is pure, so a refresh can rebuild an id and still find the stored preference');
+  assert.equal(
+    K.subtitleTrackId('s3'),
+    K.subtitleTrackId('s3', '', ''),
+    'an unstated language or name contributes the empty string, so null and the empty string cannot mint two ids for one track'
+  );
+  assert.notEqual(
+    fa,
+    K.subtitleTrackId('s9', 'fas', 'زیرنویس فارسی'),
+    'the same words under another source id make another id, which is what lets a stored id resolve in one list only'
+  );
+  assert.notEqual(
+    K.subtitleTrackId('s3', 'fas', 'eng'),
+    K.subtitleTrackId('s3', 'eng', 'fas'),
+    'and the two fields are hashed in order, so a language and a name cannot trade places into one id'
+  );
+  // The digest is the parser's own, read at call time. Stating it here is the guard against the
+  // one failure mode a contract cannot recover from: a second hash function giving this port an
+  // id space the other two ports cannot reproduce.
+  assert.equal(fa, 'sub:' + P.stableKeyHash('s3\nfas\nزیرنویس فارسی'), 'the id is exactly the shared catalog digest of the documented key');
+});
+
+test('a merge carries the caption list the user can see, not only the empty one', function () {
+  const tracks = [
+    { trackId: K.subtitleTrackId('s3', 'fas', 'زیرنویس فارسی'), groupId: 'g1', language: 'fas', name: 'زیرنویس فارسی', autoSelect: true, defaultOn: true, forced: false },
+    { trackId: K.subtitleTrackId('s3', 'ara', 'زیرنویس عربی'), groupId: null, language: 'ara', name: 'زیرنویس عربی', autoSelect: false, defaultOn: false, forced: false }
+  ];
+  const tracked = stateOf({
+    members: assocMembers,
+    sources: [
+      sourceRow('s1', { channelId: 'member:k1', memberId: 'member:k1' }),
+      sourceRow('s3', { channelId: 'member:k2', memberId: 'member:k2', playlistId: 'playlist:b', subtitleTracks: tracks }),
+      sourceRow('s4', { channelId: 'member:k3', memberId: 'member:k3', playlistId: 'playlist:c' })
+    ]
+  });
+  const before = snapshot(tracked);
+  const merged = ID.associate(tracked, ['member:k2', 'member:k3'], 'member:k1');
+  const moved = merged.sources[1];
+  assert.equal(moved.sourceId, 's3', 'the tracked row is the one this merge re-parents');
+  assert.equal(moved.subtitleTracks.length, 2, 'both caption tracks survive the move');
+  assert.deepEqual(moved.subtitleTracks, tracks, 'the list the user chose from is carried verbatim, because a caption belongs to the address and not to the association');
+  assert.notEqual(moved.subtitleTracks, tracks, 'and it is copied, not shared, exactly like the row itself');
+  assert.equal(Object.keys(moved).length, 18, 'the re-parented row still carries the contract’s full field set');
+  assert.deepEqual(K.resolveSubtitleTrack(moved, tracks[0].trackId), tracks[0], 'the stored choice still resolves after the merge, which is the whole reason the list is carried');
+  assert.equal(snapshot(tracked), before, 'the state the caller handed in is untouched');
+});
+
+test('a stored caption choice resolves inside one source list and never falls back to the first track', function () {
+  const first = { trackId: K.subtitleTrackId('s3', 'fas', 'زیرنویس فارسی'), groupId: 'g1', language: 'fas', name: 'زیرنویس فارسی', autoSelect: true, defaultOn: true, forced: false };
+  const second = { trackId: K.subtitleTrackId('s3', 'ara', 'زیرنویس عربی'), groupId: null, language: 'ara', name: 'زیرنویس عربی', autoSelect: false, defaultOn: false, forced: false };
+  const listed = sourceRow('s3', { channelId: 'member:k2', memberId: 'member:k2', subtitleTracks: [first, second] });
+  const bare = sourceRow('s1', { channelId: 'member:k1', memberId: 'member:k1' });
+  assert.deepEqual(K.resolveSubtitleTrack(listed, second.trackId), second, '(i) an id this source’s own list carries resolves to that track, not to the first one');
+  assert.equal(
+    K.resolveSubtitleTrack(listed, K.subtitleTrackId('s9', 'fas', 'زیرنویس فارسی')),
+    null,
+    '(ii) the same words minted for another source do not resolve here, without the function having to know whose id it was handed'
+  );
+  assert.equal(K.resolveSubtitleTrack(listed, null), null, '(iii) a choice the user never made resolves to nothing');
+  assert.equal(K.resolveSubtitleTrack(listed, undefined), null, 'and an absent key reads as the same absence');
+  assert.equal(K.resolveSubtitleTrack(bare, first.trackId), null, '(iv) a source with no caption list resolves nothing, so an empty list is a miss rather than an error');
+  assert.equal(K.resolveSubtitleTrack(listed, 'sub:not-an-id'), null, '(v) a miss is never index zero: the provider’s order is not the user’s choice');
+  assert.throws(function () {
+    K.resolveSubtitleTrack(listed, 7);
+  }, 'a track id that is not a string is refused rather than compared, so a corrupt preference cannot quietly select a track');
 });
 
 test('a second merge grows the existing channel instead of stacking associations', function () {
@@ -1267,7 +1352,7 @@ test('nothing is claimed, proved, secret-backed or pre-associated by a built-in 
   );
   assert.equal(
     registered.sources.every(function (row) {
-      return Object.keys(row).length === 17;
+      return Object.keys(row).length === 18;
     }),
     true,
     'the rows carry the contract’s full field set, so the state encoder accepts them'

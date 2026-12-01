@@ -47,6 +47,15 @@
  *   `selectedSubtitleTrackId` as null, while every write spells both keys. The track id
  *   is opaque and never an index, because an unresolvable id must degrade to "no
  *   preference" rather than to the first subtitle track of whatever source is playing.
+ * * a source's `subtitleTracks` list follows that same additive rule: an absent key, an
+ *   explicit JSON null and an empty list all state "this source offers no captions", and
+ *   every write spells the key — as `[]` when there is nothing to state. The list itself is
+ *   read leniently on the write side too, because `playlist_parser.js` mints rows that predate
+ *   the key and this round changes no parsing behavior; a descriptor that does exist is
+ *   written as strictly as a record, so a row cannot be stored with a missing `trackId` or a
+ *   non-boolean flag. Nothing here makes a track id meaningful across sources:
+ *   `subtitleTrackId` derives it from one `sourceId`, so an id only ever resolves inside the
+ *   list of the source that owns it.
  * * a source keeps either an address or a secret reference. `streamUrl` decodes as
  *   empty only when `streamSecretRef` exists, and encoding omits the `streamUrl` key
  *   entirely in that case, so a signed address never reaches device storage.
@@ -169,6 +178,97 @@ window.CC = window.CC || {};
       out.push(requireInteger(value[i], field));
     }
     return out;
+  }
+
+  // ---- subtitle track descriptors -------------------------------------------
+  //
+  // Seven keys, and only seven: the shape a later parser round can fill without a schema
+  // change. `groupId` is carried because `#EXT-X-MEDIA` names a group, and a contract that
+  // dropped it would have to move the source record's field count again the way this round
+  // just moved it from seventeen to eighteen — but it is never hashed into the id and the
+  // resolver never reads it, because matching on a provider's group label is guessing.
+  // There is deliberately no address or URI member: a caption location is a secret-bearing
+  // URL like a stream URL, and this round opens no transport path for it.
+  function readTrack(value, field) {
+    var json = requireObject(value, field);
+    return {
+      trackId: requireString(json.trackId, field + '.trackId'),
+      groupId: optionalString(json.groupId, field + '.groupId'),
+      language: optionalString(json.language, field + '.language'),
+      name: optionalString(json.name, field + '.name'),
+      // Absent and JSON null are both "the provider never said", which for these three
+      // flags is false: a track nobody asked for must not be forced on the viewer.
+      autoSelect: optionalBoolean(json.autoSelect, field + '.autoSelect', false),
+      defaultOn: optionalBoolean(json.defaultOn, field + '.defaultOn', false),
+      forced: optionalBoolean(json.forced, field + '.forced', false)
+    };
+  }
+
+  function writeTrack(value, field) {
+    var json = requireObject(value, field);
+    return {
+      trackId: requireString(json.trackId, field + '.trackId'),
+      groupId: optionalString(json.groupId, field + '.groupId'),
+      language: optionalString(json.language, field + '.language'),
+      name: optionalString(json.name, field + '.name'),
+      // Strict on the write side, so a half-built descriptor cannot reach storage: a track
+      // whose flags were never stated is a bug in its producer, not a document to guess at.
+      autoSelect: requireBoolean(json.autoSelect, field + '.autoSelect'),
+      defaultOn: requireBoolean(json.defaultOn, field + '.defaultOn'),
+      forced: requireBoolean(json.forced, field + '.forced')
+    };
+  }
+
+  function trackList(value, field, build) {
+    if (!isPresent(value)) return [];
+    var values = requireArray(value, field);
+    var out = [];
+    for (var i = 0; i < values.length; i += 1) {
+      out.push(build(values[i], field));
+    }
+    return out;
+  }
+
+  // The documented derivation, stated once per port: `sub:` plus the shared digest of the
+  // owning source id, the language and the name, newline-separated. `sourceId` rather than
+  // `playlistId` because the id is resolved inside one source's own list, and a
+  // playlist-wide key would be a claim this function cannot keep. Language and name fall
+  // back to the empty string, never to a placeholder, so `null` and `''` agree.
+  //
+  // The digest is the parser's, read at call time exactly as `builtin_catalog_adapter.js`
+  // reads `CC.playlistParser`: minting a second hash here would give this port two
+  // incompatible track-id spaces, which is the one failure mode a contract cannot recover
+  // from. It is not cryptographic — the same four FNV passes that mint every other catalog
+  // identity, and no secret belongs in an id that ships in a document.
+  function subtitleTrackId(sourceId, language, name) {
+    var parser = window.CC && window.CC.playlistParser;
+    if (!parser || typeof parser.stableKeyHash !== 'function') {
+      fail('subtitleTrackId needs the shared playlistParser.stableKeyHash digest');
+    }
+    return 'sub:' + parser.stableKeyHash(
+      requireString(sourceId, 'subtitleTrackId.sourceId') + '\n' +
+        (isPresent(language) ? language : '') + '\n' +
+        (isPresent(name) ? name : '')
+    );
+  }
+
+  // Resolves the stored preference against one source's list, and nothing else. A miss is
+  // reported as "no preference" by returning null: the caller then plays without captions or
+  // applies its own default, which is honest, instead of showing the viewer a language they
+  // did not choose. Index zero is never a fallback, because a track list's first entry is
+  // whatever order a provider happened to emit. A missing source is a programming error and
+  // throws; a source with no list, an absent list and a null selection are all ordinary
+  // documents and answer null.
+  function resolveSubtitleTrack(source, selectedTrackId) {
+    var json = requireObject(source, 'resolveSubtitleTrack.source');
+    if (!isPresent(selectedTrackId)) return null;
+    var wanted = requireString(selectedTrackId, 'resolveSubtitleTrack.selectedSubtitleTrackId');
+    var tracks = Array.isArray(json.subtitleTracks) ? json.subtitleTracks : [];
+    for (var i = 0; i < tracks.length; i += 1) {
+      var track = tracks[i];
+      if (isPlainObject(track) && track.trackId === wanted) return track;
+    }
+    return null;
   }
 
   function requireEnum(value, values, field) {
@@ -366,7 +466,8 @@ window.CC = window.CC || {};
         json.lastFailedPlaybackAt,
         'source.lastFailedPlaybackAt'
       ),
-      lastErrorCode: optionalString(json.lastErrorCode, 'source.lastErrorCode')
+      lastErrorCode: optionalString(json.lastErrorCode, 'source.lastErrorCode'),
+      subtitleTracks: trackList(json.subtitleTracks, 'source.subtitleTracks', readTrack)
     };
   }
 
@@ -528,6 +629,7 @@ window.CC = window.CC || {};
       'source.lastFailedPlaybackAt'
     );
     out.lastErrorCode = optionalString(json.lastErrorCode, 'source.lastErrorCode');
+    out.subtitleTracks = trackList(json.subtitleTracks, 'source.subtitleTracks', writeTrack);
     return out;
   }
 
@@ -774,6 +876,8 @@ window.CC = window.CC || {};
     migrate: migrate,
     liveContext: liveContext,
     attemptContext: attemptContext,
+    subtitleTrackId: subtitleTrackId,
+    resolveSubtitleTrack: resolveSubtitleTrack,
     issue: issue,
     snapshot: snapshot
   };
