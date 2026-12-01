@@ -7099,3 +7099,121 @@ files and the tenth is this plan ledger (`a9015ea` `133/0` plus this section's a
 widening changes nothing declared above: a Markdown ledger is not a runner input for any suite whose literal is named here,
 and §66.3's own control was measured on exactly such a docs-only tail. Writing the correction into §67.0 rather than into
 §67 keeps §67.0 the single document the new head's logs are judged against.
+
+### §67 — settle: the subtitle preference pair landed on three ports, all four declared deltas hit exactly, and the Skia leg came back green on a tree that did change
+
+Read only after §67.0 was committed and pushed, so every declaration there is accounted for rather than retrospective.
+Task #124, phase G2, round D.
+
+**What was pushed.** One push, `e5d794c..df78814`, no re-run and no second push. The remote dev head is now
+`df78814`; `main` remains `6dfd925095b0090b623443f396388fd4d552db63`. Four commits, ten paths:
+
+| commit | content | numstat | ledger deletions |
+|---|---|---|---|
+| `a9015ea` | §66.3 settle (phase G1's unpushed tail) | plan `133/0` | 0 |
+| `5dd41c2` | round D contract slice | nine source files `267/9` | n/a — no ledger path |
+| `05b3fd2` | §67.0 pre-declaration | plan `105/0` | 0 |
+| `df78814` | §67.0 range correction | plan `8/0` | 0 |
+
+`git show --format="" -U0 <sha> -- EXECUTION_LOG.md docs/reports | grep -c '^-[^-]'` printed `0` for each of the three
+ledger commits, so all three ledgers remain append-only. `EXECUTION_LOG.md` and `OVERNIGHT_EXECUTION_STATE.md` were not
+touched by this push; the standing-record updates for both rounds stay local and unpushed under §65.3.
+
+**Method note, disclosed rather than smoothed over.** §67.0's correction paragraph names the pushed range as
+`e5d794c..05b3fd2`, and the range that actually travelled is `e5d794c..df78814`, because the commit writing that
+correction is itself inside the range it describes. This is the same self-reference class §66.3.0 recorded, with one new
+instance: a pre-declaration can describe its own push only up to the commit before it. No declared literal depends on the
+distinction — the extra commit is eight lines of this same Markdown file — and the alternative, editing the already
+committed §67.0 text, would have deleted ledger lines, which the append-only rule forbids.
+
+**Runs and jobs, terminal states.** CI `46574894486` **completed/success** — `142394821007` webOS static JS/JSON/service
+validation, `142394821303` macOS arm64 typecheck, `142394821431` Flutter analyze and tests, `142394821454` Version and
+canonical metadata, `142394822643` Live API verification **skipped** as it has been on every push event since that gate
+landed. Quality `46574894471` **completed/success** with all six jobs green: `142394821058` Secret scan, `142394821319`
+Required NOTICE files, `142394821373` Repository hygiene, `142394821395` Version consistency, `142394821446` Workflow
+lint, `142394821642` Dependency vulnerability scan. Build `46574894469` **completed/success** with eight jobs:
+`142394821595` webOS IPK, `142394821807` Dart analyze, `142394821828` Android/TV universal APK + AAB, `142394821838`
+Windows release build, `142394821957` macOS arm64 build, `142397278014` Windows compatibility package (Skia),
+`142397278054` Windows runtime smoke test, `142397278090` Windows installer install + smoke test.
+
+**Predicted against printed.** All four declared literals matched at exactly their predicted values; no runner-visible
+input other than this round's nine source files existed, and the deltas are attributable line by line.
+
+| # | literal | predicted | printed | delta against the declared prediction |
+|---|---|---|---|---|
+| 1 | webOS census | `# tests 266`, `# suites 0`, `# pass 266`, `# fail 0`, `# cancelled 0`, `# skipped 0`, `# todo 0`, 266/266/0 rows | identical, in job `142394821007` | **0** |
+| 2 | Swift | `typecheck OK (54 files)` + `==> live foundation assertions: 936 (floor 833)` | both verbatim, in job `142394821303` | **0** |
+| 3 | Flutter | `No issues found!` + `🎉 289 tests passed, 1 skipped.` | `No issues found! (ran in 16.7s)` and the count verbatim, in job `142394821431` | **0** (the duration is a declared non-pin) |
+| 4 | Quality | six jobs `completed/success` | six jobs `completed/success` | **0** |
+
+The webOS row arithmetic held: `255` top-level `^test(` sites plus the eleven pinned fixture cases printed `266`, and the
+two new guards appeared by title — `ok 115 - an explicit null subtitle field is absence, so the default still applies` and
+`ok 116 - the writer spells both subtitle keys for every preference row`. Their `115`/`116` indices are TAP positions, not
+pins; the titles are the identity. The Swift `+14` model (ten `check`, two `expectThrows`, two `mutated`) is now confirmed
+by the print rather than by my reading of the helper bodies, which is the point of pre-declaring a linear delta instead of
+recomputing an absolute total. The Flutter `+1` is the one new `test(` in `flutter_app/test/live_contracts_test.dart`.
+
+**Build legs, reported under the rule rather than a prediction.** Every leg is green, so §67.0's branch-(b) takes the
+green side for both platforms and records only what the logs printed.
+- **Android** is green again, with `Artifact release-Android-2.0.0-22 has been successfully uploaded! Final size is
+  126543631 bytes. Artifact ID is 15452636870` verbatim in job `142394821828`. The byte count and the id are observations.
+- **Windows**: the installer leg `142397278090` printed its proof again, which is the record the project requires keeping.
+  Verbatim, one line per log line:
+
+```
+Add/Remove Programs entry: name=[CCloud 2.0.0 (build 22)] version=[2.0.0] location=[C:\Program Files\CCloud\] key=HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{5A1C0F5E-7E42-4C61-9B7D-2F0C9E4B8A31}_is1
+OK: setup.exe installed CCloud and the installed binary passed the launch smoke test.
+OK: ccloud.exe started, owns a visible window titled CCloud, and stayed alive.
+```
+
+  The third line is the Skia compatibility leg `142397278014`, green this time instead of red, so the compatibility
+  package built, booted and held a window on the same runner family that failed its asset fetch at the previous head.
+- **Ten artifacts** are attached to this run, listed without a predicted count: `release-Android-2.0.0-22` `15452636870`,
+  `release-Windows-2.0.0-22` `15451439727`, `release-macOS-2.0.0-22` `15452586823`, `release-webOS-2.0.0-22` `15452057620`,
+  `CCloud-windows-x64` `15451764193`, `CCloud-windows-x64-compat` `15451614721`, `CCloud-windows-x64-setup` `15451564077`,
+  `windows-smoke-evidence` `15452228469`, `windows-smoke-compat-evidence` `15452930895`, and
+  `windows-installer-smoke-evidence` `15451303442`.
+
+**The Skia leg's return is the measurement this round adds.** Across three observations the leg was green at `a6aed88`
+(job `141651448436`), red at `e5d794c` (job `142383976842`, `Integrity check failed` on the upstream
+`mpv-dev` asset fetch), and green again at `df78814` (job `142397278014`) — and unlike the first two points, **this
+round's tree did change**: nine source files across three ports. So the red cannot be reinterpreted as a latent
+code-side defect that round D happened to fix, because round D touches no CMake, no dependency, no manifest and no
+native file; it only adds two preference fields. That closes §66.3's classification from
+"the third witness of the same upstream-availability class" to a **recovered fourth observation of the same class**:
+per-runner fetch behaviour on a transient upstream condition. The standing owner decision about the compatibility
+package is unchanged, and the release gates remain hard for the reasons §66.x records.
+
+**Status heading for this round: SUBTITLE PREFERENCE CONTRACT VERIFIED ON THREE PORTS, EVERY CI, QUALITY AND BUILD LEG
+GREEN (Windows Skia leg recovered with no tree-side change) — RELEASE STILL BLOCKED.**
+
+**Restraint actually exercised.** `Tests/fixtures/**` is byte-untouched — `git diff --name-only e5d794c..df78814` lists no
+fixture path — so `catalog-v1.json` and the canonical vectors still carry no subtitle keys, which is the point: a v1
+document predating the fields must stay readable. `MIN_ASSERTIONS` stayed `833`; no ceiling, ratchet, floor or guard was
+moved, and the language-ceiling suite passed inside the `266` census precisely because no `webos_app` file was added, so
+`EXPECTED_FILES` never needed touching. `schemaVersion` is `1` on all three ports; `automaticFailoverEnabled`, the address
+and secret-refusal contract, the disclosure counters and `webos_app/app/js/player.js` are unmodified; the
+`17`-field source-record pins kept their literal value in all three places.
+
+**Two findings that are not regressions.** First, the round's non-goal held with evidence: no production caller of the
+catalog-state writer exists on any port, so the subtitle fields are readable and writable but nothing persists them yet —
+that is the seam's existing state, not a gap this round opened. Second, two prose line citations drifted with the harness
+insertions and neither is parsed by any gate: `webos_app/app/js/live_multi_source.js:10`'s `main.swift:2234` now resolves
+fifty-nine lines lower, and `Tests/live-foundation/run.sh:73`'s `main.swift:1833` was already pointing at the closing
+brace of an unrelated block before this round. Correcting citations would be an unrelated edit inside a contract slice,
+so both are recorded here instead.
+
+**Workload honesty.** `node --check` ran on the three edited JavaScript files as disclosed LOCAL syntax checking; no local
+build, test, analyze, package or render workload ran, no external probe was made, no device was touched, and nothing was
+installed. GitHub Actions remains the only record of execution.
+
+**What §67 does NOT establish.** No subtitle is rendered anywhere: there is no track listing, no selection UI, no player
+call path and no persisted document on any device, so the contract's user-visible behaviour stays
+**NOT VERIFIED on all 45 device-matrix cells**. `media_kit`'s subtitle-track API and every stream-side caption condition
+remain untested here. The green Windows and Android legs prove buildability and, for Windows, an install-and-launch
+smoke only — never playback, never subtitle rendering.
+
+**Next action.** The track-list half of the subtitle work is the round that consumes decision (b): a source's own caption
+tracks enumerated, an id resolved against that list, and the "unresolvable id ⇒ no preference, never index 0" rule given an
+executor and its mutation guards. Its violation condition is already recorded in §67.0, so that round inherits the
+decision rather than renegotiating it.
